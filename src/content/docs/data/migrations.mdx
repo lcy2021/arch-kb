@@ -1,0 +1,72 @@
+---
+title: 数据库迁移
+description: 用版本化脚本管理表结构变更。
+oneLiner: 把"改表结构"这件事写成有编号的脚本,像代码一样提交、审查、回滚,而不是有人手动登录数据库去改。
+withoutIt: 开发、测试、生产三个环境的表结构慢慢不一致,上线时才发现某个字段在生产不存在,服务直接报错。
+stage: 必须
+impl:
+  csharp: { lib: "EF Core Migrations", maturity: stable, note: "微软官方,随 EF Core 提供" }
+  python: { lib: "Alembic(配 SQLAlchemy)", maturity: stable, note: "Django 项目用自带 migrations" }
+sidebar: { order: 2 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+装修时每一次改动(拆墙、改水电)都记在施工记录里,按顺序执行。新房子照着记录能复原一模一样的结构;出了问题也知道最近改了什么。**迁移脚本就是数据库的施工记录。**
+
+## 为什么要用
+
+- **可重复**:新同事或新服务器执行全部迁移,得到和生产一致的结构。
+- **可审查**:表结构变更进入代码评审,而不是悄悄发生。
+- **可回滚**:每个迁移通常有"向上"和"向下"两个方向。
+- **可自动化**:部署流程里自动执行,不依赖人记得。
+
+## 怎么做
+
+1. 改**模型代码**(实体类),不直接改数据库。
+2. 工具对比模型与数据库,**生成**迁移脚本。
+3. **人工检查**脚本内容(尤其是删列、改类型)。
+4. 部署时执行迁移。
+
+<Aside type="caution" title="最常见的坑">
+删除列、改字段类型会丢数据。生产环境应分多步:先加新列 → 双写 → 迁移数据 → 再删旧列。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```bash
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add AddUserEmail   # 生成迁移
+dotnet ef database update                # 应用迁移
+```
+</TabItem>
+<TabItem label="Python">
+```bash
+alembic init migrations
+alembic revision --autogenerate -m "add user email"   # 生成迁移
+alembic upgrade head                                   # 应用迁移
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 迁移脚本提交进版本库
+- [ ] 部署流程自动执行迁移
+- [ ] 破坏性变更(删列/改类型)分步进行
+- [ ] 生产迁移前已备份数据库

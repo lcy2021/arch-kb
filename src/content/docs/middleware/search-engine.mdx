@@ -1,0 +1,112 @@
+---
+title: 搜索引擎
+description: 专门为"全文搜索、相关度排序、容错"设计的数据存储。
+oneLiner: 给大量文字建一本"索引目录",让你按关键词秒级找到最相关的内容。
+withoutIt: 用 LIKE '%关键词%' 全表扫描,数据一多就慢;搜不到错别字、同义词,也没法按相关度排序。
+stage: 规模大了再做
+impl:
+  csharp: { lib: "Elastic.Clients.Elasticsearch / OpenSearch.Client / Meilisearch .NET SDK", maturity: stable, note: "Elasticsearch 官方客户端已换代,新项目选新客户端" }
+  python: { lib: "elasticsearch / opensearch-py / meilisearch", maturity: stable }
+sidebar: { order: 5 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+书末的"索引页"。要找"缓存"出现在哪几页,翻索引一眼就知道;不用把整本书从头读一遍(这就是数据库 LIKE 全表扫描)。
+
+## 为什么要用
+
+`LIKE '%手机%'` 开头带通配符,数据库**用不上普通索引**,只能逐行扫描。几千行没问题,几百万行就慢。而且它做不到:
+
+- **分词**:中文"苹果手机壳"拆成"苹果/手机/壳"分别匹配。
+- **相关度排序**:最匹配的排最前。
+- **容错**:输错一个字母仍能搜到。
+- **高亮、分类统计(筛选面板)**。
+
+### 什么时候不需要
+
+数据少(几万行以内)、只做精确或前缀匹配时,数据库自带的索引或全文搜索(如 PostgreSQL 全文检索)就够了,别急着多养一个系统。
+
+## 怎么做
+
+搜索引擎不是主数据库,而是**副本**:
+
+1. 业务数据仍以关系数据库为准,见 [数据库选型](/data/database-choice/)。
+2. 数据变化时同步到搜索引擎(可通过[消息队列](/middleware/message-queue/)或[发件箱](/middleware/outbox-pattern/))。
+3. 查询时走搜索引擎,拿到 ID 后需要时回库取详情。
+
+### 选型对比
+
+| 方案 | 特点 | 适合 |
+|---|---|---|
+| Elasticsearch | 功能最全,聚合分析强 | 大数据量、日志检索、复杂查询 |
+| OpenSearch | 由 Elasticsearch 分支而来,开源许可友好 | 云上托管、希望避开许可顾虑 |
+| Meilisearch | 部署简单,开箱即有容错与即搜即得 | 中小规模站内搜索 |
+
+<Aside type="caution">
+搜索索引与数据库之间有**延迟**,刚写入的数据可能暂时搜不到。别让关键业务逻辑(如"判断用户名是否已存在")依赖它。另外要准备"从数据库全量重建索引"的办法。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+以下用 Meilisearch 示意,Elasticsearch 的用法类似:建索引、写文档、按关键词查询。
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// NuGet: Meilisearch
+var client = new MeilisearchClient("http://localhost:7700", "masterKey");
+var index = client.Index("products");
+
+await index.AddDocumentsAsync(new[]
+{
+    new Product { Id = 1, Title = "机械键盘" },
+    new Product { Id = 2, Title = "无线鼠标" }
+});
+
+var result = await index.SearchAsync<Product>("键盘");
+foreach (var p in result.Hits) Console.WriteLine(p.Title);
+```
+写入是异步任务,刚添加的文档稍后才能搜到。
+</TabItem>
+<TabItem label="Python">
+```python
+# pip install meilisearch
+import meilisearch
+
+client = meilisearch.Client("http://localhost:7700", "masterKey")
+index = client.index("products")
+
+index.add_documents([
+    {"id": 1, "title": "机械键盘"},
+    {"id": 2, "title": "无线鼠标"},
+])
+
+result = index.search("键盘")
+for hit in result["hits"]:
+    print(hit["title"])
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 确认数据库索引或自带全文检索确实不够用
+- [ ] 数据库是唯一的"真相来源",搜索引擎只是副本
+- [ ] 有同步机制和全量重建索引的脚本
+- [ ] 中文场景确认分词效果(必要时选用中文分词插件)
+- [ ] 搜索服务不直接暴露公网,密钥不写进代码,见 [密钥管理](/security/secrets-management/)
+- [ ] 为搜索接口做[限流](/api/rate-limiting/)

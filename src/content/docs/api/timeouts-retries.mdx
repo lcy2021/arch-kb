@@ -1,0 +1,103 @@
+---
+title: 超时、重试与熔断
+description: 调用别的服务时,控制等多久、失败后怎么重试、对方不行时何时放弃。
+oneLiner: 给每次外部调用设等待上限(超时);失败时有节制地再试(重试);对方持续出问题就暂时不再调用(熔断)。
+withoutIt: 一个下游服务变慢,所有请求都卡在等它,线程被耗尽,整个系统连环崩溃,这叫"雪崩"。
+stage: 必须
+sidebar: { order: 8 }
+impl:
+  csharp: { lib: "Microsoft.Extensions.Http.Resilience(基于 Polly v8)", maturity: stable, note: "旧项目常见 Polly 直接使用" }
+  python: { lib: "httpx 超时 + tenacity 重试", maturity: growing, note: "熔断无统一标准库,可用 pybreaker 等第三方库" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+- **超时**:在餐厅等位,你说"最多等 15 分钟,不行就换一家"。
+- **重试**:电话占线,过一会儿再打,而且每次间隔久一点。
+- **熔断**:家里电路过载,保险丝自动断开,避免起火;检修好再合上。
+
+## 为什么要用
+
+网络和别人的服务一定会偶尔出问题。没有这三件事,一次小故障会放大成大事故:
+
+- 没超时:请求永远挂着,资源被占满。
+- 乱重试:对方已经快撑不住了,你还疯狂重发,把它彻底压垮。
+- 没熔断:明知对方已挂,仍每个请求都傻等超时。
+
+## 怎么做
+
+**1. 超时:所有外部调用都必须设**,包括 HTTP、数据库、缓存、消息。大多数库默认值很长甚至无限。
+
+**2. 重试:有节制**
+- 只重试**可能自愈**的错误:网络断开、超时、502/503、429。400、401、404 重试没有意义。
+- 只重试**幂等**的操作,否则可能重复扣款,见 [幂等性](/api/idempotency/)。
+- **指数退避**:间隔逐次加倍(1 秒、2 秒、4 秒……),给对方喘息时间。
+- **加抖动(Jitter)**:在间隔上加一点随机数,避免成千上万个客户端在同一秒一起重试。
+- **限制次数**(如最多 3 次),并有总时间上限。
+
+**3. 熔断器(Circuit Breaker)**:有三种状态。
+
+| 状态 | 行为 |
+|---|---|
+| 关闭(正常) | 请求正常发出,同时统计失败率 |
+| 打开(熔断) | 失败率过高,一段时间内直接拒绝,不再发请求 |
+| 半开 | 过一会儿放少量请求试探,成功就恢复,失败继续熔断 |
+
+**4. 降级**:熔断时给一个"够用的替代结果",如显示缓存的旧数据,而不是整页报错。
+
+<Aside type="caution">
+重试会放大流量。如果每一层服务都重试 3 次,三层调用下来对最底层就是 27 倍压力。通常只在最靠近调用外部的那一层重试。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 安装 Microsoft.Extensions.Http.Resilience
+builder.Services.AddHttpClient("payment", c =>
+        c.BaseAddress = new Uri("https://pay.example.com"))
+    .AddStandardResilienceHandler();
+```
+
+`AddStandardResilienceHandler()` 一行就内置了总超时、重试(指数退避加抖动)、熔断和单次尝试超时。要自定义参数时,可在其 `Configure` 的选项中调整,具体属性以官方文档为准。
+</TabItem>
+<TabItem label="Python">
+```python
+import httpx
+from tenacity import retry, stop_after_attempt, wait_random_exponential, retry_if_exception_type
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_random_exponential(multiplier=1, max=10),   # 指数退避 + 随机抖动
+    retry=retry_if_exception_type(httpx.TransportError),
+)
+def call_payment():
+    r = httpx.get("https://pay.example.com/status", timeout=3.0)  # 设超时
+    r.raise_for_status()
+    return r.json()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+`httpx` 默认超时是 5 秒;`requests` 库则默认没有超时,必须显式传 `timeout=`。Python 的熔断可引入 pybreaker 等第三方库,成熟度不如 .NET 的 Resilience 方案,选用前请评估。
+</Aside>
+
+## 检查清单
+
+- [ ] 所有外部调用都设了明确超时
+- [ ] 只重试幂等操作和可自愈的错误
+- [ ] 重试使用指数退避 + 抖动,且有次数上限
+- [ ] 对关键下游配置了熔断
+- [ ] 熔断时有降级方案
+- [ ] 整条调用链上不要每层都重试
+- [ ] 无法一次完成的任务改走队列,见 [消息队列](/middleware/message-queue/)

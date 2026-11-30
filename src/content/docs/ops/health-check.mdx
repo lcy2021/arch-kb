@@ -1,0 +1,107 @@
+---
+title: 健康检查与优雅停机
+description: 让平台知道服务是否活着、是否可以接客,并在停止时体面收尾。
+oneLiner: 服务提供一个"我还好吗"的接口让平台定期询问,并在被关闭前先把手头的活干完。
+withoutIt: 服务卡死了没人重启,或刚启动还没准备好就被塞进流量,用户看到一堆报错;每次发布还会把正在处理的请求直接掐断。
+stage: 必须
+sidebar:
+  order: 4
+impl:
+  csharp: { lib: "ASP.NET Core Health Checks(内置)", maturity: stable, note: "优雅停机由 Host 内置支持,可配置等待时长" }
+  python: { lib: "FastAPI 自写健康端点 + uvicorn/gunicorn 信号处理", maturity: stable, note: "无统一标准库,通常手写简单端点" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+餐厅员工上班前先问"你醒了吗"(存活),再问"围裙穿好、灶台开火了吗"(就绪),才让他接待客人。下班时不是立刻拉闸,而是先不接新客人,把已经上桌的菜服务完再关门(优雅停机)。
+
+## 为什么要用
+
+- **自动恢复**:进程卡死后,平台发现检查失败,自动重启它。
+- **不接半成品流量**:启动中、数据库还没连上时,不把用户请求分给它(见 [负载均衡](/performance/load-balancing/))。
+- **发布不丢请求**:关闭旧版本时先处理完在途请求,用户无感。
+
+## 两种探针别搞混
+
+**探针(probe)** 就是平台定期发来的检查请求。
+
+| 探针 | 问的问题 | 失败后果 | 该检查什么 |
+|---|---|---|---|
+| **存活(liveness)** | 进程还活着、没卡死吗? | 平台**重启**它 | 只检查自己,别查数据库 |
+| **就绪(readiness)** | 现在能正常接请求吗? | 暂时**不分配流量**,不重启 | 数据库、缓存等关键依赖 |
+
+<Aside type="caution" title="最常见的坑">
+把数据库检查放进存活探针:数据库一抖动,所有实例同时被判"死亡"并反复重启,小问题变成全面雪崩。依赖类检查应只放在就绪探针里。
+</Aside>
+
+## 怎么做
+
+1. 提供两个端点,如 `/health/live` 和 `/health/ready`,返回 200 表示正常。
+2. 在 Docker、Kubernetes 等平台里配置探针指向它们(见 [容器化](/ops/containers/))。
+3. 实现**优雅停机**:收到停止信号(SIGTERM)后,先标记为"未就绪"、不再接新请求,等在途请求处理完(设一个上限,如 30 秒),再退出。
+4. 平台的"强制杀死等待时间"要大于你的优雅停机时长。
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: new[] { "live" });
+    // 数据库检查通常用 AspNetCore.HealthChecks.* 社区包,打上 "ready" 标签
+
+builder.Services.Configure<HostOptions>(o =>
+    o.ShutdownTimeout = TimeSpan.FromSeconds(30));   // 优雅停机最长等待
+
+var app = builder.Build();
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+    { Predicate = c => c.Tags.Contains("live") });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    { Predicate = c => c.Tags.Contains("ready") });
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, Response
+
+app = FastAPI()
+ready = {"db": False}
+
+@app.on_event("startup")
+async def startup():
+    # 连接数据库成功后再标记就绪
+    ready["db"] = True
+
+@app.get("/health/live")
+def live():
+    return {"status": "ok"}
+
+@app.get("/health/ready")
+def ready_check(response: Response):
+    if not ready["db"]:
+        response.status_code = 503
+    return {"ready": ready["db"]}
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+uvicorn 和 gunicorn 收到 SIGTERM 后会先停止接收新连接、等待在途请求,可用 `--timeout-graceful-shutdown`(uvicorn)或 `--graceful-timeout`(gunicorn)调整等待时间。新版 FastAPI 推荐用 lifespan 代替 `on_event`,思路相同。
+</Aside>
+
+## 检查清单
+
+- [ ] 有独立的存活与就绪两个端点
+- [ ] 存活探针不依赖外部服务
+- [ ] 就绪探针覆盖数据库等关键依赖
+- [ ] 收到 SIGTERM 后先停止接新请求,再处理完在途请求
+- [ ] 平台强杀等待时间大于优雅停机时长
+- [ ] 健康端点不暴露内部细节,也不需要登录

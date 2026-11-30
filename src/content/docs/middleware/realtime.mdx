@@ -1,0 +1,112 @@
+---
+title: 实时通信:WebSocket、SSE、长轮询
+description: 让服务器能主动把新消息推给浏览器,而不是等浏览器来问。
+oneLiner: 从"每隔几秒问一次有新消息吗",变成"有新消息时服务器直接告诉你"。
+withoutIt: 前端只能频繁刷新接口来碰运气,既浪费服务器资源,通知又总是延迟。
+stage: 规模大了再做
+impl:
+  csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "自动在 WebSocket、SSE、长轮询间降级" }
+  python: { lib: "FastAPI 内置 WebSocket / sse-starlette / python-socketio", maturity: stable, note: "多实例广播需要额外接入 Redis 等" }
+sidebar: { order: 8 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+普通请求像发短信问"到了吗",对方回一条就结束。WebSocket 像打通一通电话,双方随时可说。SSE 像收听广播,只有电台(服务器)说、你听。长轮询像你打电话问"到了吗",对方说"等一下有消息了再告诉你",一直不挂断直到有答案。
+
+## 为什么要用
+
+聊天、订单状态更新、协同编辑、实时看板、AI 逐字输出,都要求服务器"主动推"。HTTP 本来是"一问一答",所以需要这几种技术。
+
+## 怎么做
+
+| 技术 | 方向 | 特点 | 适合 |
+|---|---|---|---|
+| 短轮询 | 客户端反复问 | 最简单,最浪费 | 低频、对延迟不敏感 |
+| 长轮询 | 客户端问,服务器有消息才答 | 兼容性最好 | 不能用其他方案时的兜底 |
+| SSE | 服务器单向推送 | 基于普通 HTTP,浏览器自动重连 | 通知、进度、AI 流式输出 |
+| WebSocket | 双向 | 延迟低,功能强 | 聊天、游戏、协同编辑 |
+
+选择思路:**只需服务器推 -> 先考虑 SSE**;需要双向高频交互 -> WebSocket。
+
+<Aside type="caution">
+**长连接占资源**:每个在线用户都占着一条连接,服务器要能扛住并发连接数。**多台服务器**时,用户 A 连在 1 号机,用户 B 连在 2 号机,A 发的消息 2 号机不知道,需要通过 [Redis](/middleware/redis/) 之类的"背板"在机器间转发。反向代理要放行长连接并调大空闲超时,见 [反向代理](/middleware/reverse-proxy-gateway/) 与 [负载均衡](/performance/load-balancing/)。
+</Aside>
+
+<Aside type="caution">
+连接建立时就要做身份验证,不能默认信任,见 [认证与授权](/security/authn-authz/)。断线重连是常态,客户端要自动重连,服务端要容忍重复消息。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// SignalR:Hub 是"聊天室"
+public class ChatHub : Hub
+{
+    public async Task Send(string user, string message) =>
+        await Clients.All.SendAsync("ReceiveMessage", user, message);
+}
+
+// Program.cs
+builder.Services.AddSignalR();
+app.MapHub<ChatHub>("/chat");
+
+// 在其他代码里主动推送:注入 IHubContext<ChatHub>
+// await hub.Clients.All.SendAsync("ReceiveMessage", "系统", "订单已发货");
+```
+多机部署可接入 Redis 背板(`AddStackExchangeRedis`)。
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import StreamingResponse
+import asyncio
+
+app = FastAPI()
+
+@app.websocket("/ws")
+async def ws_endpoint(ws: WebSocket):
+    await ws.accept()
+    try:
+        while True:
+            text = await ws.receive_text()
+            await ws.send_text(f"收到:{text}")
+    except WebSocketDisconnect:
+        pass
+
+# SSE:服务器单向推送
+async def ticker():
+    for i in range(5):
+        yield f"data: 第{i}次更新\n\n"
+        await asyncio.sleep(1)
+
+@app.get("/events")
+async def events():
+    return StreamingResponse(ticker(), media_type="text/event-stream")
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 先确认确实需要"推",简单场景用定时刷新也行
+- [ ] 能推送单向就用 SSE,不必上 WebSocket
+- [ ] 连接建立时验证身份与权限
+- [ ] 客户端自动重连,消息可重复、可补拉(如带最后收到的消息 ID)
+- [ ] 多实例有跨机广播方案
+- [ ] 代理层放行长连接,压测并发连接数

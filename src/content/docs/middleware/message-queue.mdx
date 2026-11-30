@@ -1,0 +1,106 @@
+---
+title: 消息队列
+description: 让一个程序把"待办事项"放进队列,另一个程序按自己的节奏取出处理。
+oneLiner: 在程序之间放一个"传达室":发送方把消息交给它就走,接收方有空再来取。
+withoutIt: 发邮件、生成报表这类慢操作卡住用户请求;流量一高下游被冲垮;一个服务宕机,上游跟着全部失败。
+stage: 建议
+impl:
+  csharp: { lib: "RabbitMQ.Client / Azure.Messaging.ServiceBus / Confluent.Kafka", maturity: stable, note: "高层封装可选 MassTransit、Wolverine,注意核对其许可方式" }
+  python: { lib: "pika(RabbitMQ)/ confluent-kafka / redis-py(Streams)/ boto3(SQS)", maturity: stable, note: "多数项目通过 Celery 间接使用队列" }
+sidebar: { order: 1 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../components/Flow.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["用户下单", "*同步:发邮件、扣库存、通知仓库", "其中一步卡住", "用户一直转圈,下单失败"]} after={["用户下单", "*只写入订单并放入队列", "立刻告诉用户成功", "*后台慢慢处理邮件、库存、通知"]} />
+
+## 生活类比
+
+快递驿站。商家把包裹放进驿站就可以走了,不用等收件人在家;收件人下班后再来取。包裹太多时,驿站先堆着,不会把人挤爆。
+
+## 为什么要用
+
+- **异步解耦**:下单后"发确认邮件"不必让用户等着。下单服务只管把消息放进队列,邮件服务有空再处理,甚至邮件服务挂了也不影响下单。
+- **削峰**:秒杀瞬间涌来 1 万个请求,队列先接住,后台按每秒 200 个的速度慢慢处理。
+- **可重试**:处理失败的消息可以留着,稍后再试。
+
+## 怎么做
+
+关键概念:
+
+- **生产者**:发消息的一方。**消费者**:取消息并处理的一方。
+- **确认(ack)**:消费者处理完告诉队列"可以删了"。没确认就宕机,消息会重新投递。
+- **至少一次投递**:队列保证消息"不会丢,但可能重复"。所以消费者必须做到**幂等**,重复收到也不会出错,见 [幂等性](/api/idempotency/)。
+- **死信队列**:反复处理失败的"毒消息"被转到专门的队列,留给人排查,避免一直卡住正常消息。
+
+### 选型对比
+
+| 方案 | 适合 | 特点 | 注意 |
+|---|---|---|---|
+| RabbitMQ | 通用任务分发、业务消息 | 路由灵活,易上手 | 消息消费后即删,不适合反复回放 |
+| Kafka | 海量日志、事件流、需回放 | 吞吐极高,消息可保留并重读 | 运维复杂,小项目偏重 |
+| Redis Streams | 已有 Redis、需求简单 | 零额外组件 | 持久性与功能不如专业队列,见 [Redis](/middleware/redis/) |
+| 云队列(SQS、Azure Service Bus 等) | 不想自己运维 | 托管、省心 | 与云厂商绑定,按量计费 |
+
+<Aside type="caution">
+别把"消息只会收到一次"当成前提。网络重试、消费者宕机都会导致重复。处理消息前先判断"这条处理过吗"(用消息 ID 做唯一约束)。
+</Aside>
+
+<Aside>
+如果"写数据库"和"发消息"要同时成功,见 [事务发件箱](/middleware/outbox-pattern/)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// RabbitMQ.Client 7.x(全异步 API)
+var factory = new ConnectionFactory { HostName = "localhost" };
+await using var conn = await factory.CreateConnectionAsync();
+await using var ch = await conn.CreateChannelAsync();
+
+await ch.QueueDeclareAsync("orders", durable: true, exclusive: false, autoDelete: false);
+var body = Encoding.UTF8.GetBytes("""{"orderId":42}""");
+await ch.BasicPublishAsync(exchange: "", routingKey: "orders", body: body);
+```
+消费端使用 `AsyncEventingBasicConsumer`,处理成功后调用 `BasicAckAsync` 确认。
+</TabItem>
+<TabItem label="Python">
+```python
+import pika
+
+conn = pika.BlockingConnection(pika.ConnectionParameters("localhost"))
+ch = conn.channel()
+ch.queue_declare(queue="orders", durable=True)
+
+def handle(ch, method, properties, body):
+    print("处理", body)                       # 这里要做幂等判断
+    ch.basic_ack(delivery_tag=method.delivery_tag)  # 处理完再确认
+
+ch.basic_consume(queue="orders", on_message_callback=handle)
+ch.start_consuming()
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 消费者是幂等的,重复消息不会造成重复扣款/重复发货
+- [ ] 处理成功后才确认(ack),而不是收到就确认
+- [ ] 队列和消息设为持久化,重启不丢
+- [ ] 配置了死信队列和失败告警
+- [ ] 监控队列堆积长度,堆积说明消费跟不上
+- [ ] 消息体里带唯一 ID 和版本,方便排查与演进

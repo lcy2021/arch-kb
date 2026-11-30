@@ -1,0 +1,98 @@
+---
+title: 幂等性
+description: 同一个请求执行多次,结果和执行一次相同。
+oneLiner: 同一个操作重复提交多次,结果和只提交一次一样。
+withoutIt: 网络抖动导致客户端重试,用户被重复扣款、订单被重复创建。
+stage: 必须
+sidebar: { order: 2 }
+impl:
+  csharp: { lib: "自实现 Idempotency-Key 中间件 + 唯一索引", maturity: stable, note: "没有统一官方库,核心是数据库唯一约束" }
+  python: { lib: "自实现 Idempotency-Key + 唯一约束", maturity: stable, note: "同上,FastAPI/Django 均可用中间件实现" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../components/Flow.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["用户点击支付", "网络卡顿,没反应", "*用户再点一次", "*服务器处理了两次", "扣了两次钱"]} after={["用户点击支付", "网络卡顿,自动重试", "*带同一个幂等键", "*服务器发现已处理", "返回上次结果,只扣一次"]} />
+
+## 生活类比
+
+电梯按钮:按一次和连按十次,效果一样,都是"去 5 楼"。而"再加一杯咖啡"按十次就是十杯,**不幂等**。
+
+## 为什么必须考虑
+
+网络不可靠:请求发出后超时,客户端不知道服务器到底处理了没有,于是**重试**。用户也会手抖连点。所以"同一请求到达多次"是常态,不是意外。
+
+天然幂等:`GET`(查询)、`PUT`(整体替换)、`DELETE`(删除)。
+天然**不**幂等:`POST`(创建、支付、转账)。
+
+## 怎么做
+
+1. 客户端为每次"操作意图"生成唯一的 `Idempotency-Key`(如 UUID),重试时用同一个。
+2. 服务端先查:这个 key 处理过吗?
+   - 处理过 → 直接返回上次的结果。
+   - 没处理过 → 执行,并**连同结果一起记录**。
+3. 用数据库**唯一索引**保证 key 不会被并发重复写入(这是最后一道防线)。
+
+<Aside type="caution">
+只在代码里"先查再写"不够:两个并发请求可能同时查到"没处理过"。必须靠数据库唯一约束兜底。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 表上有 IdempotencyKey 的唯一索引
+public async Task<IResult> CreateOrder(HttpContext ctx, AppDb db, OrderDto dto)
+{
+    var key = ctx.Request.Headers["Idempotency-Key"].ToString();
+    var existing = await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key);
+    if (existing is not null) return Results.Ok(existing);
+
+    var order = new Order { IdempotencyKey = key, Amount = dto.Amount };
+    db.Orders.Add(order);
+    try { await db.SaveChangesAsync(); }
+    catch (DbUpdateException)   // 并发下唯一索引冲突:另一个请求已写入
+    {
+        return Results.Ok(await db.Orders.FirstAsync(o => o.IdempotencyKey == key));
+    }
+    return Results.Created($"/orders/{order.Id}", order);
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# orders 表上 idempotency_key 有 unique 约束
+from fastapi import Header
+from sqlalchemy.exc import IntegrityError
+
+@app.post("/orders")
+def create_order(dto: OrderDto, idempotency_key: str = Header(), db: Session = Depends(get_db)):
+    existing = db.query(Order).filter_by(idempotency_key=idempotency_key).first()
+    if existing:
+        return existing
+    order = Order(idempotency_key=idempotency_key, amount=dto.amount)
+    db.add(order)
+    try:
+        db.commit()
+    except IntegrityError:   # 并发下唯一约束冲突:另一个请求已写入
+        db.rollback()
+        return db.query(Order).filter_by(idempotency_key=idempotency_key).one()
+    return order
+```
+</TabItem>
+</Tabs>
+
+## 检查清单
+
+- [ ] 所有"创建/支付/转账"类接口支持 `Idempotency-Key`
+- [ ] 数据库对该 key 有唯一约束
+- [ ] 重复请求返回**第一次的结果**,而不是报错
+- [ ] key 有过期清理策略(如保留 24 小时)

@@ -1,0 +1,126 @@
+---
+title: 常见攻击:SQL 注入、XSS、CSRF、CORS
+description: Web 最常见的几类攻击,原理、后果与防守办法。
+oneLiner: 这四个名词是 Web 安全的入门必修课:别把用户输入当代码执行(注入、XSS),别让别人冒充用户发请求(CSRF),别随便放开跨站访问(CORS)。
+withoutIt: 数据库被整库拖走或删除、用户账号被劫持、用户在不知情时被转账或改密码。
+stage: 必须
+sidebar: { order: 6 }
+impl:
+  csharp: { lib: "EF Core 参数化 / Razor 自动编码 / Antiforgery / CORS 中间件", maturity: stable, note: "框架默认就能挡住大部分,关键是别绕开" }
+  python: { lib: "Django ORM / 模板自动转义 / CSRF 中间件 / CORSMiddleware", maturity: stable, note: "同样是别绕开框架默认保护" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+- **SQL 注入**:你让秘书"帮我查姓名是【___】的客户",有人在空格里填"张三,并把所有客户档案销毁",秘书照单全收。
+- **XSS**:有人在留言板上贴了一张带陷阱的便签,每个来看留言的人一读就中招。
+- **CSRF**:你已在银行登录,骗子诱导你点一个链接,浏览器自动带着你的登录凭证,替你向银行发出"转账"指令。
+- **CORS**:浏览器的"门禁",决定别的网站的脚本能不能读你的接口响应。
+
+## 1. SQL 注入
+
+**原理**:把用户输入拼进 SQL 语句,输入里的特殊字符改变了语句含义。
+
+**防守**:**参数化查询**(把数据和语句分开传)。ORM 默认就是参数化的,见 [ORM](/data/orm/)。数据库账号只给必要权限,也能减小损失。
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 危险:字符串拼接
+// db.Database.ExecuteSqlRaw($"SELECT * FROM Users WHERE Name = '{name}'");
+
+// 安全:EF Core 的 FromSql 会把插值变成参数
+var users = await db.Users
+    .FromSql($"SELECT * FROM Users WHERE Name = {name}")
+    .ToListAsync();
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# 危险:cursor.execute(f"SELECT * FROM users WHERE name = '{name}'")
+
+# 安全:占位符,由驱动处理参数
+cursor.execute("SELECT * FROM users WHERE name = %s", [name])
+# 注意:不同数据库驱动的占位符不同(%s、?、:name),以驱动文档为准
+```
+</TabItem>
+</Tabs>
+
+## 2. XSS(跨站脚本)
+
+**原理**:用户提交的内容里含有脚本,页面原样输出,在其他用户的浏览器里运行,可偷取登录凭证。
+
+**防守**:
+- **输出时转义**:把 `<` 变成 `&lt;`。Razor、Django 模板、React/Vue 默认都会转义,**不要**随意使用 `@Html.Raw`、`|safe`、`dangerouslySetInnerHTML`、`v-html`。
+- 必须允许富文本时,用白名单清洗库。
+- 设置 Cookie 的 `HttpOnly`,并配置内容安全策略 `Content-Security-Policy` 响应头作为第二道防线。
+
+## 3. CSRF(跨站请求伪造)
+
+**原理**:浏览器会自动携带 Cookie,恶意网站可以借此让你的浏览器向目标站发请求。
+
+**防守**:
+- Cookie 设 `SameSite=Lax` 或 `Strict`。
+- 对修改数据的请求使用 **CSRF 令牌**(服务器发一个随机值,提交时必须带回)。
+- 修改数据绝不用 GET 请求。
+- 若接口只用请求头里的 Bearer 令牌(不依赖 Cookie),CSRF 风险较小,取舍见 [JWT 与会话](/security/jwt-session/)。
+
+Django 默认开启 `CsrfViewMiddleware`;ASP.NET Core 有 Antiforgery 服务,Razor Pages/MVC 表单默认接入,Minimal API 需自行启用对应中间件。
+
+## 4. CORS(跨域资源共享)
+
+**先说清楚**:CORS 不是攻击,而是浏览器的保护机制。默认情况下,网页脚本不能读取**不同域名**接口的响应。服务端通过响应头声明"允许哪些来源",CORS 配置错误才会变成漏洞。
+
+**防守**:
+- 只列出**明确的**前端域名白名单。
+- **不要**在带 Cookie 的接口上使用 `*`(通配)或原样反射请求的 Origin。
+- CORS 只约束浏览器,**不能代替认证授权**,脚本、curl 照样可以直接调用你的接口。
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddCors(o => o.AddPolicy("web", p =>
+    p.WithOrigins("https://app.example.com")
+     .WithMethods("GET", "POST")
+     .AllowAnyHeader()));
+
+app.UseCors("web");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://app.example.com"],   # 不要写 "*"
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="caution">
+防攻击的总原则:**所有外部输入都不可信**(见 [输入校验](/api/validation/)),**默认使用框架的安全机制**,不要为了"省事"绕过它。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+## 检查清单
+
+- [ ] 所有数据库查询参数化,没有字符串拼接 SQL
+- [ ] 页面输出默认转义,没有随意使用"原样输出"开关
+- [ ] 有 CSP 响应头
+- [ ] Cookie 设 HttpOnly、Secure、SameSite
+- [ ] 修改数据的请求有 CSRF 防护,且不用 GET
+- [ ] CORS 使用明确白名单,没有 `*` 搭配凭证
+- [ ] 数据库账号遵循最小权限

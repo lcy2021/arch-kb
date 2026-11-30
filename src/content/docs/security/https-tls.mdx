@@ -1,0 +1,96 @@
+---
+title: HTTPS 与证书
+description: 给网络传输加上加密和身份验证,防止被偷看、被篡改、被冒充。
+oneLiner: HTTPS 是"加了锁的 HTTP"。数据在传输中加密,并通过证书证明"你连的确实是这个网站"。
+withoutIt: 在咖啡厅 Wi-Fi 等公共网络里,别人能看到并修改你的密码、Cookie 和所有数据;浏览器还会提示"不安全"。
+stage: 必须
+sidebar: { order: 7 }
+impl:
+  csharp: { lib: "Kestrel HTTPS / UseHttpsRedirection / UseHsts", maturity: stable, note: "生产环境通常由 Nginx 或云负载均衡终止 TLS" }
+  python: { lib: "由反向代理(Nginx/Caddy)处理 + Django SECURE_* 设置", maturity: stable, note: "Python 应用本身一般不直接处理证书" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+寄快递。HTTP 像寄**明信片**,路上每个经手人都能读、能改。HTTPS 像寄**封口的保险箱**,只有收件人有钥匙(加密);而且收件人还出示**政府认证的身份证**,让你确认没寄错人(证书)。
+
+## 为什么要用
+
+- **加密**:中途的人看不懂内容。
+- **防篡改**:内容被改动会被发现(运营商注入广告就是典型篡改)。
+- **验明身份**:防止钓鱼网站假冒。
+- **现实要求**:浏览器、小程序、苹果/安卓应用商店都已要求或强烈推荐 HTTPS;Cookie 的 `Secure` 属性也依赖它。
+
+## 几个概念
+
+- **TLS**:真正干活的加密协议(早期叫 SSL,名字沿用至今)。HTTPS = HTTP + TLS。
+- **证书**:由受信任的机构(CA,证书颁发机构)签发的"身份证明",绑定了域名和公钥。
+- **Let's Encrypt**:免费、自动化的 CA,个人和公司都广泛使用,证书有效期短,依靠自动续期。
+- **TLS 终止**:在入口处(Nginx、负载均衡、云网关)解密,内部再用 HTTP 或内部加密转发。
+
+## 怎么做
+
+1. **全站 HTTPS**,把 HTTP 请求 301 重定向到 HTTPS。
+2. **用自动签发和续期**(如 Let's Encrypt + Caddy 或 certbot,或云厂商托管证书),避免证书过期导致事故。
+3. 只启用 **TLS 1.2 / 1.3**,禁用老旧版本。
+4. 开启 **HSTS**(`Strict-Transport-Security` 响应头),告诉浏览器"以后只能用 HTTPS 访问我"。
+5. 服务之间的内部通信、数据库连接,在跨网络时也应加密。
+6. 证书的**私钥**是核心机密,不能提交到代码仓库,见 [密钥与配置管理](/security/secrets-management/)。
+
+<Aside type="caution">
+证书过期是最常见的"愚蠢事故"之一,会导致全站无法访问。务必自动续期并设置到期告警。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 生产环境
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();             // 添加 HSTS 响应头
+}
+app.UseHttpsRedirection();     // HTTP 自动跳转 HTTPS
+```
+
+放在反向代理后面时,需要配置转发头(`UseForwardedHeaders`),让应用知道原始请求是 HTTPS。
+</TabItem>
+<TabItem label="Python">
+```python
+# Django settings.py(应用位于 HTTPS 代理之后)
+SECURE_SSL_REDIRECT = True
+SECURE_HSTS_SECONDS = 31536000
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+```
+FastAPI 通常由 Nginx、Caddy 或云负载均衡处理 HTTPS;应用本身用 uvicorn 时可通过参数指定证书,但生产环境不推荐这样做。
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+`SECURE_PROXY_SSL_HEADER` 只应在你确认代理会覆盖该请求头时才设置,否则客户端可伪造。容器化部署的入口配置见 [容器](/ops/containers/)。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 全站 HTTPS,HTTP 自动跳转
+- [ ] 证书自动续期并有到期告警
+- [ ] 仅启用 TLS 1.2 及以上
+- [ ] 开启 HSTS
+- [ ] Cookie 带 Secure 属性
+- [ ] 证书私钥不在代码仓库里

@@ -1,0 +1,87 @@
+---
+title: 单体与微服务
+description: 先做结构清晰的单体,有明确需要再拆微服务。
+oneLiner: 单体是把所有功能放在一个程序里一起部署;微服务是把功能拆成许多小程序,各自独立部署、互相通信。
+withoutIt: 过早拆微服务,小团队被部署、调用链排查、数据一致性拖垮;或者单体写成一团乱麻,谁也不敢改。
+stage: 建议
+impl:
+  csharp: { lib: "ASP.NET Core(模块化单体);微服务可用 gRPC / HTTP 通信", maturity: stable }
+  python: { lib: "FastAPI / Django(模块化单体);微服务可用 HTTP / gRPC 通信", maturity: stable }
+sidebar:
+  order: 1
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+单体像**一家小餐馆**:一个厨房、一帮人,点菜、做菜、结账都在一起,沟通成本低,开张快。微服务像**美食城**:每个档口独立经营,某一档口关门不影响别家,可以各自扩张;但需要管理中心、统一结算、档口之间要靠传菜通道配合,管理开销大得多。
+
+## 为什么要想清楚
+
+| | 单体 | 微服务 |
+|---|---|---|
+| 开发起步 | 快 | 慢,要先搭很多基础设施 |
+| 部署 | 一次一个 | 多个服务,各自部署 |
+| 排查问题 | 看一份日志 | 要跨服务追踪([日志](/ops/logging/)) |
+| 数据一致性 | 一个数据库事务搞定 | 跨服务无法用普通事务 |
+| 团队规模 | 适合小团队 | 适合多个独立团队 |
+
+微服务解决的主要是**组织和规模问题**(很多团队互相等待、局部需要独立扩容),不是技术先进性问题。
+
+## 怎么做
+
+1. 起步做**模块化单体**:一个程序,但内部按业务拆成清晰的模块(订单、用户、支付),模块之间只通过明确的接口调用,各管各的数据表。
+2. 出现真实信号再拆:某模块需要独立扩容、团队多到互相阻塞、某模块需要不同技术栈。
+3. 拆的时候一次拆一个、从边界最清晰的模块开始;服务间调用要加 [超时与重试](/api/timeouts-retries/),重试配合 [幂等性](/api/idempotency/);异步协作用 [消息队列](/middleware/message-queue/);用 [容器](/ops/containers/) 部署。
+
+<Aside type="caution" title="常见的坑">
+**分布式单体**:拆成了多个服务,却仍共用同一个数据库、必须一起发布。得到微服务所有的麻烦,却没有它的好处。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```text
+# 模块化单体:一个解决方案,按业务分项目
+MyShop.sln
+├─ MyShop.Web          # ASP.NET Core 入口,只做组装
+├─ MyShop.Orders       # 订单模块(自己的实体、服务)
+├─ MyShop.Users        # 用户模块
+└─ MyShop.Payments     # 支付模块
+# 模块间只依赖对方公开的接口,不直接访问对方的数据表
+```
+</TabItem>
+<TabItem label="Python">
+```text
+# 模块化单体:一个项目,按业务分包
+myshop/
+├─ main.py             # FastAPI 入口,只做组装
+├─ orders/             # 订单模块(models、service、router)
+├─ users/              # 用户模块
+└─ payments/           # 支付模块
+# 模块间只调用对方暴露的函数/接口,不直接读写对方的表
+# Django 则对应为一个项目下的多个 app
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 新项目默认从模块化单体开始
+- [ ] 模块之间边界清晰,不互相读写对方的表
+- [ ] 拆微服务有具体理由(扩容、团队、技术栈),不是因为"流行"
+- [ ] 拆之前已具备日志追踪、自动化部署、监控能力
+- [ ] 每个微服务拥有自己的数据,不共用数据库

@@ -1,0 +1,409 @@
+---
+import { getCollection } from 'astro:content';
+import { layers, presets } from '../data/builder';
+import { optionsBySlug } from '../data/components/index';
+
+const docs = await getCollection('docs');
+const byId = new Map(docs.map((e) => [e.id, e]));
+const mods: Record<string, any> = {};
+for (const l of layers) {
+	for (const s of l.slugs) {
+		const e = byId.get(s);
+		if (!e) throw new Error(`Builder: 找不到词条 ${s}`);
+		const d = e.data as any;
+		mods[s] = {
+			title: e.data.title,
+			one: d.oneLiner ?? '',
+			without: d.withoutIt ?? '',
+			stage: d.stage ?? '建议',
+			cs: d.impl?.csharp?.lib ?? '',
+			py: d.impl?.python?.lib ?? '',
+			layer: l.key,
+			opts: optionsBySlug[s] ?? [],
+		};
+	}
+}
+const required = Object.keys(mods).filter((s) => mods[s].stage === '必须');
+const payload = {
+	layers: layers.map(({ key, name }) => ({ key, name })),
+	mods,
+	required,
+	presets,
+	site: Astro.site?.origin ?? '',
+};
+---
+
+<div class="studio" id="studio">
+	<div class="toolbar">
+		<div class="tb-group tb-tpl">
+			<span class="tb-label"><b>01</b> 选一个项目模板,自动填好各层</span>
+			<div class="seg" id="tpl">
+				{presets.map((p) => (
+					<button class="seg-btn tpl-card" data-key={p.key}><span class="tpl-ico">{p.icon}</span><strong>{p.name}</strong><small>{p.desc}</small><i class="tpl-tick">✓</i></button>
+				))}
+			</div>
+		</div>
+		<div class="tb-group">
+			<span class="tb-label"><b>02</b> 后端语言</span>
+			<div class="seg" id="lang">
+				<button class="seg-btn" data-lang="cs">C#</button>
+				<button class="seg-btn" data-lang="py">Python</button>
+			</div>
+		</div>
+		<div class="tb-group tb-right">
+			<span class="progress" id="progress"></span>
+			<a class="btn" href="/start/">📖 教程目录</a>
+		</div>
+	</div>
+
+	<div class="stage-area">
+		<div class="canvas">
+			<nav class="layer-nav" id="layerNav" aria-label="分层导航">
+				{layers.map((l) => (
+					<button class="ln" data-layer={l.key} style={`--c:${l.color}`}><i class="ln-dot"></i><span>{l.name.replace(/\(.*\)$/, '')}</span><em class="ln-n"></em></button>
+				))}
+				<button class="ln-fold" id="foldAll" title="全部折叠 / 展开">全部折叠</button>
+			</nav>
+			<div class="legend">
+				<span><i class="dot must"></i>必须</span><span><i class="dot sug"></i>建议</span><span><i class="dot later"></i>规模大了再做</span>
+				<span class="hint">点击模块查看组件对比;勾选框控制是否加入</span>
+			</div>
+			<div class="diagram">
+				{layers.map((l, i) => (
+					<>
+						<div class="layer" id={`layer-${l.key}`} data-layer={l.key} style={`--c:${l.color}`}>
+							<div class="layer-head"><strong>{l.name}</strong><span class="layer-desc">{l.desc}</span><em class="layer-count"></em><i class="layer-chev" aria-hidden="true"></i><i class="layer-bar" aria-hidden="true"></i></div>
+							<div class="nodes">
+								{l.slugs.map((s) => (
+									<div class="node" data-slug={s} data-stage={mods[s].stage} tabindex="0" role="button">
+										<label class="node-check" title="加入/移除"><input type="checkbox" /></label>
+										<div class="node-body">
+											<div class="node-title"><i class="dot"></i>{mods[s].title}</div>
+											<div class="node-pick"></div>
+										</div>
+									</div>
+								))}
+							</div>
+						</div>
+						{i < layers.length - 1 && <div class="arrow">↓</div>}
+					</>
+				))}
+			</div>
+		</div>
+
+		<aside class="inspector" id="inspector">
+			<div class="insp-empty">
+				<p><strong>👈 点击左侧任一模块</strong></p>
+				<p>这里会显示:它是什么、不做会怎样,以及每个可选组件的优缺点,你可以直接选定。</p>
+			</div>
+		</aside>
+	</div>
+
+	<section class="output">
+		<h2>复制给 AI</h2>
+		<textarea id="desc" rows="2" placeholder="可选:用一两句话描述你的项目,例如「一个给社区团购用的小程序后端」"></textarea>
+		<div id="warn" class="warn" hidden></div>
+		<textarea id="out" rows="14" readonly></textarea>
+		<div class="actions">
+			<button id="copy" class="btn primary">复制提示词</button>
+			<button id="dl" class="btn">下载为 CLAUDE.md</button>
+			<button id="share" class="btn">复制页面链接</button>
+		</div>
+	</section>
+
+	<script type="application/json" id="builder-data" set:html={JSON.stringify(payload)} />
+</div>
+
+<script>
+	type Opt = any;
+	const data = JSON.parse(document.getElementById('builder-data')!.textContent!);
+	const $ = (s: string) => document.querySelector(s) as HTMLElement;
+	const $$ = (s: string) => Array.from(document.querySelectorAll<HTMLElement>(s));
+
+	const TPL_NAMES: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用', api: '小程序后端', admin: '管理系统', shop: '电商' };
+	const OPS: Record<string, string> = { low: '运维负担:低', mid: '运维负担:中', high: '运维负担:高' };
+
+	let lang: 'cs' | 'py' = 'cs';
+	let tpl = 'webapp';
+	let current = '';
+	const state: Record<string, { on: boolean; opt: string | null }> = {};
+
+	const h = (tag: string, cls = '', text = '') => {
+		const e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text) e.textContent = text;
+		return e;
+	};
+	const compatible = (o: Opt) => !o.lang || o.lang === lang;
+	const optsOf = (s: string): Opt[] => data.mods[s].opts.filter(compatible);
+	const missingRequired = (): string[] => (tpl === 'blog' ? [] : data.required.filter((s: string) => !state[s]?.on));
+
+	function defaultOpt(s: string, template: string): string | null {
+		const o = optsOf(s).find((x: Opt) => (x.recommendedFor ?? []).includes(template));
+		return o ? o.id : null;
+	}
+
+	function applyTemplate(key: string) {
+		const p = data.presets.find((x: any) => x.key === key);
+		tpl = key;
+		const on = new Set<string>(p.base === 'required' ? data.required : []);
+		p.slugs.forEach((s: string) => on.add(s));
+		for (const s of Object.keys(data.mods)) state[s] = { on: on.has(s), opt: on.has(s) ? defaultOpt(s, key) : null };
+		render();
+	}
+
+	function fixOptionsForLang() {
+		for (const s of Object.keys(state)) {
+			const cur = state[s].opt;
+			if (cur && !optsOf(s).some((o: Opt) => o.id === cur)) state[s].opt = state[s].on ? defaultOpt(s, tpl) : null;
+		}
+	}
+
+	function optName(s: string): string {
+		const id = state[s].opt;
+		return id ? (data.mods[s].opts.find((o: Opt) => o.id === id)?.name ?? '') : '';
+	}
+
+	function buildPrompt(): string {
+		const desc = ($('#desc') as HTMLTextAreaElement).value.trim();
+		const out: string[] = [];
+		out.push('你是一名资深后端工程师。请严格按下面的架构清单为我设计并实现项目。', '');
+		out.push('# 项目', desc || '(请先向我确认业务需求)', '');
+		out.push('# 技术栈', `后端语言:${lang === 'cs' ? 'C#(ASP.NET Core, .NET 8+)' : 'Python 3.11+(FastAPI)'}`, '');
+		out.push('# 必须落实的架构模块', '每个模块请在方案中说明"具体怎么实现"。已指定组件的必须使用该组件;未指定的由你推荐并说明理由与备选。', '');
+		for (const l of data.layers) {
+			const items = Object.keys(data.mods).filter((s) => data.mods[s].layer === l.key && state[s]?.on);
+			if (!items.length) continue;
+			out.push(`## ${l.name}`);
+			for (const s of items) {
+				const m = data.mods[s];
+				out.push(`- **${m.title}**:${m.one}`);
+				const o = m.opts.find((x: Opt) => x.id === state[s].opt);
+				if (o) {
+					const lib = lang === 'cs' ? o.cs : o.py;
+					out.push(`  - 选用组件:${o.name}${lib ? `(接入:${lib})` : ''}`);
+					if (o.cons?.length) out.push(`  - 该组件的已知限制,请在设计中规避:${o.cons.join(';')}`);
+				} else if (m.opts.length) {
+					out.push('  - 组件:请根据项目推荐一种,说明理由和备选');
+				} else {
+					const lib = lang === 'cs' ? m.cs : m.py;
+					if (lib) out.push(`  - 推荐实现:${lib}`);
+				}
+				if (m.without) out.push(`  - 不做的后果:${m.without}`);
+				if (data.site) out.push(`  - 参考:${data.site}/${s}/`);
+			}
+			out.push('');
+		}
+		const miss = missingRequired();
+		if (miss.length) {
+			out.push('# 未选择但通常必须的模块', '以下模块我没有选择,请逐项说明:不做有什么风险、是否真的可以省略:');
+			miss.forEach((s) => out.push(`- ${data.mods[s].title}`));
+			out.push('');
+		}
+		out.push(
+			'# 工作方式',
+			'1. 先输出架构方案(模块如何组合、数据怎么流动),等我确认后再写代码。',
+			'2. 清单里没有、但你认为这个项目还需要的模块,请主动指出。',
+			'3. 每个模块完成后给出自检结果,对照"不做的后果"逐项确认已规避。',
+			'4. 不确定的地方先问我,不要猜测。',
+		);
+		return out.join('\n');
+	}
+
+	function renderInspector() {
+		const box = $('#inspector');
+		if (!current) return;
+		const s = current;
+		const m = data.mods[s];
+		const st = state[s];
+		box.innerHTML = '';
+		const head = h('div', 'insp-head');
+		head.append(h('h3', '', m.title), h('span', `stage-badge s-${m.stage}`, m.stage));
+		box.append(head, h('p', 'insp-one', m.one));
+		const wo = h('p', 'insp-without'); wo.append(h('b', '', '不做会怎样:'), document.createTextNode(m.without));
+		box.append(wo);
+		const row = h('div', 'insp-actions');
+		const label = h('label', 'toggle');
+		const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = st.on;
+		cb.addEventListener('change', () => { st.on = cb.checked; if (!st.on) st.opt = null; render(); });
+		label.append(cb, document.createTextNode(' 加入我的架构'));
+		const a = h('a', 'btn', '📖 查看教程') as HTMLAnchorElement; a.href = '/' + s + '/'; a.target = '_blank';
+		row.append(label, a);
+		box.append(row);
+
+		const opts = optsOf(s);
+		if (!opts.length) {
+			const lib = lang === 'cs' ? m.cs : m.py;
+			const p = h('div', 'insp-practice');
+			p.append(h('b', '', '这是一项"做法",不是某个产品。'), document.createTextNode(lib ? ` ${lang === 'cs' ? 'C#' : 'Python'} 推荐实现:${lib}` : ' 详见教程。'));
+			box.append(p);
+			return;
+		}
+		box.append(h('h4', 'opts-title', `可选组件(${opts.length})`));
+		const none = h('button', 'opt none' + (st.opt === null ? ' on' : ''));
+		none.append(h('strong', '', '暂不决定,让 AI 推荐'), h('small', '', '提示词里会要求 AI 给出推荐、理由和备选'));
+		none.addEventListener('click', () => { st.opt = null; st.on = true; render(); });
+		box.append(none);
+		for (const o of opts) {
+			const c = h('div', 'opt' + (st.opt === o.id ? ' on' : ''));
+			const top = h('div', 'opt-top');
+			top.append(h('strong', '', o.name), h('span', 'tag', o.kind), h('span', `tag ops-${o.ops}`, OPS[o.ops]), h('span', 'tag', o.cost));
+			if (o.lang) top.append(h('span', 'tag lang', o.lang === 'cs' ? '仅 C#' : '仅 Python'));
+			c.append(top, h('p', 'opt-sum', o.summary));
+			const pc = h('div', 'pc');
+			const pro = h('ul', 'pros'); o.pros.forEach((t: string) => pro.append(h('li', '', t)));
+			const con = h('ul', 'cons'); o.cons.forEach((t: string) => con.append(h('li', '', t)));
+			pc.append(pro, con);
+			c.append(pc);
+			const fit = h('p', 'fit'); fit.append(h('b', '', '适合:'), document.createTextNode(o.bestFor));
+			const avoid = h('p', 'fit avoid'); avoid.append(h('b', '', '别选:'), document.createTextNode(o.avoidWhen));
+			c.append(fit, avoid);
+			const lib = lang === 'cs' ? o.cs : o.py;
+			if (lib) { const p = h('p', 'lib'); p.append(h('b', '', `${lang === 'cs' ? 'C#' : 'Python'} 接入:`), document.createTextNode(lib)); c.append(p); }
+			if (o.recommendedFor?.length) c.append(h('p', 'rec', '推荐用于:' + o.recommendedFor.map((k: string) => TPL_NAMES[k]).join('、')));
+			const pick = h('button', 'btn' + (st.opt === o.id ? ' primary' : ''), st.opt === o.id ? '✓ 已选用' : '选用此组件');
+			pick.addEventListener('click', () => { st.opt = o.id; st.on = true; render(); });
+			c.append(pick);
+			box.append(c);
+		}
+	}
+
+	function render() {
+		fixOptionsForLang();
+		const missing = missingRequired();
+		$$('.node').forEach((n) => {
+			const s = n.dataset.slug!;
+			const st = state[s];
+			n.classList.toggle('on', st.on);
+			n.classList.toggle('current', s === current);
+			n.classList.toggle('missing', !st.on && missing.includes(s));
+			(n.querySelector('input') as HTMLInputElement).checked = st.on;
+			const pick = n.querySelector('.node-pick') as HTMLElement;
+			const hasOpts = optsOf(s).length > 0;
+			const label = !st.on ? '' : st.opt ? optName(s) : hasOpts ? '待选择组件' : '';
+			pick.textContent = label;
+			pick.classList.toggle('show', !!label);
+			pick.classList.toggle('pending', st.on && !st.opt && hasOpts);
+		});
+		$$('.layer').forEach((l) => {
+			const ns = [...l.querySelectorAll('.node')];
+			const on = ns.filter((n) => n.classList.contains('on')).length;
+			const miss = ns.filter((n) => n.classList.contains('missing')).length;
+			(l.querySelector('.layer-count') as HTMLElement).textContent = on + ' / ' + ns.length;
+			(l as HTMLElement).style.setProperty('--p', Math.round((on / ns.length) * 100) + '%');
+			const chip = document.querySelector('.ln[data-layer="' + (l as HTMLElement).dataset.layer + '"]') as HTMLElement;
+			chip.querySelector('.ln-n')!.textContent = on + '/' + ns.length;
+			chip.classList.toggle('has-missing', miss > 0);
+			chip.title = miss > 0 ? miss + ' 个必须模块未选' : '';
+		});
+		$$('#tpl .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.key === tpl));
+		$$('#lang .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+		const total = data.required.length;
+		$('#progress').textContent = tpl === 'blog' ? '静态站无需逐项满足必须清单' : `必须项 ${total - missing.length}/${total}`;
+		$('#progress').classList.toggle('bad', missing.length > 0);
+		const w = $('#warn');
+		w.hidden = missing.length === 0;
+		if (missing.length) w.textContent = `⚠ 有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。提示词里会要求 AI 说明风险。`;
+		($('#out') as HTMLTextAreaElement).value = buildPrompt();
+		renderInspector();
+		saveState();
+	}
+
+	// Persist selections in localStorage only — keep the address bar clean
+	const STORE_KEY = 'arch-kb-builder';
+	function snapshot() {
+		const sel: Record<string, string> = {};
+		for (const s of Object.keys(state)) if (state[s].on) sel[s] = state[s].opt ?? '';
+		return { t: tpl, l: lang, s: sel, d: ($('#desc') as HTMLTextAreaElement).value };
+	}
+	function applyPayload(p: { t: string; l: string; s: Record<string, string>; d?: string }) {
+		tpl = p.t;
+		lang = p.l === 'py' ? 'py' : 'cs';
+		for (const s of Object.keys(data.mods)) state[s] = { on: s in p.s, opt: p.s[s] || null };
+		($('#desc') as HTMLTextAreaElement).value = String(p.d ?? '');
+	}
+	function saveState() {
+		try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); } catch { /* private mode / quota */ }
+	}
+	function loadState(): boolean {
+		// One-time migrate from legacy JSON hash, then strip it from the URL
+		try {
+			const h = location.hash;
+			if (h.length > 3 && (h.startsWith('#%7B') || h.startsWith('#%7b') || h.startsWith('#{'))) {
+				const p = JSON.parse(decodeURIComponent(h.slice(1)));
+				if (data.presets.some((x: any) => x.key === p.t)) {
+					applyPayload(p);
+					history.replaceState(null, '', location.pathname + location.search);
+					saveState();
+					return true;
+				}
+			}
+		} catch { /* ignore bad legacy hash */ }
+		try {
+			const raw = localStorage.getItem(STORE_KEY);
+			if (!raw) return false;
+			const p = JSON.parse(raw);
+			if (!data.presets.some((x: any) => x.key === p.t)) return false;
+			applyPayload(p);
+			return true;
+		} catch { return false; }
+	}
+
+	// 层折叠 / 导航
+	const foldBtn = $('#foldAll');
+	const syncFold = () => { foldBtn.textContent = $$('.layer:not(.collapsed)').length ? '全部折叠' : '全部展开'; };
+	$$('.layer-head').forEach((h) => h.addEventListener('click', () => { h.parentElement!.classList.toggle('collapsed'); syncFold(); }));
+	foldBtn.addEventListener('click', () => {
+		const collapse = $$('.layer:not(.collapsed)').length > 0;
+		$$('.layer').forEach((l) => l.classList.toggle('collapsed', collapse));
+		syncFold();
+	});
+	$$('.ln').forEach((c) => c.addEventListener('click', () => {
+		const l = document.getElementById('layer-' + c.dataset.layer)!;
+		l.classList.remove('collapsed'); syncFold();
+		l.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+	}));
+	if ('IntersectionObserver' in window) {
+		const io = new IntersectionObserver((es) => {
+			for (const e of es) if (e.isIntersecting) {
+				const k = (e.target as HTMLElement).dataset.layer;
+				$$('.ln').forEach((c) => c.classList.toggle('active', c.dataset.layer === k));
+			}
+		}, { rootMargin: '-25% 0px -65% 0px' });
+		$$('.layer').forEach((l) => io.observe(l));
+	}
+	$$('#tpl .seg-btn').forEach((b) => b.addEventListener('click', () => applyTemplate(b.dataset.key!)));
+	$$('#lang .seg-btn').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang as 'cs' | 'py'; render(); }));
+	$$('.node').forEach((n) => {
+		const open = () => {
+			current = n.dataset.slug!;
+			render();
+			if (window.matchMedia('(max-width: 60rem)').matches) $('#inspector').scrollIntoView({ behavior: 'smooth', block: 'start' });
+		};
+		n.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.node-check')) return; open(); });
+		n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+		(n.querySelector('.node-check input') as HTMLInputElement).addEventListener('change', (e) => {
+			const s = n.dataset.slug!;
+			state[s].on = (e.target as HTMLInputElement).checked;
+			if (!state[s].on) state[s].opt = null; else if (!state[s].opt) state[s].opt = defaultOpt(s, tpl);
+			render();
+		});
+	});
+	$('#desc').addEventListener('input', render);
+
+	const flash = (el: HTMLElement, text: string, back: string) => { el.textContent = text; setTimeout(() => (el.textContent = back), 1500); };
+	$('#copy').addEventListener('click', async () => { await navigator.clipboard.writeText(($('#out') as HTMLTextAreaElement).value); flash($('#copy'), '已复制 ✓', '复制提示词'); });
+	$('#share').addEventListener('click', async () => {
+		const url = location.origin + location.pathname + '#studio';
+		await navigator.clipboard.writeText(url);
+		flash($('#share'), '链接已复制 ✓', '复制页面链接');
+	});
+	$('#dl').addEventListener('click', () => {
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(new Blob([($('#out') as HTMLTextAreaElement).value], { type: 'text/markdown' }));
+		a.download = 'CLAUDE.md';
+		a.click();
+	});
+
+	if (loadState()) render(); else applyTemplate('webapp');
+</script>

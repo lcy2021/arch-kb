@@ -1,0 +1,107 @@
+---
+title: Redis
+description: 一个放在内存里的高速键值数据库,常用来做缓存、锁、计数器和会话存储。
+oneLiner: 一个速度极快的"内存小本本",按名字存取数据,多台服务器可以共用。
+withoutIt: 每台服务器各存各的缓存和登录状态,数据不一致;计数、限流、抢锁只能靠慢速的数据库硬撑。
+stage: 建议
+impl:
+  csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core 可通过 IDistributedCache 的 Redis 实现接入" }
+  python: { lib: "redis-py", maturity: stable, note: "异步用法在 redis.asyncio 中" }
+sidebar: { order: 2 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+办公室共用的白板。大家都能看、都能写,读写很快;但白板容量有限,停电(重启)时如果没拍照存档,内容可能丢失。
+
+## 为什么要用
+
+四种最常见的用途:
+
+- **缓存**:把查询结果放进去,详见 [缓存](/performance/caching/)。
+- **分布式锁**:多台服务器同时处理同一件事(如定时任务)时,用它抢"谁来干"。
+- **计数器**:点赞数、限流次数。`INCR` 命令是原子的(不会被并发打乱),见 [限流](/api/rate-limiting/)。
+- **会话**:登录状态放在 Redis,用户被分到任意一台服务器都能识别,见 [负载均衡](/performance/load-balancing/)。
+
+## 怎么做
+
+### 持久化:重启后数据还在吗?
+
+| 方式 | 通俗解释 | 取舍 |
+|---|---|---|
+| RDB 快照 | 每隔一段时间拍一张全量照片 | 恢复快,但可能丢最近几分钟 |
+| AOF 日志 | 把每个写操作记下来 | 丢得少,文件更大 |
+| 都不开 | 纯缓存 | 重启即空,只适合可重建的数据 |
+
+### 内存淘汰:满了怎么办?
+
+内存是有限的。通过 `maxmemory` 设上限,再用 `maxmemory-policy` 选策略。纯缓存常用 `allkeys-lru`(淘汰最久没用的);如果里面有不能丢的数据(如锁、会话),别用会随意淘汰的策略,并给缓存和重要数据分开部署。
+
+<Aside type="caution">
+别把 Redis 当唯一的数据库存放重要数据。订单、余额这类数据应以关系数据库为准(见 [数据库选型](/data/database-choice/)),Redis 只放可重建的副本或临时状态。
+</Aside>
+
+<Aside type="caution">
+分布式锁必须设**过期时间**,否则持锁的程序崩溃后锁永远不释放。释放时要确认锁还是自己的。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+var mux = await ConnectionMultiplexer.ConnectAsync("localhost:6379");
+var db = mux.GetDatabase();
+
+// 缓存:带 10 分钟过期
+await db.StringSetAsync("user:1", json, TimeSpan.FromMinutes(10));
+
+// 计数器
+long views = await db.StringIncrementAsync("page:home:views");
+
+// 简易锁:key 不存在才设置成功,30 秒后自动过期
+bool got = await db.StringSetAsync("lock:report", "worker-1",
+    TimeSpan.FromSeconds(30), When.NotExists);
+```
+`ConnectionMultiplexer` 应全应用只建一个并复用。
+</TabItem>
+<TabItem label="Python">
+```python
+import redis
+
+r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+
+r.set("user:1", json_str, ex=600)       # 缓存,10 分钟过期
+views = r.incr("page:home:views")       # 计数器
+
+# 简易锁:nx=True 表示 key 不存在才设置
+got = r.set("lock:report", "worker-1", nx=True, ex=30)
+
+# redis-py 也提供封装好的锁
+with r.lock("lock:report2", timeout=30):
+    do_work()
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 所有缓存 key 都设了过期时间
+- [ ] 明确了持久化策略与 `maxmemory-policy`
+- [ ] Redis 不暴露公网,设置密码或访问控制,见 [密钥管理](/security/secrets-management/)
+- [ ] 分布式锁有超时,业务本身仍保证幂等
+- [ ] Redis 挂了时应用能降级,而不是整体不可用
+- [ ] key 命名有统一前缀(如 `业务:对象:id`)

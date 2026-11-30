@@ -1,0 +1,101 @@
+---
+title: 角色权限模型 RBAC
+description: 不直接给人分配权限,而是把权限打包成角色,再把角色分给人。
+oneLiner: RBAC(基于角色的访问控制):用户 → 角色 → 权限,管理员只需要决定"这个人是什么角色"。
+withoutIt: 权限散落在代码的 if 判断里,新增一个岗位要改好几处代码;员工转岗后遗留一堆权限,谁能干什么没人说得清。
+stage: 建议
+sidebar: { order: 5 }
+impl:
+  csharp: { lib: "ASP.NET Core 授权(Roles / Policy)", maturity: stable, note: "复杂规则用 Policy 与 Requirement" }
+  python: { lib: "Django Groups & Permissions / FastAPI 依赖项 / Casbin", maturity: stable, note: "Django 内置;Casbin 适合独立权限引擎" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+公司门禁。不是给每个员工单独设置"能开 3 楼、5 楼、机房……",而是定义"财务""运维""访客"几种**门禁卡类型**,每种卡对应一组可进的门。新人来了,发一张对应类型的卡就行。
+
+## 为什么要用
+
+- **好管理**:权限变更只改角色,不用逐个改人。
+- **好审计**:能清楚回答"谁有什么权限、为什么"。
+- **最小权限原则**:每人只拿完成工作必需的权限,即使账号被盗,损失也有限。
+
+## 核心结构
+
+```
+用户 ──(多对多)── 角色 ──(多对多)── 权限
+张三     →   订单管理员   →   订单:查看、订单:修改
+李四     →   客服         →   订单:查看
+```
+
+**权限**是最小粒度的"动作 + 资源",如 `order:read`、`order:refund`。代码里应检查**权限**而不是角色名,这样以后调整角色构成时不用改业务代码。
+
+## 怎么做
+
+1. 先列权限清单,再设计角色,不要先拍脑袋定角色。
+2. **默认拒绝**:没有明确授予的一律不允许。
+3. 检查必须**在后端**做。前端隐藏按钮只是体验,不是安全。
+4. RBAC 只管"能不能做这类事",不管"能不能操作这一条数据"。例如客服能看订单,但是否只能看自己负责的客户,需要额外的**数据级权限**检查(见 [认证与授权](/security/authn-authz/) 中的越权问题)。
+5. 重要的权限变更和敏感操作要记录,见 [审计日志](/security/audit-log/)。
+
+<Aside type="caution">
+角色不要膨胀。当出现"角色 A 但不含某权限、再加某例外"的需求时,说明简单 RBAC 不够用了,可考虑基于属性的模型(ABAC,按用户部门、资源状态等条件判定)或策略引擎。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("CanRefund", p => p.RequireRole("OrderAdmin", "Finance"));
+
+app.MapPost("/orders/{id}/refund", (int id) => Results.Ok())
+   .RequireAuthorization("CanRefund");
+```
+
+Policy 也可基于声明(Claim)自定义要求,例如 `p.RequireClaim("permission", "order:refund")`,让代码只依赖权限而非角色名。
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import Depends, HTTPException
+
+def require_permission(perm: str):
+    def checker(user: User = Depends(get_current_user)):
+        if perm not in user.permissions:      # 权限集合由角色展开得到
+            raise HTTPException(status_code=403)
+        return user
+    return checker
+
+@app.post("/orders/{order_id}/refund")
+def refund(order_id: int, user: User = Depends(require_permission("order:refund"))):
+    return {"ok": True}
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+Django 内置了用户组(Group)与权限(Permission),视图里可用 `@permission_required("app.refund_order")` 之类装饰器,不必自己造轮子。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 有清晰的权限清单与角色对照表
+- [ ] 代码检查的是权限,而不是写死角色名
+- [ ] 默认拒绝,权限在后端校验
+- [ ] 数据级归属检查与角色检查并存
+- [ ] 遵循最小权限,管理员角色数量很少
+- [ ] 权限变更与敏感操作有审计记录

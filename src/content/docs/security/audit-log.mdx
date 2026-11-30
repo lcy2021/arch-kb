@@ -1,0 +1,110 @@
+---
+title: 审计日志
+description: 记录"谁、在什么时候、对什么、做了什么",用于追责、溯源和合规。
+oneLiner: 审计日志是关键操作的"监控录像":登录、改权限、删数据、导出、转账,每一次都留下不可抵赖的记录。
+withoutIt: 数据被改了、被删了,没人知道是谁、什么时候、从哪里操作的;出了事故无法追责,也过不了合规检查。
+stage: 建议
+sidebar: { order: 9 }
+impl:
+  csharp: { lib: "EF Core SaveChanges 拦截器 / Serilog / 自建审计表", maturity: stable, note: "也有第三方 Audit.NET 等库,选用前评估" }
+  python: { lib: "Django signals / django-simple-history / 自建审计表", maturity: growing, note: "FastAPI 通常用依赖项或中间件自行记录" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+银行柜台的监控录像和签字流水单。钱少了,翻出记录就知道是谁在几点几分办了什么。如果柜员自己能改录像,那这套东西就没有意义。
+
+## 和普通日志的区别
+
+| | 运行日志(见 [日志](/ops/logging/)) | 审计日志 |
+|---|---|---|
+| 目的 | 排查程序问题 | 追责、合规、安全溯源 |
+| 内容 | 错误、性能、调试信息 | 谁对什么做了什么操作 |
+| 保存 | 几天到几周 | 通常数月到数年,依法规而定 |
+| 可否修改 | 无所谓 | **不可篡改**,只追加 |
+
+## 为什么要用
+
+- **事后追查**:数据被篡改或泄露时能定位来源。
+- **威慑内部作恶**:知道操作会被记录,就不敢乱来。
+- **合规**:涉及支付、医疗、个人信息的行业通常有明确的留痕要求。
+- **纠纷证据**:用户说"我没改过"时,有据可查。
+
+## 怎么做
+
+1. **记什么事件**:登录成功/失败、改密码、权限变更(见 [RBAC](/security/rbac/))、数据创建/修改/删除、导出、管理员操作、支付与退款。
+2. **每条记录至少包含**:操作者、时间、动作、对象(类型与 ID)、结果(成功/失败)、来源 IP、请求追踪编号;修改类操作可记录**前后差异**。
+3. **只追加,不修改不删除**:写入审计表的账号只给 INSERT 权限;重要场景可发往独立的日志系统或只写存储。
+4. **不记敏感明文**:密码、完整银行卡号、令牌不能进审计记录,只记"修改了密码"这个事实。
+5. **与业务同成败**:关键操作和审计记录写在同一个数据库事务里(见 [事务](/data/transactions/)),避免业务成功了却没留痕。
+6. 量大时异步写入(经 [消息队列](/middleware/message-queue/)),但要保证不丢。
+7. 定期**检查**:有人看、有告警(如非工作时间的大批量导出)才有意义。
+
+<Aside type="caution">
+审计日志本身也含有大量个人信息,要限制谁能读、保留多久,并遵守隐私法规。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+public class AuditInterceptor(IHttpContextAccessor http) : SaveChangesInterceptor
+{
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData e, InterceptionResult<int> r, CancellationToken ct = default)
+    {
+        var db = e.Context!;
+        var user = http.HttpContext?.User.Identity?.Name ?? "system";
+        foreach (var entry in db.ChangeTracker.Entries()
+                     .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                     .ToList())
+        {
+            db.Add(new AuditLog { Who = user, Action = entry.State.ToString(),
+                                  Entity = entry.Metadata.ClrType.Name, At = DateTime.UtcNow });
+        }
+        return base.SavingChangesAsync(e, r, ct);
+    }
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+def write_audit(db, user, action, target_type, target_id, request):
+    db.add(AuditLog(
+        actor_id=user.id,
+        action=action,                    # 如 "order.refund"
+        target_type=target_type,
+        target_id=target_id,
+        ip=request.client.host,
+    ))                                    # 与业务操作在同一事务里提交
+
+@app.post("/orders/{order_id}/refund")
+def refund(order_id: int, request: Request, user=Depends(get_current_user), db=Depends(get_db)):
+    do_refund(db, order_id)
+    write_audit(db, user, "order.refund", "order", order_id, request)
+    db.commit()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+C# 示例需通过 `AddInterceptors` 把拦截器注册到 DbContext。生产中还应跳过 `AuditLog` 自身的变更,并记录字段差异,这里为突出思路做了简化。Django 项目可用 django-simple-history 自动保存模型变更历史。
+</Aside>
+
+## 检查清单
+
+- [ ] 明确列出需要审计的操作清单
+- [ ] 每条记录有操作者、时间、对象、结果、来源 IP
+- [ ] 审计记录只能追加,普通业务账号不能改删
+- [ ] 不记录密码、令牌等敏感明文
+- [ ] 关键操作与审计记录同事务提交
+- [ ] 有保留期限、访问控制与异常告警

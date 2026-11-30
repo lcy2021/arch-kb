@@ -1,0 +1,91 @@
+---
+title: ORM 与何时直接写 SQL
+description: 用对象操作数据库很方便,但复杂查询要懂得直接写 SQL。
+oneLiner: ORM 让你用代码里的对象和方法操作数据库,不用手写大部分 SQL;但它不是万能的,复杂查询该写 SQL 就写 SQL。
+withoutIt: 手写大量拼接字符串的 SQL,容易出现注入漏洞、拼写错误;反过来盲目依赖 ORM,又会悄悄产生成百上千条多余查询,拖垮性能。
+stage: 建议
+impl:
+  csharp: { lib: "EF Core(可搭配 Dapper 处理复杂查询)", maturity: stable, note: "EF Core 支持 FromSql 参数化原生 SQL" }
+  python: { lib: "SQLAlchemy / Django ORM", maturity: stable, note: "均支持执行参数化原生 SQL" }
+sidebar:
+  order: 6
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+ORM(对象关系映射)像一位**翻译**:你说"给我所有未支付订单",他替你翻成数据库听得懂的 SQL。日常对话很顺畅;但遇到极专业、很绕的表达,翻译可能翻得啰嗦低效,这时你得亲自用数据库的语言说。
+
+## 为什么要用
+
+- **少写重复代码**:增删改查几乎不用手写 SQL。
+- **安全**:自动使用参数化查询,避免 **SQL 注入**(攻击者把恶意 SQL 塞进输入框里执行)。
+- **和 [迁移](/data/migrations/) 配合**:模型即表结构,改一处即可。
+
+## 怎么做
+
+1. 日常增删改查用 ORM。
+2. 留意 **N+1 问题**:先查 1 次得到 100 个订单,再对每个订单各查一次用户,共 101 次查询。解决办法是"预加载"(一次连同关联数据取回)。
+3. 复杂报表、多表统计、批量更新,**直接写 SQL**,但必须用**参数化**,不要拼字符串。
+4. 只取需要的列,别总是把整行整表取出来。
+5. 开发时打开 SQL 日志,看看 ORM 实际发了什么。
+
+<Aside type="caution" title="最常见的坑">
+把用户输入直接拼进 SQL 字符串是最危险的写法。无论 ORM 还是原生 SQL,值都应通过**参数**传入。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 预加载关联数据,避免 N+1
+var orders = await db.Orders
+    .Include(o => o.User)
+    .Where(o => o.Status == "Unpaid")
+    .ToListAsync();
+
+// 原生 SQL:插值会被 EF Core 自动转成参数,不是字符串拼接
+var minAmount = 100;
+var big = await db.Orders
+    .FromSql($"SELECT * FROM Orders WHERE Amount > {minAmount}")
+    .ToListAsync();
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from sqlalchemy import select, text
+from sqlalchemy.orm import selectinload
+
+# 预加载关联数据,避免 N+1
+stmt = select(Order).options(selectinload(Order.user)).where(Order.status == "unpaid")
+orders = session.scalars(stmt).all()
+
+# 原生 SQL:用 :name 占位符传参
+rows = session.execute(
+    text("SELECT * FROM orders WHERE amount > :min"), {"min": 100}
+).all()
+```
+Django 对应的预加载是 `select_related` 与 `prefetch_related`。
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 日常 CRUD 用 ORM,复杂统计允许写 SQL
+- [ ] 列表查询检查过是否存在 N+1
+- [ ] 任何原生 SQL 都使用参数,没有字符串拼接
+- [ ] 开发/测试环境能看到实际执行的 SQL
+- [ ] 慢查询配合 [索引](/data/indexing/) 优化

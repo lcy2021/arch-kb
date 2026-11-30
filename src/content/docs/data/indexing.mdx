@@ -1,0 +1,88 @@
+---
+title: 索引
+description: 给常用查询条件建"目录",让查询从翻全表变成直接定位。
+oneLiner: 索引是数据库为某一列建的"目录",查数据时不用一行行翻,直接跳到位置。
+withoutIt: 数据量小时一切正常,数据涨到几十万、几百万行后,同样的查询从几毫秒变成几秒,页面卡死、数据库 CPU 打满。
+stage: 必须
+impl:
+  csharp: { lib: "EF Core(HasIndex / [Index] 特性)", maturity: stable, note: "索引通过迁移创建" }
+  python: { lib: "SQLAlchemy(Index / index=True);Django(db_index / Meta.indexes)", maturity: stable }
+sidebar:
+  order: 3
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+一本 500 页的书,想找"事务"这个词。没有目录只能一页页翻(**全表扫描**);有书末的索引,直接翻到第 213 页。代价是:书多印了几页索引,而且每次改书内容,索引也要跟着更新。
+
+## 为什么要用
+
+- 查询快:从"数据越多越慢"变成"几乎不随数据量变慢"。
+- **唯一索引**还能保证某列不重复(例如邮箱、[幂等键](/api/idempotency/))。
+- 排序、分页([分页](/api/pagination/))也依赖索引。
+
+## 怎么做
+
+1. 给**经常出现在 WHERE、JOIN、ORDER BY** 里的列建索引。
+2. 多个条件常一起查,建**联合索引**(多列合并成一个)。顺序很重要:一般把"等于"的列放前面。
+3. 用数据库的 `EXPLAIN` 查看查询计划,确认是否真的用上了索引。
+4. 不要给每一列都建索引。
+
+<Aside type="caution" title="常见的坑">
+- 索引不是越多越好:每次新增、修改数据都要同步更新所有索引,写入会变慢,还占磁盘。
+- 对列做函数运算(如 `WHERE LOWER(email) = ...`)可能让普通索引失效。
+- 区分度很低的列(如"性别")建索引通常收益很小。
+- 外键列常被忘记建索引,而它们经常用于关联查询。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// EF Core:在 OnModelCreating 中配置,然后生成迁移
+modelBuilder.Entity<User>()
+    .HasIndex(u => u.Email)
+    .IsUnique();
+
+modelBuilder.Entity<Order>()
+    .HasIndex(o => new { o.UserId, o.CreatedAt });  // 联合索引
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# SQLAlchemy 2.0 风格
+from sqlalchemy import Index, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)  # 唯一索引
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int]
+    created_at: Mapped[str]
+    __table_args__ = (Index("ix_orders_user_created", "user_id", "created_at"),)
+```
+Django 中则在字段上写 `db_index=True`,或在 `Meta.indexes` 里声明。
+</TabItem>
+</Tabs>
+
+## 检查清单
+
+- [ ] 常用查询条件、外键列已有索引
+- [ ] 需要唯一的字段有唯一索引
+- [ ] 慢查询用 `EXPLAIN` 看过执行计划
+- [ ] 定期清理从没用过的索引
+- [ ] 索引通过 [迁移](/data/migrations/) 变更,大表上线时在低峰期执行

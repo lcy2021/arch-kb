@@ -1,0 +1,111 @@
+---
+title: 错误追踪
+description: 自动收集程序里的异常,归类、去重并通知开发者。
+oneLiner: 程序一抛异常就自动上报到一个平台,把相同的错误归成一组,告诉你发生了多少次、影响了谁、在哪一行代码。
+withoutIt: 只有用户抱怨时你才知道出错,而且没有错误现场;大量错误悄悄发生,没人发现,也没人修。
+stage: 必须
+sidebar:
+  order: 9
+impl:
+  csharp: { lib: "Sentry.AspNetCore(SDK)", maturity: stable, note: "Sentry 云服务或自托管;GlitchTip 兼容 Sentry SDK" }
+  python: { lib: "sentry-sdk", maturity: stable, note: "对 FastAPI、Django、Flask 等自动集成" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+小区物业的"报修系统":任何住户的设备故障都会自动登记成工单,相同的问题合并成一张,并写明哪栋楼、什么时间、影响几户。不用靠物业员工到处巡查,也不用等住户来敲门。
+
+## 为什么要用
+
+- **主动发现**:你比用户更早知道出错了。
+- **有现场**:记录了完整的调用堆栈、请求信息、当时的版本和环境,比一句"系统错误"有用得多。
+- **会归类**:成千上万次相同错误合并成一条,按影响范围排序,知道先修哪个。
+- **关联发布**:能看到"这个错误是从哪个版本开始出现的"。
+
+## 和日志、监控的区别
+
+- [日志](/ops/logging/) 记录"发生了什么",量大,需要主动去查。
+- [指标监控](/ops/metrics-monitoring/) 告诉你"整体是否异常",如错误率上升。
+- **错误追踪**告诉你"具体是哪段代码、哪个异常、多少人受影响",并主动通知。
+
+三者互补,不是替代关系。
+
+## Sentry 与 GlitchTip
+
+- **Sentry**:最流行的错误追踪平台,提供云服务,也可自托管,功能最全。
+- **GlitchTip**:开源、更轻量的替代品,**兼容 Sentry 的 SDK**,所以代码里仍用 Sentry SDK,只需把上报地址(DSN)改成 GlitchTip 的。资源有限、想自己部署时可考虑。
+
+**DSN** 是一串地址,告诉 SDK 把错误发到哪个项目。
+
+## 怎么做
+
+1. 在平台创建项目,拿到 DSN,通过 [配置](/ops/config-environments/) 注入,不要写死。
+2. 在应用启动时初始化 SDK,它会自动捕获未处理的异常。
+3. 标明**环境**(production/staging)和**版本号**(release),才能区分来源。
+4. 给事件加上有用的上下文,如用户 ID(不是邮箱、手机号)。
+5. 设置告警规则:新错误出现、错误突增时通知。
+6. 把"已处理的预期错误"(如用户输入错误)排除,保持列表干净。(与 [错误处理](/api/error-handling/) 配合。)
+
+<Aside type="caution" title="常见的坑">
+- **上报了敏感信息**:请求体里可能含密码、证件号。不要开启发送完整请求数据,并配置过滤规则。
+- **噪音太多**:404、用户取消请求等也上报,真正重要的被淹没。
+- **没人看**:接入后无人定期处理,等于没接。要指定负责人,定期清理。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 需要 Sentry.AspNetCore 包
+builder.WebHost.UseSentry(o =>
+{
+    o.Dsn = builder.Configuration["Sentry:Dsn"];
+    o.Environment = builder.Environment.EnvironmentName;
+    o.SendDefaultPii = false;   // 不自动发送个人信息
+    o.TracesSampleRate = 0.1;   // 性能采样 10%,可选
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import os
+import sentry_sdk
+
+sentry_sdk.init(
+    dsn=os.environ["SENTRY_DSN"],
+    environment=os.getenv("APP_ENV", "development"),
+    release=os.getenv("APP_VERSION"),
+    send_default_pii=False,     # 不自动发送个人信息
+    traces_sample_rate=0.1,     # 性能采样 10%,可选
+)
+# 在 FastAPI、Django、Flask 中,初始化后未处理异常会被自动捕获
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+各 SDK 的初始化方式和选项名会随版本演进,安装后请以官方文档为准。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 生产和测试环境都接入,并标明环境与版本
+- [ ] DSN 通过配置注入,不写死在代码
+- [ ] 默认不发送个人信息,已配置敏感字段过滤
+- [ ] 预期内的错误(用户输入有误)不上报
+- [ ] 新错误和错误突增会通知到人
+- [ ] 有负责人定期处理错误列表

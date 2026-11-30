@@ -1,0 +1,98 @@
+---
+title: 事务与隔离级别
+description: 让一组数据库操作要么全部成功,要么全部撤销。
+oneLiner: 把多步操作打包成一个整体:全部成功才算数,中途出错就当什么都没发生。
+withoutIt: 转账时扣了 A 的钱,程序在给 B 加钱前崩溃,钱凭空消失;或者两个人同时抢最后一件库存,都下单成功导致超卖。
+stage: 必须
+impl:
+  csharp: { lib: "EF Core(SaveChanges 默认事务 / BeginTransactionAsync)", maturity: stable }
+  python: { lib: "SQLAlchemy(Session.begin)/ Django(transaction.atomic)", maturity: stable }
+sidebar:
+  order: 4
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+银行柜台转账:柜员要"从甲账户扣 100"并"给乙账户加 100"。这两步必须捆在一起——要么都做,要么都不做。事务就是这个"捆绑"。
+
+## 为什么要用
+
+事务有四个经典保证(简称 ACID):
+
+- **原子性**:全做或全不做。
+- **一致性**:数据始终满足规则(如余额不为负)。
+- **隔离性**:同时进行的事务互不干扰。
+- **持久性**:提交后即使断电,数据也不丢。
+
+## 怎么做
+
+1. 把**必须一起成功**的写操作放进同一个事务,出错就**回滚**(撤销)。
+2. 事务要**短**:只包数据库操作,不要在里面调外部接口、等用户输入。
+3. 了解**隔离级别**:多个事务同时改同一批数据时,允许"互相看到多少"。
+   - **读已提交**(多数数据库默认,如 PostgreSQL、SQL Server):只能看到别人已提交的数据。
+   - **可重复读**(MySQL InnoDB 默认):同一事务内多次读同一行,结果不变。
+   - **串行化**:最严格,像排队一个个执行,最安全但最慢。
+   级别越高越安全,并发性能越低。多数业务用默认即可,关键场景(如抢库存)配合**行锁**或**乐观并发**(更新时检查版本号)。
+
+<Aside type="caution" title="常见的坑">
+- 事务里调用外部接口:接口慢会让数据库连接被长时间占用([连接池](/data/connection-pool/)耗尽),且外部操作无法随事务回滚。
+- 先查库存再更新,不加锁也不检查版本:并发下会超卖。
+- 事务跨了多个服务或多个数据库,普通事务管不了,需要别的方案(如消息队列最终一致,见 [消息队列](/middleware/message-queue/))。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// EF Core:一次 SaveChanges 内的所有改动本身就在一个事务中
+// 需要跨多次保存时,手动开启事务
+await using var tx = await db.Database.BeginTransactionAsync();
+try
+{
+    from.Balance -= 100;
+    await db.SaveChangesAsync();
+    to.Balance += 100;
+    await db.SaveChangesAsync();
+    await tx.CommitAsync();
+}
+catch
+{
+    await tx.RollbackAsync();
+    throw;
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# SQLAlchemy 2.0:with 块正常结束自动提交,异常自动回滚
+with Session(engine) as session:
+    with session.begin():
+        from_acc = session.get(Account, from_id)
+        to_acc = session.get(Account, to_id)
+        from_acc.balance -= 100
+        to_acc.balance += 100
+
+# Django 对应写法:
+# from django.db import transaction
+# with transaction.atomic():
+#     ...
+```
+</TabItem>
+</Tabs>
+
+## 检查清单
+
+- [ ] 涉及多表、多步写入的业务放在同一事务里
+- [ ] 事务内不调用外部接口、不做耗时计算
+- [ ] 高并发抢占类场景(库存、余额)有锁或版本号保护
+- [ ] 知道自己数据库的默认隔离级别
+- [ ] 接口可能被重试时,配合 [幂等性](/api/idempotency/)

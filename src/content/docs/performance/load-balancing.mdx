@@ -1,0 +1,106 @@
+---
+title: 负载均衡与无状态设计
+description: 把请求分摊给多台服务器,并让任何一台都能处理任何请求。
+oneLiner: 门口有个"分诊员",把来的人分给不同窗口;而且每个窗口的办事员都能办所有业务,谁办都一样。
+withoutIt: 一台服务器撑不住就只能换更贵的机器;它一宕机整个网站不可用;加机器后用户又莫名其妙被退出登录。
+stage: 规模大了再做
+impl:
+  csharp: { lib: "Nginx / 云负载均衡 / YARP;应用侧:Data Protection 密钥共享 + 分布式缓存", maturity: stable, note: "关键是应用无状态,而不是某个库" }
+  python: { lib: "Nginx / 云负载均衡;应用侧:外部会话存储(Redis)", maturity: stable, note: "gunicorn 多进程本身也需要无状态" }
+sidebar: { order: 3 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+银行大厅的叫号机。顾客拿号后被叫到任意空闲窗口。如果每个窗口只认"自己早先接待过的客户档案"(有状态),顾客换了窗口就得重头讲一遍;若档案都放在共用的中央系统里(无状态),哪个窗口都能接着办。
+
+## 为什么要用
+
+- **扩容**:一台不够就加到三台,叫"水平扩展"。比不断换更强的单机便宜,也更灵活。
+- **高可用**:一台宕机,负载均衡器通过**健康检查**发现后,不再给它分请求。
+- **平滑发布**:逐台更新,用户几乎无感。
+
+## 怎么做
+
+**1. 负载均衡器分配请求**:常见算法有轮询(依次分)、最少连接(分给最闲的)、哈希(同一用户总到同一台)。可以用 Nginx、云厂商的负载均衡,见 [反向代理](/middleware/reverse-proxy-gateway/)。
+
+**2. 应用必须无状态**:任何一台机器上都不存"只此一份"的东西。
+
+| 容易踩坑的状态 | 应改为 |
+|---|---|
+| 内存里的登录会话 | 用令牌(JWT)或存到 [Redis](/middleware/redis/),见 [认证与授权](/security/authn-authz/) |
+| 本地磁盘的上传文件 | [对象存储](/middleware/object-storage/) |
+| 进程内缓存、内存里的锁 | 分布式缓存 / 分布式锁 |
+| 内存里的定时任务 | 保证只有一个实例执行,见 [后台任务](/middleware/background-jobs/) |
+
+**3. 健康检查接口**:提供 `/health`,负载均衡器定期访问,不正常就摘除。
+
+<Aside type="caution">
+**粘性会话**(让同一用户总落在同一台机器)能暂时掩盖有状态的问题,但那台机器宕机时用户状态仍会丢,发布和扩缩容时也不均衡。把它当权宜之计,而非终点。
+</Aside>
+
+<Aside>
+别忘了数据库:应用扩到 10 台后,数据库连接数可能先耗尽。给每个实例的连接池设上限,总和别超过数据库承受范围。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 健康检查
+builder.Services.AddHealthChecks();
+app.MapHealthChecks("/health");
+
+// 多实例必须共享 Data Protection 密钥(否则 A 机签发的 Cookie B 机解不开),
+// 常见做法是把密钥存到共享位置,如 Redis 或数据库;
+// 对应 NuGet 包提供 PersistKeysToStackExchangeRedis 等扩展方法。
+
+// 分布式缓存替代内存缓存
+builder.Services.AddStackExchangeRedisCache(o =>
+    o.Configuration = "localhost:6379");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import redis
+from fastapi import FastAPI, Request
+
+app = FastAPI()
+r = redis.Redis(decode_responses=True)
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.get("/cart")
+def cart(request: Request):
+    # 购物车存 Redis,不存进程内存;
+    # 无论请求落到哪台机器、哪个进程都能读到
+    sid = request.cookies.get("sid")
+    return r.hgetall(f"cart:{sid}")
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 应用不在本机内存或硬盘保存会话、文件、锁
+- [ ] 有 `/health` 接口,负载均衡器已配置健康检查
+- [ ] 本地同时跑两个实例,随机访问仍然行为一致
+- [ ] 多实例共享加密密钥与配置,见 [密钥管理](/security/secrets-management/)
+- [ ] 优雅停机:摘流量、处理完在途请求再退出,见 [容器](/ops/containers/)
+- [ ] 数据库连接池总量经过核算

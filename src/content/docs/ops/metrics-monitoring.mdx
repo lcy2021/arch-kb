@@ -1,0 +1,116 @@
+---
+title: 指标监控与告警
+description: 持续收集服务的数字化健康数据,并在异常时通知人。
+oneLiner: 把请求量、错误率、响应时间这些数字持续记录下来画成图,异常时自动通知值班的人。
+withoutIt: 服务慢了、挂了,第一个发现的是用户,而且你说不清是从什么时候开始的,也不知道是不是在变糟。
+stage: 必须
+sidebar:
+  order: 2
+impl:
+  csharp: { lib: "OpenTelemetry .NET(Prometheus 导出)/ prometheus-net", maturity: stable, note: "也可用内置 System.Diagnostics.Metrics 产生指标" }
+  python: { lib: "prometheus-client / opentelemetry-sdk", maturity: stable, note: "FastAPI、Django 都有现成的集成包" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+汽车仪表盘:速度、油量、水温一直在显示,水温过高还会亮红灯。你不必一直趴在引擎盖上看,但出问题前就能得到提醒。
+
+## 为什么要用
+
+- **提前发现**:磁盘快满、响应变慢,在用户投诉之前就能看到趋势。
+- **有依据**:"是不是变慢了"不再靠感觉,而是看图。
+- **能定位**:对比发布前后曲线,知道是不是新版本引起的。
+
+## 核心概念
+
+- **指标(metric)**:随时间变化的数字,比如"每秒请求数"。和日志不同,它体积小、适合画趋势图。
+- **Prometheus**:最常用的开源指标系统,定时到你的服务上"抓取"(拉取)指标并存储。
+- **Grafana**:把 Prometheus 里的数据画成仪表盘的工具。
+- **告警(alert)**:指标满足某个条件(如错误率超过 5% 持续 5 分钟)时,发消息给人。
+
+## 看什么指标:RED 与 USE
+
+两个简单易记的套路,不用从零想:
+
+| 方法 | 适用对象 | 看什么 |
+|---|---|---|
+| **RED** | 对外提供服务的接口 | **R**ate 请求量、**E**rrors 错误数、**D**uration 耗时 |
+| **USE** | 机器、数据库、队列等资源 | **U**tilization 使用率、**S**aturation 排队/饱和度、**E**rrors 错误 |
+
+先把每个接口的 RED 和每台机器的 USE 画出来,就覆盖了大部分问题。耗时要看**百分位**(如 P95、P99,即 95%、99% 的请求不超过多少毫秒),平均值会掩盖少数极慢的请求。
+
+## 怎么做
+
+1. 服务暴露一个指标接口(通常是 `/metrics`)。
+2. Prometheus 定时抓取,Grafana 画图。
+3. 为关键指标设告警,并指定谁来接收。
+
+<Aside type="caution" title="告警别太吵">
+告警太多,值班的人会麻木,最终真正的告警也被忽略。原则:
+- 只对**用户能感知的症状**告警(错误率高、响应慢),而不是每个 CPU 小波动。
+- 设**持续时间**条件(持续 5 分钟再报),避免瞬时抖动。
+- 每条告警都应对应一个明确动作;没人需要处理的,降为仪表盘上的图。
+- 不要给指标加高基数标签(如用户 ID、完整 URL),会让存储暴涨。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 需要 OpenTelemetry.Extensions.Hosting、
+// OpenTelemetry.Instrumentation.AspNetCore、
+// OpenTelemetry.Exporter.Prometheus.AspNetCore 包
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(m => m
+        .AddAspNetCoreInstrumentation()
+        .AddPrometheusExporter());
+
+var app = builder.Build();
+app.MapPrometheusScrapingEndpoint();   // 默认暴露 /metrics
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI
+from prometheus_client import Counter, make_asgi_app
+
+app = FastAPI()
+orders = Counter("orders_created_total", "已创建订单数")
+
+app.mount("/metrics", make_asgi_app())   # 暴露指标
+
+@app.post("/orders")
+def create_order():
+    orders.inc()
+    return {"ok": True}
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+C# 的 Prometheus 导出包目前仍标记为预发布版本,安装时需允许预发布;如果更倾向稳定包,可选用 prometheus-net。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 每个对外接口有 RED 仪表盘
+- [ ] 机器、数据库等资源有 USE 仪表盘
+- [ ] 耗时看 P95/P99,而不只是平均值
+- [ ] 告警只针对用户可感知的症状,并带持续时间条件
+- [ ] 每条告警有明确的接收人和处理手册
+- [ ] 指标标签没有用户 ID 之类的高基数值
+- [ ] 配合 [健康检查](/ops/health-check/) 与 [日志](/ops/logging/) 一起使用

@@ -1,0 +1,110 @@
+---
+title: 后台任务与定时任务
+description: 把耗时的活或需要定时执行的活,放到用户请求之外去做。
+oneLiner: 不让用户干等的活交给"后厨"慢慢做,到点要做的活交给"闹钟"自动触发。
+withoutIt: 用户点导出要等两分钟直至超时;每日对账、清理过期数据全靠人手动执行,忘了就出事。
+stage: 建议
+impl:
+  csharp: { lib: "BackgroundService / Hangfire / Quartz.NET", maturity: stable, note: "简单循环用 BackgroundService,要持久化与面板用 Hangfire" }
+  python: { lib: "Celery / APScheduler / ARQ", maturity: stable, note: "Celery 最通用;ARQ 轻量但更新较慢,成熟度按 growing 看待" }
+sidebar: { order: 3 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+餐厅里,服务员(Web 请求)接了单就去招呼下一桌,炒菜交给后厨(后台任务)。而"每天早上 6 点开门备料"是定时任务,像闹钟。
+
+## 为什么要用
+
+- 发邮件、生成报表、图片处理、调用慢的第三方接口,耗时长,不该占着用户的请求,否则会超时,见 [超时与重试](/api/timeouts-retries/)。
+- 对账、清理、统计汇总需要**按时间自动执行**。
+- 失败了要能**自动重试**并留下记录。
+
+## 怎么做
+
+两类需求:
+
+1. **即发即忘任务**:请求里把任务放进队列,专门的"工人进程"取出执行。底层通常是[消息队列](/middleware/message-queue/)或 Redis、数据库。
+2. **定时任务**:按 cron 表达式(如"每天 3 点")触发。
+
+### 选型
+
+| 场景 | C# | Python |
+|---|---|---|
+| 进程内简单循环 | BackgroundService | APScheduler |
+| 持久化任务、重试、管理面板 | Hangfire | Celery(+ Flower 监控) |
+| 复杂调度规则 | Quartz.NET | Celery Beat |
+| 轻量异步 | 同上 | ARQ(基于 Redis,配合 asyncio) |
+
+<Aside type="caution">
+**多实例重复执行**:服务部署 3 台,定时任务就会触发 3 次。要么用带分布式协调的框架(Hangfire、Quartz 集群模式、Celery Beat 只跑一个实例),要么用[锁](/middleware/redis/)抢占。任务本身也要幂等,见 [幂等性](/api/idempotency/)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 1) Hangfire:即发即忘 + 定时
+BackgroundJob.Enqueue<IEmailService>(s => s.SendWelcomeAsync(userId));
+RecurringJob.AddOrUpdate<IReportService>("daily-report",
+    s => s.BuildAsync(), Cron.Daily);
+
+// 2) 内置 BackgroundService:每分钟做一次
+public class CleanupWorker : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        while (await timer.WaitForNextTickAsync(ct))
+            { /* 清理逻辑 */ }
+    }
+}
+// 注册:builder.Services.AddHostedService<CleanupWorker>();
+```
+Hangfire 需要配置存储(如 SQL Server、PostgreSQL)。
+</TabItem>
+<TabItem label="Python">
+```python
+# Celery:tasks.py
+from celery import Celery
+app = Celery("proj", broker="redis://localhost:6379/0")
+
+@app.task(bind=True, max_retries=3)
+def send_email(self, user_id):
+    ...  # 失败可用 self.retry(...) 重试
+
+# 在 FastAPI 接口里调用,立即返回
+send_email.delay(user_id)
+
+# APScheduler:进程内定时
+from apscheduler.schedulers.background import BackgroundScheduler
+sched = BackgroundScheduler()
+sched.add_job(cleanup, "interval", minutes=5)
+sched.start()
+```
+Celery 工人用命令 `celery -A tasks worker` 启动,定时用 `celery -A tasks beat`。
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 任务是幂等的,重试和重复执行都安全
+- [ ] 设置了重试次数与间隔,最终失败有告警
+- [ ] 多实例部署时定时任务不会重复触发
+- [ ] 任务参数传 ID 而不是大对象,执行时再查最新数据
+- [ ] 工人进程与 Web 进程分开部署、分开伸缩,见 [容器](/ops/containers/)
+- [ ] 任务执行有日志和耗时记录,见 [日志](/ops/logging/)

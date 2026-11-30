@@ -1,0 +1,111 @@
+---
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+const isHome = Astro.locals.starlightRoute.id === 'index';
+const path = Astro.url.pathname;
+const inTutorial = /^\/(architecture|data|api|middleware|security|performance|ops|start)/.test(path);
+// First sidebar group: 怎么用
+const firstTutorial = '/start/';
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex"><SiteTitle /></div>
+	<div class="middle sl-flex print:hidden">
+		<nav class="main-nav sl-hidden md:sl-flex" aria-label="主菜单">
+			<a href="/#studio" aria-current={isHome ? 'page' : undefined}>搭建架构</a>
+			<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>概念教程</a>
+			<a href="/#faq">常见问题</a>
+		</nav>
+	</div>
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<div class="sl-flex social-icons"><SocialIcons /></div>
+		<ThemeSelect />
+		<LanguageSelect />
+	</div>
+</div>
+
+<style>
+	@layer starlight.core {
+		.header {
+			display: flex;
+			gap: var(--sl-nav-gap);
+			justify-content: space-between;
+			align-items: center;
+			height: 100%;
+		}
+		.title-wrapper {
+			overflow: clip;
+			padding: 0.25rem;
+			margin: -0.25rem;
+			min-width: 0;
+		}
+		.middle {
+			align-items: center;
+			gap: 1rem;
+			min-width: 0;
+		}
+		.right-group,
+		.social-icons {
+			gap: 1rem;
+			align-items: center;
+		}
+		.social-icons::after {
+			content: '';
+			height: 2rem;
+			border-inline-end: 1px solid var(--sl-color-gray-5);
+		}
+		@media (min-width: 50rem) {
+			:global(:root[data-has-sidebar]) {
+				--__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
+			}
+			:global(:root:not([data-has-toc])) {
+				--__toc-width: 0rem;
+			}
+			.header {
+				--__sidebar-width: max(0rem, var(--sl-content-inline-start, 0rem) - var(--sl-nav-pad-x));
+				--__main-column-fr: calc(
+					(
+							100% + var(--__sidebar-pad, 0rem) - var(--__toc-width, var(--sl-sidebar-width)) -
+								(2 * var(--__toc-width, var(--sl-nav-pad-x))) - var(--sl-content-inline-start, 0rem) -
+								var(--sl-content-width)
+						) / 2
+				);
+				display: grid;
+				grid-template-columns:
+					minmax(
+						calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))),
+						auto
+					)
+					1fr
+					auto;
+				align-content: center;
+			}
+			.middle {
+				justify-content: space-between;
+			}
+		}
+	}
+
+	.main-nav {
+		gap: 0.25rem;
+		align-items: center;
+	}
+	.main-nav a {
+		display: block;
+		padding: 0.4rem 0.75rem;
+		border-radius: 0.5rem;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.main-nav a:hover,
+	.main-nav a[aria-current='page'] {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+	}
+</style>

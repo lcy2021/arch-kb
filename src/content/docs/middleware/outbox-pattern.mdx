@@ -1,0 +1,94 @@
+---
+title: 事务发件箱与最终一致性
+description: 把"要发的消息"和业务数据在同一个数据库事务里一起保存,再由另一个程序可靠地发出去。
+oneLiner: 先把要寄的信和订单一起锁进同一个抽屉,再由专人从抽屉里取出来寄,保证不会"订单有了信没寄"。
+withoutIt: 订单写入成功但消息没发出去(或反过来),库存、通知、积分等下游数据永久对不上。
+stage: 规模大了再做
+impl:
+  csharp: { lib: "自实现(EF Core + 后台轮询)/ MassTransit Outbox / Wolverine / CAP", maturity: growing, note: "框架内置发件箱可省事,选型时核对版本与许可" }
+  python: { lib: "自实现(SQLAlchemy + 轮询进程)", maturity: emerging, note: "没有事实标准库,通常手写,逻辑并不复杂" }
+sidebar: { order: 4 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+你要"下单并通知仓库"。如果先下单再打电话,打电话前你突然被叫走,仓库就永远不知道。聪明的做法:下单的同时,在同一张单子上写好"需通知仓库",再由秘书专门负责逐条打电话,打完才划掉。
+
+## 为什么要用
+
+数据库和消息队列是两个独立系统,**无法放进同一个事务**(事务见 [事务](/data/transactions/))。于是有两种坏结果:
+
+- 先写库、后发消息:写库成功,程序在发消息前崩溃 → 消息丢了。
+- 先发消息、后写库:消息发出,写库失败回滚 → 下游收到了一个根本不存在的订单。
+
+发件箱的思路:**消息先作为一行数据,与业务数据在同一个事务里写入数据库**,要么一起成功,要么一起失败。
+
+## 怎么做
+
+1. 建一张 `outbox` 表:`id`、`type`、`payload`、`created_at`、`sent_at`。
+2. 业务事务里,同时写业务表和 outbox 表。
+3. 一个**转发程序**定期读取未发送的行,发到[消息队列](/middleware/message-queue/),发成功后标记 `sent_at`。
+4. 因为"发出后、标记前"崩溃会导致重发,所以消息是**至少一次**投递,消费者必须幂等,见 [幂等性](/api/idempotency/)。
+
+这就是**最终一致性**:不是每一瞬间都一致,但在短暂延迟后,各系统会达成一致。
+
+<Aside type="caution">
+别一上来就用。单体应用、下游只有一个且能容忍偶尔人工补偿时,直接在事务里调用即可。当你有多个服务、消息丢失代价高时,才值得引入。见 [单体与微服务](/architecture/monolith-vs-microservices/)。
+</Aside>
+
+<Aside>
+转发程序有两种做法:定时轮询 outbox 表(简单),或读取数据库变更日志(CDC,如 Debezium,性能好但运维更重)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 同一个 DbContext、同一次 SaveChanges = 同一个事务
+db.Orders.Add(order);
+db.Outbox.Add(new OutboxMessage
+{
+    Id = Guid.NewGuid(),
+    Type = "OrderCreated",
+    Payload = JsonSerializer.Serialize(new { order.Id }),
+    CreatedAt = DateTime.UtcNow
+});
+await db.SaveChangesAsync();   // 订单与消息要么都在,要么都不在
+
+// 转发程序(BackgroundService 里循环执行):
+// 查询 SentAt == null 的行 -> 发布 -> 设置 SentAt -> SaveChanges
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# 同一个 Session、同一次 commit = 同一个事务
+with Session(engine) as s:
+    order = Order(amount=100)
+    s.add(order)
+    s.flush()                       # 拿到 order.id
+    s.add(Outbox(type="OrderCreated",
+                 payload=json.dumps({"id": order.id})))
+    s.commit()                      # 两者同时落库
+
+# 转发进程:循环查询 sent_at 为空的行 -> 发布到队列 -> 标记 sent_at
+```
+多个转发进程并行时,可用数据库的 `FOR UPDATE SKIP LOCKED` 避免抢到同一行。
+</TabItem>
+</Tabs>
+
+## 检查清单
+
+- [ ] 业务数据与 outbox 行在同一事务中写入
+- [ ] 转发程序失败可重试,且消费者幂等
+- [ ] 已发送的 outbox 行定期清理或归档
+- [ ] 监控"未发送积压"和"最老未发送消息的年龄"
+- [ ] 同一业务对象的消息保持顺序(必要时按对象 ID 分区)

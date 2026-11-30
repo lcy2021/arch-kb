@@ -1,0 +1,109 @@
+---
+title: CDN 与静态资源缓存
+description: 把图片、脚本等不常变的文件复制到离用户最近的节点上分发。
+oneLiner: 在全国甚至全球开很多"分店",用户从最近的分店取货,不必每次都跑到总仓库。
+withoutIt: 所有用户都从你唯一的服务器下载图片和脚本,远方用户加载慢,流量一大服务器带宽被打满。
+stage: 建议
+impl:
+  csharp: { lib: "UseStaticFiles + Cache-Control 头;CDN 为云服务", maturity: stable, note: "CDN 本身不分语言,应用只需输出正确的缓存头" }
+  python: { lib: "FastAPI StaticFiles / 手动设置响应头;CDN 为云服务", maturity: stable, note: "同上,静态文件更推荐交给 Nginx 或对象存储" }
+sidebar: { order: 2 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+连锁便利店。饮料不用每次都从工厂发货,而是提前铺到各个街角门店。你在哪个城市,就去哪家门店拿。厂家换了新包装,要通知各门店"旧货下架"。
+
+## 为什么要用
+
+- **更快**:物理距离近,延迟低。
+- **省服务器**:大部分静态请求被 CDN 挡下,不再到达你的源站。
+- **抗压**:突发流量由 CDN 分摊,部分 CDN 还提供防攻击能力。
+- 与 [对象存储](/middleware/object-storage/) 搭配,是图片视频分发的标准做法。
+
+## 怎么做
+
+CDN 是否缓存、缓存多久,主要看你的服务器返回的 **`Cache-Control` 头**:
+
+| 资源 | 建议 |
+|---|---|
+| 带内容哈希的文件(`app.3f9a2c.js`) | `public, max-age=31536000, immutable`(缓存一年) |
+| `index.html` | `no-cache`(每次向源站确认是否更新) |
+| 用户私有数据 | `private, no-store`,不要进 CDN |
+| 公共 API 的 GET | 视情况短时间缓存,如 `max-age=60` |
+
+核心技巧是**文件名带哈希**:内容一变,文件名就变,等于一个全新的地址,不存在"旧缓存"问题。
+
+<Aside type="caution">
+- **千万别缓存带登录态的页面**。若 CDN 把张三的个人页面缓存下来再发给李四,就是严重泄漏。含 Cookie 或个人信息的响应必须标记 `private` 或 `no-store`。
+- 没有哈希的文件被缓存一年后想更新,只能去 CDN 控制台手动**刷新(purge)**,既慢又不可靠。
+- 应用层缓存见 [缓存](/performance/caching/)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // 前端构建产物文件名带哈希,可长期缓存
+        ctx.Context.Response.Headers.CacheControl =
+            "public, max-age=31536000, immutable";
+    }
+});
+
+// 动态接口:显式声明不让共享缓存存储
+app.MapGet("/me", () => Results.Ok(me)).RequireAuthorization()
+   .AddEndpointFilter(async (c, next) =>
+   {
+       c.HttpContext.Response.Headers.CacheControl = "private, no-store";
+       return await next(c);
+   });
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, Response
+from fastapi.staticfiles import StaticFiles
+
+app = FastAPI()
+# 生产环境建议由 Nginx 或对象存储+CDN 直接提供静态文件
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/me")
+def me(response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"name": "张三"}
+
+@app.get("/rates")
+def rates(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return {"usd": 7.1}
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 前端构建产物文件名带内容哈希
+- [ ] 哈希文件设长缓存,`index.html` 设 `no-cache`
+- [ ] 登录态、个人数据的响应标记 `private` 或 `no-store`
+- [ ] CDN 到源站使用 HTTPS,见 [HTTPS 与 TLS](/security/https-tls/)
+- [ ] 知道如何在 CDN 控制台刷新缓存
+- [ ] 观察 CDN 命中率,命中率低说明缓存头或 URL 有问题

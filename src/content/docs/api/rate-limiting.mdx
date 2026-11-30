@@ -1,0 +1,98 @@
+---
+title: 限流
+description: 限制单位时间内一个调用方能发多少请求。
+oneLiner: 给每个用户(或 IP)设一个"每分钟最多请求 N 次"的上限,超过就拒绝。
+withoutIt: 一个爬虫、一个写错的脚本或一次恶意攻击,就能把服务拖垮,所有正常用户一起受害。
+stage: 必须
+sidebar: { order: 3 }
+impl:
+  csharp: { lib: "ASP.NET Core 内置 RateLimiter 中间件", maturity: stable, note: ".NET 7 起内置" }
+  python: { lib: "slowapi(FastAPI)/ django-ratelimit", maturity: growing, note: "多实例部署需配合 Redis" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../components/Flow.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["正常用户", "爬虫/攻击者每秒上千次请求", "*服务器资源被占满", "所有人打不开"]} after={["正常用户", "爬虫/攻击者每秒上千次请求", "*限流器拦截超额请求", "正常用户不受影响"]} />
+
+## 生活类比
+
+景区限流:每小时只放 500 人进入。不是不欢迎游客,而是保证里面的人能正常游览。
+
+## 为什么要用
+
+- **防滥用**:登录接口不限流,攻击者可以每秒尝试成千上万个密码。
+- **保护资源**:短信、AI 调用这类按次收费的接口,被刷一晚上可能产生巨额账单。
+- **公平**:防止一个大客户占满所有处理能力。
+
+## 常见算法(了解即可)
+
+| 算法 | 特点 |
+|---|---|
+| 固定窗口 | 每分钟最多 N 次,最简单,窗口边界处可能出现双倍突发 |
+| 滑动窗口 | 更平滑,实现稍复杂 |
+| 令牌桶 | 允许短时突发,长期速率受控,最常用 |
+
+## 怎么做
+
+1. 选限流的**维度**:按 IP、按用户、按 API Key。
+2. 敏感接口(登录、验证码、支付)设**更严**的限额。
+3. 超限返回 `429 Too Many Requests`,并带 `Retry-After` 头告诉客户端多久后重试。
+4. 多台服务器时,计数要放在**共享存储**(如 Redis),否则每台各算各的。
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = 429;
+    o.AddFixedWindowLimiter("api", opt =>
+    {
+        opt.PermitLimit = 60;
+        opt.Window = TimeSpan.FromMinutes(1);
+    });
+});
+
+app.UseRateLimiter();
+app.MapGet("/items", () => "ok").RequireRateLimiting("api");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+
+@app.get("/items")
+@limiter.limit("60/minute")
+def items(request: Request):
+    return "ok"
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+slowapi 还需注册 `RateLimitExceeded` 异常处理器,具体见其官方文档。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 全局有默认限额
+- [ ] 登录、注册、验证码、支付接口有更严限额
+- [ ] 超限返回 429 + `Retry-After`
+- [ ] 多实例部署时计数存放在共享存储

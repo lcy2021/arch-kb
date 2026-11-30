@@ -1,0 +1,80 @@
+---
+title: 连接池
+description: 提前建好并反复复用数据库连接。
+oneLiner: 连接池是一组"预先接通、反复使用"的数据库连接,请求来了借一条,用完还回去,而不是每次重新拨号。
+withoutIt: 每个请求都新建数据库连接,慢且耗资源;流量一高连接数超过数据库上限,新请求全部报"连接过多"。
+stage: 必须
+impl:
+  csharp: { lib: "ADO.NET 内置连接池(Npgsql / SqlClient);EF Core 的 AddDbContextPool", maturity: stable, note: "默认已开启,重点是正确使用和调参" }
+  python: { lib: "SQLAlchemy 内置 QueuePool;Django 的 CONN_MAX_AGE", maturity: stable, note: "Django 默认每请求新建连接,需配置复用" }
+sidebar:
+  order: 5
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+出租车公司的车队。每个乘客都现买一辆车再开(新建连接)显然离谱;公司养一批车,乘客来了派一辆,送完回到车库(归还连接)。车数量有限,车都出去了,新乘客就得排队等。
+
+## 为什么要用
+
+- 建立数据库连接要经过网络握手、认证,**很慢**,复用后省掉这部分时间。
+- 数据库能同时接受的连接数有限(常见几十到几百),连接池相当于**限流阀**,保护数据库。
+
+## 怎么做
+
+1. 使用框架/驱动自带的连接池,**不要自己手动反复创建连接**。
+2. 设置池大小:不是越大越好。所有应用实例的池大小之和,必须小于数据库的最大连接数。起步用几十以内即可,按监控调整。
+3. 用完**必须归还**:用 `using` / `with` 等结构,保证出错也会归还。
+4. 设置**获取连接的等待超时**(见 [超时与重试](/api/timeouts-retries/)),避免请求无限排队。
+
+<Aside type="caution" title="常见的坑">
+- **连接泄漏**:借了不还,池子慢慢被耗光,表现为服务运行一段时间后突然全部卡住。
+- 单个请求持有连接做很慢的事(调外部接口、长事务),占着位置,见 [事务](/data/transactions/)。
+- 服务扩容到 10 个实例,每个池 50,总共 500 条连接,可能直接压垮数据库。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 连接池由驱动管理,参数写在连接字符串里(以 Npgsql 为例)
+// "Host=db;Database=app;Username=u;Password=...;Maximum Pool Size=30"
+
+builder.Services.AddDbContext<AppDb>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+// DbContext 是"每请求一个"的轻量对象,
+// 它在需要时才向连接池借连接,SaveChanges 等完成后归还。
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "postgresql+psycopg://user:pwd@db/app",
+    pool_size=10,        # 常驻连接数
+    max_overflow=5,      # 高峰时可临时多开
+    pool_timeout=30,     # 借不到连接时最多等几秒
+    pool_pre_ping=True,  # 借出前检测连接是否还活着
+)
+# Django:在 DATABASES 配置里设置 CONN_MAX_AGE 复用连接
+```
+</TabItem>
+</Tabs>
+
+## 检查清单
+
+- [ ] 使用框架自带连接池,不手写连接管理
+- [ ] 所有实例的池大小之和小于数据库连接上限
+- [ ] 连接用 `using` / `with` 确保归还
+- [ ] 设置了获取连接的超时,并监控池使用率
+- [ ] 事务和数据库操作保持短小

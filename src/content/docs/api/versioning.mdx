@@ -1,0 +1,109 @@
+---
+title: 接口版本管理
+description: 接口要改时,让老客户端继续能用,新客户端用新功能。
+oneLiner: 给接口标上版本号(如 v1、v2),改动不兼容的地方时发布新版本,而不是直接改老的。
+withoutIt: 你改了一个字段名,已发布的手机 App(用户不一定会升级)和合作方系统立刻全部报错,而且你没法"撤回"别人手里的旧版本。
+stage: 建议
+sidebar: { order: 7 }
+impl:
+  csharp: { lib: "Asp.Versioning.Http / Asp.Versioning.Mvc", maturity: stable, note: "原 Microsoft.AspNetCore.Mvc.Versioning 的继任包" }
+  python: { lib: "FastAPI 子路由前缀 / DRF versioning", maturity: stable, note: "FastAPI 用 APIRouter 的 prefix 即可" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+手机充电口从 Micro-USB 换成 Type-C,厂家不会让旧手机立刻报废,而是在一段时间里同时提供两种线,并提前通知"旧款将停售"。
+
+## 为什么要用
+
+- **客户端升级不由你控制**:手机 App 用户可能几个月不更新,合作方的系统也有自己的发布节奏。
+- **允许放心演进**:有了版本,你可以大胆重构新版本,旧版本保持稳定。
+
+## 什么算"不兼容改动"
+
+需要新版本:删除或重命名字段、改变字段类型或含义、新增必填参数、改变状态码语义。
+
+**不需要新版本**(向后兼容):新增可选字段、新增接口、新增可选参数。前提是客户端要"宽容",忽略不认识的字段。
+
+## 常见做法
+
+| 方式 | 例子 | 特点 |
+|---|---|---|
+| 路径版本 | `/v1/orders` | 最直观、最常用,便于缓存与调试 |
+| 请求头版本 | `X-Api-Version: 2` | URL 干净,但不易肉眼看出 |
+| 查询参数 | `/orders?api-version=2` | 简单,可作为默认选择 |
+
+初学者建议用**路径版本**。
+
+## 怎么做
+
+1. 从第一天就带上 `v1`,后补代价很大。
+2. 尽量**向后兼容地演进**,只有不得不时才开新版本。
+3. 同时维护的版本不超过两三个,太多会拖垮团队。
+4. 淘汰旧版本要**有流程**:提前公告、响应头提示即将废弃、给出截止日期、监控谁还在用。
+5. 数据库结构变更要与接口版本配合,见 [数据库迁移](/data/migrations/)。
+
+<Aside type="caution">
+版本号是用来管"接口契约"的,不要为每次小修复都升版本。也不要让两个版本各自复制一份完整业务代码,应共用底层业务逻辑,只在入口处转换数据格式。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 安装 Asp.Versioning.Http
+builder.Services.AddApiVersioning(o =>
+{
+    o.DefaultApiVersion = new ApiVersion(1, 0);
+    o.AssumeDefaultVersionWhenUnspecified = true;
+    o.ReportApiVersions = true;   // 响应头中列出支持的版本
+});
+
+var versions = app.NewApiVersionSet().HasApiVersion(1.0).HasApiVersion(2.0).Build();
+
+app.MapGet("/orders", () => "v1 结果").WithApiVersionSet(versions).MapToApiVersion(1.0);
+app.MapGet("/orders", () => "v2 结果").WithApiVersionSet(versions).MapToApiVersion(2.0);
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import APIRouter, FastAPI
+
+v1 = APIRouter(prefix="/v1")
+v2 = APIRouter(prefix="/v2")
+
+@v1.get("/orders")
+def orders_v1():
+    return [{"id": 1, "name": "A"}]
+
+@v2.get("/orders")
+def orders_v2():
+    return {"items": [{"id": 1, "title": "A"}]}
+
+app = FastAPI()
+app.include_router(v1)
+app.include_router(v2)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Asp.Versioning 的具体配置(尤其是 Minimal API 与 Controller 的差异、版本读取方式)请以官方文档为准。
+</Aside>
+
+## 检查清单
+
+- [ ] 接口从 v1 起就带版本标识
+- [ ] 团队清楚什么算不兼容改动
+- [ ] 客户端忽略不认识的字段
+- [ ] 同时存在的版本数量有限
+- [ ] 有废弃流程:公告、提示、截止日期、使用情况监控

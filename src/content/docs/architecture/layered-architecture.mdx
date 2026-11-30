@@ -1,0 +1,88 @@
+---
+title: 分层架构与依赖注入
+description: 把代码按职责分层,并由外部把依赖"递"给使用者。
+oneLiner: 把代码按职责分成几层(接口层、业务层、数据层),每层只做自己的事;依赖注入则是需要什么由外部递进来,而不是自己去造。
+withoutIt: 业务逻辑、SQL、网页处理全混在一个函数里,改一处牵动全身,没法写测试,换个数据库或支付渠道要大改。
+stage: 建议
+impl:
+  csharp: { lib: "ASP.NET Core 内置依赖注入(Microsoft.Extensions.DependencyInjection)", maturity: stable, note: "框架原生支持,开箱即用" }
+  python: { lib: "FastAPI 的 Depends;Django 无内置容器,通常手动传参", maturity: stable, note: "也可用第三方 DI 库,但多数项目不需要" }
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+餐厅里,**服务员**(接口层)负责接待、点单,**厨师**(业务层)负责做菜,**仓库**(数据层)负责存取食材。服务员不进厨房炒菜,厨师不用管客人怎么入座。依赖注入则像:厨师需要"一把刀",由后勤配给他,而不是自己去打铁;今天换一把新刀,厨师的手艺流程不用改。
+
+## 为什么要用
+
+- **职责清晰**:改页面不碰业务,改数据库不碰业务。
+- **好测试**:测业务逻辑时,可以递给它一个"假的数据层",不需要真数据库。
+- **好替换**:换支付渠道、换存储方式,只改一处。
+
+## 怎么做
+
+1. 常见三层:
+   - **接口层**(Controller / 路由):接收请求、[校验参数](/api/validation/)、返回结果,不写业务。
+   - **业务层**(Service):规则和流程,如"下单要检查库存、算折扣"。
+   - **数据层**(Repository 或直接用 [ORM](/data/orm/)):只负责存取。
+2. **依赖方向单向**:接口层调业务层,业务层调数据层,不能反过来。
+3. **依赖注入**:类的构造函数(或函数参数)里声明"我需要什么",由框架在运行时创建并传入。
+4. 业务层出错时抛出有含义的错误,由接口层统一转成响应(见 [错误处理](/api/error-handling/))。
+
+<Aside type="caution" title="常见的坑">
+- 过度分层:一个简单的增删改查硬套四五层、每层都只是转发,徒增文件数量。小项目两三层就够。
+- 业务层直接用 HTTP 请求对象,导致无法脱离网页环境测试。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 注册:接口 -> 实现
+builder.Services.AddScoped<IOrderService, OrderService>();
+
+// 业务层:通过构造函数拿到依赖
+public class OrderService(AppDb db) : IOrderService { /* ... */ }
+
+// 接口层:框架自动把 IOrderService 传进来
+app.MapPost("/orders", async (OrderDto dto, IOrderService svc) =>
+    Results.Ok(await svc.CreateAsync(dto)));
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# FastAPI 用 Depends 声明依赖
+from fastapi import Depends, FastAPI
+
+app = FastAPI()
+
+class OrderService:
+    def __init__(self, db: Session = Depends(get_db)):
+        self.db = db
+    def create(self, dto): ...
+
+@app.post("/orders")
+def create_order(dto: OrderDto, svc: OrderService = Depends()):
+    return svc.create(dto)
+# 测试时可用 app.dependency_overrides 换成假的实现
+```
+</TabItem>
+</Tabs>
+
+## 检查清单
+
+- [ ] 接口层不写业务规则,业务层不依赖 HTTP 对象
+- [ ] 依赖方向单向,没有循环依赖
+- [ ] 外部依赖(数据库、第三方接口)通过注入获得,便于测试替换
+- [ ] 层数与项目规模匹配,不为分层而分层

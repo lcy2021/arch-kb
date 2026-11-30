@@ -1,0 +1,108 @@
+---
+title: 分页
+description: 列表数据分批返回,常见两种做法:偏移量分页与游标分页。
+oneLiner: 不要一次返回全部数据,而是每次只给一页,并告诉调用方怎么取下一页。
+withoutIt: 数据量一大,一个列表接口就返回几十万行,数据库被拖慢、网络被占满、手机端直接卡死或内存溢出。
+stage: 必须
+sidebar: { order: 6 }
+impl:
+  csharp: { lib: "EF Core Skip/Take + 自实现游标", maturity: stable, note: "没有统一的官方分页库,核心是 ORDER BY + 条件" }
+  python: { lib: "FastAPI 查询参数 / DRF Pagination 类", maturity: stable, note: "DRF 内置 LimitOffset、Cursor 分页" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+翻书。偏移量分页像"翻到第 50 页";游标分页像"书签":从我上次夹书签的地方接着往下读。
+
+## 为什么要用
+
+- **保护数据库和网络**:每次只查几十条。
+- **响应快**:用户先看到第一页,不用等全部数据。
+- **防滥用**:必须给每页大小设上限,否则调用方传 `pageSize=1000000` 照样拖垮你。
+
+## 两种方式对比
+
+| | 偏移量分页 (Offset) | 游标分页 (Cursor) |
+|---|---|---|
+| 请求 | `?page=3&pageSize=20` | `?after=<上一页最后一条的标记>&limit=20` |
+| 能否跳页 | 能,直接跳第 50 页 | 不能,只能往后翻 |
+| 翻到很深时 | 越来越慢(数据库要先数过前面所有行) | 一直很快(借助索引直接定位) |
+| 翻页期间有新数据插入 | 可能重复或漏掉某条 | 稳定,不重不漏 |
+| 适合 | 后台管理表格,数据量不大 | 信息流、时间线、大数据量、对外 API |
+
+## 怎么做
+
+1. **后台管理**用偏移量,简单直观;**信息流和大表**用游标。
+2. **一定要有稳定排序**,例如 `ORDER BY created_at, id`。排序不确定,翻页就会乱。
+3. 游标通常是"上一页最后一条的排序字段值",常编码成不透明字符串,方便以后改实现。
+4. 设**默认页大小**和**最大页大小**(如默认 20,最大 100)。
+5. 响应里告诉调用方是否还有下一页,以及下一页的游标。
+6. 游标分页依赖排序字段上的索引,见 [索引](/data/indexing/)。
+
+<Aside type="caution">
+"总条数"(`COUNT(*)`)在大表上很贵。信息流场景通常不需要显示总数,只需知道"有没有下一页"。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 偏移量
+app.MapGet("/orders", async (AppDb db, int page = 1, int size = 20) =>
+{
+    size = Math.Clamp(size, 1, 100);
+    return await db.Orders.OrderBy(o => o.Id)
+        .Skip((page - 1) * size).Take(size).ToListAsync();
+});
+
+// 游标:以 Id 作为游标
+app.MapGet("/feed", async (AppDb db, int? after, int limit = 20) =>
+{
+    limit = Math.Clamp(limit, 1, 100);
+    return await db.Orders.Where(o => after == null || o.Id > after)
+        .OrderBy(o => o.Id).Take(limit).ToListAsync();
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import Query
+
+@app.get("/orders")
+def list_orders(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
+                db: Session = Depends(get_db)):
+    return (db.query(Order).order_by(Order.id)
+              .offset((page - 1) * size).limit(size).all())
+
+@app.get("/feed")
+def feed(after: int | None = None, limit: int = Query(20, ge=1, le=100),
+         db: Session = Depends(get_db)):
+    q = db.query(Order).order_by(Order.id)
+    if after is not None:
+        q = q.filter(Order.id > after)
+    return q.limit(limit).all()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+示例用自增 Id 当游标,仅为说明思路。如果按时间排序,游标要同时包含时间和 Id,避免时间相同导致漏数据。Django REST Framework 已内置 `CursorPagination`,可直接使用。
+</Aside>
+
+## 检查清单
+
+- [ ] 所有列表接口都有分页,没有"返回全部"
+- [ ] 设了默认页大小和最大页大小
+- [ ] 排序稳定(带唯一字段兜底)
+- [ ] 大表和信息流使用游标分页
+- [ ] 排序/游标字段有索引
+- [ ] 响应能告诉调用方是否还有下一页

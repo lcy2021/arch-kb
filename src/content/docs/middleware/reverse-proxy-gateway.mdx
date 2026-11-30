@@ -1,0 +1,97 @@
+---
+title: 反向代理与 API 网关
+description: 站在应用前面的"前台",统一接收请求并转发给后面的服务。
+oneLiner: 所有外部请求先到"前台",由它处理证书、限流、路由,再把请求交给真正干活的应用。
+withoutIt: 每个应用都自己处理 HTTPS、限流、跨域,配置分散且易出错;应用端口直接暴露在公网,攻击面大。
+stage: 必须
+impl:
+  csharp: { lib: "Nginx / Caddy 在前;YARP(.NET 反向代理库)", maturity: stable, note: "Kestrel 前面通常仍放 Nginx 或云负载均衡" }
+  python: { lib: "Nginx / Caddy 在前;uvicorn / gunicorn 在后", maturity: stable, note: "Python 应用服务器不应直接面向公网" }
+sidebar: { order: 7 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+写字楼的前台。访客不能直接闯进各个办公室,前台先登记、验证身份、告诉你该去几楼。公司内部换了办公室,访客也毫不知情。
+
+## 为什么要用
+
+- **统一入口**:HTTPS 证书只配在一处,见 [HTTPS 与 TLS](/security/https-tls/)。
+- **隐藏内部结构**:外界看到的只是一个域名,后面有几个服务、几台机器都无需暴露。
+- **路由**:`/api` 转给后端、`/` 转给前端静态文件、`/orders` 转给订单服务。
+- **通用能力集中做**:压缩、[限流](/api/rate-limiting/)、静态文件缓存、[负载均衡](/performance/load-balancing/)。
+
+## 怎么做
+
+**反向代理**偏向"转发与保护"(Nginx、Caddy)。**API 网关**在此之上加了面向 API 的能力:鉴权、限流、聚合、版本路由,常见于微服务,见 [单体与微服务](/architecture/monolith-vs-microservices/)。单体应用通常只需要反向代理。
+
+| 方案 | 特点 | 适合 |
+|---|---|---|
+| Nginx | 最常用,性能强,配置灵活 | 通用,静态文件与转发 |
+| Caddy | 自动申请和续期 HTTPS 证书,配置极简 | 中小项目,想省心 |
+| YARP | 微软的 .NET 反向代理库,用 C# 代码和配置扩展 | 自己写网关、需深度定制的 .NET 团队 |
+| 云网关 | 托管,含鉴权限流 | 不想自己运维 |
+
+<Aside type="caution">
+应用躲在代理后面时,它看到的"客户端 IP"和"协议"都是代理的。必须让代理传递 `X-Forwarded-For`、`X-Forwarded-Proto`,并让应用**只信任自己的代理**,否则日志里的 IP、限流、生成的链接(http 还是 https)都会出错。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 1) 让 ASP.NET Core 读取代理传来的头
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                       | ForwardedHeaders.XForwardedProto);
+app.UseForwardedHeaders();
+
+// 2) YARP:作为网关,路由配置放在 appsettings.json 的 "ReverseProxy" 节
+builder.Services.AddReverseProxy()
+    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+app.MapReverseProxy();
+```
+生产环境请配置 `KnownProxies` 或 `KnownNetworks`,只信任自己的代理。
+</TabItem>
+<TabItem label="Python">
+```nginx
+# Nginx 转发给本机 8000 端口的 FastAPI
+server {
+    listen 80;
+    server_name example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+应用端启动时用 `uvicorn main:app --proxy-headers --forwarded-allow-ips 127.0.0.1`,只信任本机代理。Caddy 则更短:`example.com { reverse_proxy 127.0.0.1:8000 }`。
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 应用端口只对代理开放,不直接暴露公网
+- [ ] 代理处终止 HTTPS,证书自动续期
+- [ ] 正确传递并信任 `X-Forwarded-*` 头
+- [ ] 设置请求体大小上限和超时,见 [超时与重试](/api/timeouts-retries/)
+- [ ] WebSocket 等长连接已配置升级头(见 [实时通信](/middleware/realtime/))
+- [ ] 代理本身有健康检查与访问日志,见 [日志](/ops/logging/)

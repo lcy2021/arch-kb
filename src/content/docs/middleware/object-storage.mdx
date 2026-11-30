@@ -1,0 +1,98 @@
+---
+title: 对象存储与文件上传
+description: 用专门的存储服务保存图片、视频、文档等文件,通过链接访问。
+oneLiner: 一个几乎无限大的"网络仓库",按文件名存取,用户可以直接和它传文件而不经过你的服务器。
+withoutIt: 文件存在应用服务器硬盘上,换机器就丢、多台机器看不到彼此的文件、硬盘很快写满,上传大文件还拖垮应用。
+stage: 建议
+impl:
+  csharp: { lib: "AWSSDK.S3 / Azure.Storage.Blobs / MinIO .NET SDK", maturity: stable, note: "多数国内云 OSS 兼容 S3 协议,可用 S3 SDK 并改 endpoint" }
+  python: { lib: "boto3 / minio / oss2(阿里云)", maturity: stable }
+sidebar: { order: 6 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+寄存柜。你不需要知道柜子在哪块硬盘上,只需要"柜子编号(key)"就能存取。预签名链接就像一张**限时取件码**:拿到码的人在有效期内可以直接存或取,不用经过前台。
+
+## 为什么要用
+
+- **应用服务器无状态**:文件不放本机,应用才能随意增减机器,见 [负载均衡](/performance/load-balancing/)。
+- **便宜、几乎无限容量、高持久性**,通常自带多副本。
+- **配合 [CDN](/performance/cdn/)** 把图片视频分发给全球用户。
+- 不占应用的带宽和内存。
+
+## 怎么做
+
+- 概念:**桶(bucket)** 是顶层容器,**对象(object)** 是文件,**key** 是文件路径名。
+- **S3 兼容**:亚马逊 S3 定义的接口成为事实标准,MinIO、阿里云 OSS、腾讯云 COS、Cloudflare R2 等多数都支持,换厂商成本较低。
+- **预签名 URL(推荐的上传方式)**:
+  1. 客户端告诉后端"我要上传 a.jpg"。
+  2. 后端校验权限后,生成一个有时效的上传链接返回。
+  3. 客户端直接把文件 PUT 到对象存储,流量不经过后端。
+  4. 上传完成后客户端通知后端,后端把文件 key 存进数据库。
+
+<Aside type="caution">
+- 桶默认设为**私有**,绝不要为了省事公开读写,大量数据泄漏事故源于此。
+- 后端要限制文件**类型、大小**,并用随机名(如 UUID)作为 key,不要直接用用户给的文件名。
+- 预签名链接有效期要短(几分钟),拿到链接的人在期限内都能用。
+- 数据库里只存 key,不要存永久的完整公开链接。权限见 [认证与授权](/security/authn-authz/)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// NuGet: AWSSDK.S3
+var s3 = new AmazonS3Client(); // 凭证来自环境变量或角色,不要写死在代码里
+
+var url = s3.GetPreSignedURL(new GetPreSignedUrlRequest
+{
+    BucketName = "my-bucket",
+    Key = $"uploads/{Guid.NewGuid()}.jpg",
+    Verb = HttpVerb.PUT,
+    Expires = DateTime.UtcNow.AddMinutes(10)
+});
+// 把 url 返回给前端,前端直接 PUT 文件
+```
+S3 兼容服务需在 `AmazonS3Config` 里设置 `ServiceURL`。
+</TabItem>
+<TabItem label="Python">
+```python
+import uuid
+import boto3
+
+s3 = boto3.client("s3")   # 凭证来自环境变量或角色
+
+url = s3.generate_presigned_url(
+    "put_object",
+    Params={"Bucket": "my-bucket", "Key": f"uploads/{uuid.uuid4()}.jpg"},
+    ExpiresIn=600,         # 10 分钟有效
+)
+# 把 url 返回给前端,前端直接 PUT 文件
+```
+S3 兼容服务可在 `boto3.client` 中传入 `endpoint_url`。
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 桶为私有,按需生成预签名链接或通过 CDN 受控访问
+- [ ] 限制上传大小和文件类型,必要时做病毒扫描
+- [ ] 用随机 key,数据库只存 key 和元数据
+- [ ] 开启版本控制或跨区域备份,见 [备份与恢复](/data/backup-recovery/)
+- [ ] 配置生命周期规则,自动清理临时文件
+- [ ] 访问凭证最小权限,不写入代码仓库,见 [密钥管理](/security/secrets-management/)

@@ -1,0 +1,40 @@
+---
+// 教程页里的"可选组件对比",数据与首页架构图共用(src/data/components)
+import { optionsBySlug } from '../data/components/index';
+
+const id = Astro.locals.starlightRoute.entry.id;
+const all = optionsBySlug[id] ?? [];
+const OPS: Record<string, string> = { low: '低', mid: '中', high: '高' };
+const TPL: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用', api: '小程序后端', admin: '管理系统', shop: '电商' };
+---
+{all.length > 0 && (
+	<div class="compare">
+		{all.map((o) => (
+			<details class="cmp-card" open>
+				<summary>
+					<strong>{o.name}</strong>
+					<span class="tag">{o.kind}</span>
+					<span class={`tag ops-${o.ops}`}>运维负担:{OPS[o.ops]}</span>
+					<span class="tag">{o.cost}</span>
+					{o.lang && <span class="tag lang">{o.lang === 'cs' ? '仅 C#' : '仅 Python'}</span>}
+				</summary>
+				<p>{o.summary}</p>
+				<div class="pc">
+					<ul class="pros">{o.pros.map((t) => <li>{t}</li>)}</ul>
+					<ul class="cons">{o.cons.map((t) => <li>{t}</li>)}</ul>
+				</div>
+				<p class="fit"><b>适合:</b>{o.bestFor}</p>
+				<p class="fit avoid"><b>别选:</b>{o.avoidWhen}</p>
+				{(o.cs || o.py) && (
+					<p class="lib">
+						{o.cs && <span><b>C# 接入:</b>{o.cs}　</span>}
+						{o.py && <span><b>Python 接入:</b>{o.py}</span>}
+					</p>
+				)}
+				{o.recommendedFor && o.recommendedFor.length > 0 && (
+					<p class="rec">推荐用于:{o.recommendedFor.map((k) => TPL[k]).join('、')}</p>
+				)}
+			</details>
+		))}
+	</div>
+)}

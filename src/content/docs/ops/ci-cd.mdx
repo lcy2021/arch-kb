@@ -1,0 +1,115 @@
+---
+title: 持续集成与持续部署(CI/CD)
+description: 代码一提交就自动测试、构建,通过后自动发布。
+oneLiner: 每次提交代码,机器自动跑测试、打包,没问题再自动发布,不靠人手动操作。
+withoutIt: 发布靠某个人在自己电脑上手动打包上传,步骤靠记忆,容易漏测漏改,出错没人能复现,发布也成了让人紧张的大事。
+stage: 必须
+sidebar:
+  order: 6
+impl:
+  csharp: { lib: "GitHub Actions / Azure DevOps + dotnet CLI", maturity: stable, note: "dotnet restore、build、test、publish 即完整流程" }
+  python: { lib: "GitHub Actions / GitLab CI + pytest", maturity: stable, note: "常配合 ruff、mypy 做代码检查" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+工厂流水线:原料(代码)进来,依次经过质检(测试)、包装(构建)、出厂(部署)。每一步自动完成、标准一致,不合格的产品在中途就被拦下,不会流到客户手里。
+
+## 名词解释
+
+- **CI(持续集成)**:每次提交代码,自动跑检查和测试,尽早发现问题。
+- **CD(持续交付/持续部署)**:通过检查后自动构建出可发布的成果,并(自动或点一下按钮)发布到环境。
+- **制品(artifact)**:构建出来的成果,如 Docker 镜像、安装包。**一次构建、多处使用**:测试环境验证过的制品,就是上生产的那一个。
+- **流水线(pipeline)**:把以上步骤串起来的配置文件,和代码一起放进版本库。
+
+## 为什么要用
+
+- **尽早发现问题**:坏代码在合并前就被测试拦下。
+- **可重复**:流程写成文件,谁触发结果都一样。
+- **发布变小事**:频繁小发布比偶尔大发布风险低得多(见 [发布策略](/ops/deployment-strategies/))。
+
+## 怎么做
+
+典型流程,按顺序,任何一步失败就停止:
+
+1. **拉取代码、安装依赖**(利用缓存提速)
+2. **代码检查**(格式、静态分析)
+3. **运行测试**(见 [测试策略](/ops/testing-strategy/))
+4. **构建制品**(如 [Docker 镜像](/ops/containers/)),打上版本标签(用提交号或版本号,不要只用 latest)
+5. **推送到制品仓库**
+6. **自动部署到测试环境**,冒烟测试通过后部署生产(可加人工审批)
+7. **部署时自动执行数据库迁移**(见 [数据库迁移](/data/migrations/))
+
+<Aside type="caution" title="常见的坑">
+- **密钥写进流水线文件**:应使用平台提供的加密变量(Secrets),见 [密钥管理](/security/secrets-management/)。
+- **测试很慢或不稳定**:大家会开始忽略失败结果。保持流水线在 10 分钟内,不稳定的测试要修掉或隔离。
+- **每个环境各自重新构建**:可能造成"测试过的和上线的不是同一个东西"。
+- **没有回滚办法**:部署前要想好如何回到上一个版本。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+以 GitHub Actions 为例(放在 `.github/workflows/ci.yml`):
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+```
+</TabItem>
+<TabItem label="Python">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+上面只展示了"持续集成"部分。构建镜像、推送制品、部署的步骤取决于你的平台(云厂商、Kubernetes 等),请参照对应平台文档添加。Action 的版本号可能更新,以官方文档为准。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 每次提交和合并请求都自动运行测试
+- [ ] 流水线配置存放在版本库里
+- [ ] 制品只构建一次,各环境使用同一个
+- [ ] 密钥使用平台加密变量,不写进代码和日志
+- [ ] 主分支受保护:测试不通过不能合并
+- [ ] 部署流程自动化并有明确的回滚方式

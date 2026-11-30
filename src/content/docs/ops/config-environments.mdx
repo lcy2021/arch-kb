@@ -1,0 +1,102 @@
+---
+title: 配置管理与多环境
+description: 把会变的设置(地址、密码、开关)从代码里分离,按环境分别提供。
+oneLiner: 数据库地址、密钥、开关这些"随环境变化的东西"不写死在代码里,而是在运行时从外部读进来。
+withoutIt: 开发时连的数据库地址被误提交上线,或测试脚本误连了生产库清了数据;换环境就得改代码重新打包。
+stage: 必须
+sidebar:
+  order: 8
+impl:
+  csharp: { lib: "appsettings.json + 环境变量 + IOptions", maturity: stable, note: ".NET 内置配置系统,后面的来源覆盖前面的" }
+  python: { lib: "pydantic-settings", maturity: stable, note: "需 pydantic v2 配套的 pydantic-settings 包;Django 项目用 settings 模块 + 环境变量" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+同一台洗衣机,在不同国家用不同电压的插座。机器本身(代码)不变,电压(配置)由所在地决定。你不会为了换个国家而重新造一台洗衣机。
+
+## 为什么要用
+
+- **一份代码,多处运行**:同一个构建产物(见 [容器化](/ops/containers/))能跑在开发、测试、生产。
+- **安全**:密码、令牌不进代码仓库(见 [密钥管理](/security/secrets-management/))。
+- **改配置不改代码**:调整超时、开关不必重新发布。
+
+这也是 [十二要素应用](/architecture/twelve-factor/) 的核心原则之一:配置放在环境里。
+
+## 怎么做
+
+1. **分环境**:至少开发(dev)、测试(staging)、生产(prod)三套,各自独立的数据库和密钥。**测试环境绝不能连生产数据**。
+2. **分层覆盖**:代码里放安全的默认值 → 配置文件放非敏感差异 → 环境变量放环境相关值 → 密钥管理服务放敏感值。后面的覆盖前面的。
+3. **启动时校验**:缺少必需配置或格式不对,让服务**启动就失败**,而不是运行到一半才出错。
+4. **强类型**:把配置读成有类型的对象(整数就是整数),不要到处散落字符串键。
+5. **密钥不进仓库**:`.env` 文件加入 `.gitignore`,仓库里只放 `.env.example` 示例。
+
+<Aside type="caution" title="常见的坑">
+- 把生产密码提交进 Git:即使后来删掉,历史记录里仍然存在,必须视为已泄露并更换。
+- 日志里打印整份配置,把密钥一起输出。
+- 各环境配置差异太大,"测试能过、生产不行"。尽量让环境只在值上不同,而不是结构上不同。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// appsettings.json: { "Payment": { "BaseUrl": "https://sandbox.example.com", "TimeoutSeconds": 10 } }
+// 生产用环境变量覆盖(双下划线表示层级): Payment__BaseUrl=https://pay.example.com
+public class PaymentOptions
+{
+    public string BaseUrl { get; set; } = "";
+    public int TimeoutSeconds { get; set; } = 10;
+}
+
+builder.Services.AddOptions<PaymentOptions>()
+    .Bind(builder.Configuration.GetSection("Payment"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();   // 启动时就校验
+
+// 使用:构造函数注入 IOptions<PaymentOptions>
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="APP_")
+
+    database_url: str                      # 必填,缺了启动即报错
+    debug: bool = False
+    timeout_seconds: int = Field(10, ge=1)
+
+settings = Settings()   # 读取 APP_DATABASE_URL 等环境变量
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+.NET 通过环境变量 `ASPNETCORE_ENVIRONMENT`(或 `DOTNET_ENVIRONMENT`)区分环境,并会额外加载 `appsettings.Production.json` 这类对应文件。开发期的密钥可用 `dotnet user-secrets`,线上使用云厂商的密钥服务。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 开发、测试、生产环境相互隔离,不共用数据库与密钥
+- [ ] 配置不写死在代码里,按环境注入
+- [ ] 密钥不在 Git 仓库中,`.env` 已被忽略
+- [ ] 启动时校验必需配置,缺失则拒绝启动
+- [ ] 配置读取为强类型对象
+- [ ] 日志不打印敏感配置

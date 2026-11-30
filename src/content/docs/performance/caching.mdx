@@ -1,0 +1,88 @@
+---
+title: 缓存
+description: 把算过或查过的结果暂存起来,下次直接用。
+oneLiner: 把"算起来贵、变得慢"的结果临时存放在更快的地方,下次直接取,不再重复计算。
+withoutIt: 每个请求都去查数据库,用户一多数据库先崩,页面也变慢。
+stage: 建议
+impl:
+  csharp: { lib: "IMemoryCache(单机)/ IDistributedCache + Redis(多机)", maturity: stable, note: ".NET 9 起可用 HybridCache" }
+  python: { lib: "cachetools(单机)/ redis-py(多机)", maturity: stable, note: "Django 内置缓存框架" }
+sidebar: { order: 1 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../components/Flow.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["1000 个用户看同一商品", "*1000 次都查数据库", "数据库压力大", "页面变慢甚至崩溃"]} after={["1000 个用户看同一商品", "*第 1 次查库并存入缓存", "*其余 999 次直接读缓存", "毫秒级响应,数据库轻松"]} />
+
+## 生活类比
+
+常用的东西放在桌上,而不是每次都去仓库取。桌子空间有限(缓存容量小),但取得快。
+
+## 为什么要用
+
+- **更快**:内存读取通常比数据库查询快一到两个数量级。
+- **更省**:数据库压力小,同样的服务器能撑更多用户。
+
+## 它带来的新问题
+
+缓存不是白送的,最难的是:**数据变了,缓存怎么更新?**
+
+| 问题 | 通俗解释 | 对策 |
+|---|---|---|
+| 缓存过期/失效 | 数据库改了,缓存里还是旧的 | 设过期时间;写入时主动删除缓存 |
+| 缓存穿透 | 一直查不存在的数据,每次都落到数据库 | 缓存"空结果"一小段时间 |
+| 缓存击穿 | 一个热门数据过期瞬间,大量请求同时涌向数据库 | 加锁,只让一个请求去重建 |
+| 缓存雪崩 | 大量缓存同时过期 | 过期时间加随机抖动 |
+
+<Aside type="caution">
+先别急着加缓存。**先确认慢在哪里**(缺索引?查询写得差?),很多时候优化查询比加缓存更有效。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+public async Task<Product?> GetProduct(int id)
+{
+    return await _cache.GetOrCreateAsync($"product:{id}", async entry =>
+    {
+        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+        return await _db.Products.FindAsync(id);
+    });
+}
+// _cache 为注入的 IMemoryCache
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from cachetools import TTLCache, cached
+
+product_cache = TTLCache(maxsize=1000, ttl=300)   # 最多 1000 条,5 分钟过期
+
+@cached(product_cache)
+def get_product(product_id: int):
+    return db.query(Product).get(product_id)
+```
+</TabItem>
+</Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 确认瓶颈确实在重复读取,而不是查询本身
+- [ ] 每个缓存都有过期时间
+- [ ] 数据修改时有失效策略
+- [ ] 多实例部署使用共享缓存(Redis),而不是各自内存
+- [ ] 过期时间加随机抖动,防雪崩

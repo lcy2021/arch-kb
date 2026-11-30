@@ -1,0 +1,93 @@
+---
+title: 认证与授权
+description: 确认"你是谁",再决定"你能做什么"。
+oneLiner: 认证(Authentication)是验明身份;授权(Authorization)是检查权限。两件事要分开做,缺一不可。
+withoutIt: 要么任何人都能访问别人的数据(没授权),要么身份可以被伪造(没认证)。
+stage: 必须
+sidebar: { order: 1 }
+impl:
+  csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "官方方案,授权用 Policy" }
+  python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "密码哈希用 argon2 或 bcrypt" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../components/Flow.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["用户登录成功", "*把网址里的订单号改成别人的", "服务器只查了登录状态", "看到别人的订单"]} after={["用户登录成功", "把网址里的订单号改成别人的", "*服务器再查这个订单是否属于你", "拒绝访问"]} />
+
+## 生活类比
+
+坐飞机:**值机时查身份证**是认证;**登机口看你的票能不能上这趟航班**是授权。有身份证不代表能上任何飞机。
+
+## 为什么要拆开
+
+最常见的真实漏洞不是"没登录也能访问",而是**登录了就能访问别人的数据**。例如把 URL 里的 `/orders/123` 改成 `/orders/124`,就看到了别人的订单。这叫"越权"(IDOR),原因是只做了认证,没做授权。
+
+## 怎么做
+
+**认证**
+1. 密码用 **argon2 / bcrypt** 加盐哈希存储,永远不存明文,也不用 MD5/SHA1。
+2. 登录成功后发放会话凭证:Cookie 会话或 **JWT**。
+3. 能用现成方案(Identity、Django auth、第三方登录)就不要自己造。
+
+**授权**
+1. 每个接口显式声明:谁能访问(角色/权限/资源所有者)。
+2. **默认拒绝**:没声明就不放行。
+3. 查询数据时带上"属于当前用户"的条件。
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 认证:所有接口默认需要登录
+builder.Services.AddAuthentication().AddJwtBearer();
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser().Build());   // 默认拒绝匿名
+
+// 授权:只能读自己的订单
+app.MapGet("/orders/{id}", async (int id, ClaimsPrincipal user, AppDb db) =>
+{
+    var uid = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.UserId == uid);
+    return order is null ? Results.NotFound() : Results.Ok(order);
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# 认证:依赖项解析当前用户(get_current_user 内部校验 JWT)
+@app.get("/orders/{order_id}")
+def get_order(order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # 授权:查询时带上"属于当前用户"
+    order = db.query(Order).filter_by(id=order_id, user_id=user.id).first()
+    if order is None:
+        raise HTTPException(status_code=404)
+    return order
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+越权时返回 404 而不是 403,可以避免泄露"这个资源存在"。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 密码使用 argon2/bcrypt 哈希
+- [ ] 接口默认需要登录,公开接口显式标注
+- [ ] 每个按 ID 访问的资源都校验归属
+- [ ] 令牌有过期时间,登出/改密后可失效
+- [ ] 登录接口已加限流(见 [限流](/api/rate-limiting/))

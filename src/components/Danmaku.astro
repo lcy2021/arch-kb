@@ -1,0 +1,56 @@
+---
+const lines = [
+	['演示很惊艳,一上线就崩', '没有限流,被人刷几下就挂了', '用户一多,页面直接转圈', '数据库连接数打满,全站 500', '一个慢接口拖垮整个系统'],
+	['没有备份,误删就是永久丢失', '密码明文存在数据库里', '没做幂等,用户点两次扣两次钱', '上传文件没限制,磁盘被塞满', '换台服务器,配置全要重来'],
+	['出了事,日志里什么都查不到', '谁改了数据?没有审计记录', '报错信息直接把内部细节暴露给用户', '没有监控,用户先发现故障', '发布一次,祈祷一次,没法回滚'],
+	['能跑通流程,但扛不住真实用户', '只在自己电脑上能用', '换个人填数据就报错', '接口没校验,脏数据一路进库', '没有版本管理,一改接口全员报错'],
+];
+---
+
+<section class="danmaku" aria-label="AI 做的项目常见的问题">
+	<div class="dm-head">
+		<h2>从能跑,到能用</h2>
+		<p>AI 默认交付的是"演示版":流程能跑通,但离上线还差这些。</p>
+	</div>
+	<div class="dm-stage">
+		{lines.map((row, r) => (
+			<div class="dm-lane" style={`--dur:${42 + r * 7}s;--dir:${r % 2 ? 'reverse' : 'normal'}`}>
+				<div class="dm-track">
+					{[0, 1].map(() => row.map((t, i) => <span class={`dm-chip c${(i + r) % 3}`} aria-hidden="true">{t}</span>))}
+				</div>
+			</div>
+		))}
+	</div>
+	<ul class="dm-static">
+		{lines.flat().slice(0, 6).map((t) => <li>{t}</li>)}
+	</ul>
+</section>
+
+<style>
+	.danmaku { margin: 1rem 0 3rem; }
+	.dm-head { text-align: center; margin-bottom: 1.4rem; }
+	.dm-head h2 { margin: 0 0 0.4rem; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; }
+	.dm-head p { margin: 0; color: var(--sl-color-gray-2); }
+	.dm-stage {
+		display: grid; gap: 0.7rem; overflow: hidden; padding: 0.4rem 0;
+		-webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+		mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+	}
+	.dm-lane { overflow: hidden; }
+	.dm-track { display: flex; gap: 0.8rem; width: max-content; animation: dm-run var(--dur) linear infinite; animation-direction: var(--dir); }
+	.dm-stage:hover .dm-track { animation-play-state: paused; }
+	.dm-chip {
+		white-space: nowrap; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.92rem;
+		background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--sl-color-white);
+	}
+	.dm-chip.c0 { border-color: rgba(244, 114, 182, 0.5); }
+	.dm-chip.c1 { border-color: rgba(34, 211, 238, 0.5); }
+	.dm-chip.c2 { border-color: rgba(250, 204, 21, 0.5); }
+	.dm-static { display: none; list-style: none; padding: 0; margin: 0; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+	.dm-static li { margin: 0; padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.9rem; }
+	@keyframes dm-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+	@media (prefers-reduced-motion: reduce) {
+		.dm-stage { display: none; }
+		.dm-static { display: flex; }
+	}
+</style>

@@ -1,0 +1,106 @@
+---
+title: 日志
+description: 把程序运行时发生的事按统一格式记下来,方便事后排查。
+oneLiner: 让程序把"发生了什么"以统一、可搜索的格式写下来,出问题时能回头查。
+withoutIt: 线上出了故障,没人知道当时发生了什么,只能靠猜和重现;一旦问题偶发,基本无从查起。
+stage: 必须
+sidebar:
+  order: 1
+impl:
+  csharp: { lib: "ILogger(内置)+ Serilog", maturity: stable, note: "ILogger 是 .NET 内置抽象,Serilog 是常用的结构化日志实现" }
+  python: { lib: "logging(标准库)/ structlog", maturity: stable, note: "structlog 输出结构化日志更方便" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+飞机上的"黑匣子":平时没人看,一旦出事,它记录的每一步操作就是还原真相的唯一依据。日志就是你服务的黑匣子。
+
+## 为什么要用
+
+- **排查问题**:用户说"我下单失败了",你能按时间和用户找到当时的记录。
+- **发现隐患**:警告类日志能在大故障前给出信号。
+- **事后复盘**:知道故障何时开始、影响了谁。
+
+## 怎么做
+
+1. **用结构化日志**:不要只写一句话,而是写成一组"字段"(通常是 JSON),例如 `user_id`、`order_id`、`耗时`。结构化日志可以被工具按字段搜索和统计,纯文本只能靠肉眼找。
+2. **分清级别**:
+   - `Debug`:开发时的细节,生产默认关闭
+   - `Information`:正常的重要事件(订单已创建)
+   - `Warning`:不正常但还能继续(重试了一次)
+   - `Error`:操作失败,需要关注
+   - `Critical`/`Fatal`:服务快要不可用
+3. **带关联 ID(correlation id)**:给每个请求一个唯一编号,这个请求产生的所有日志都带上它。这样一个请求跨多个模块、多个服务的记录,能用一个编号串起来。
+4. **输出到标准输出**,由平台(Docker、K8s)收集,不要自己管日志文件的轮转。
+5. **集中存放**:多台机器的日志汇总到一处查询(如 Loki、ELK)。
+
+<Aside type="caution" title="最常见的坑:记录了敏感信息">
+密码、令牌(token)、银行卡号、身份证号不要写进日志。日志通常权限宽松、保存很久,是泄露的重灾区。必要时只记录末四位或做脱敏。
+</Aside>
+
+另一个常见的坑:在循环里每次都打日志,把磁盘和费用打爆;或把所有异常都记成 `Error`,真正的问题反而被淹没。
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Program.cs:用 Serilog 输出 JSON 到控制台
+builder.Host.UseSerilog((ctx, cfg) => cfg
+    .ReadFrom.Configuration(ctx.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter()));
+
+// 业务代码:注入 ILogger,用"消息模板"而不是字符串拼接
+public class OrderService(ILogger<OrderService> logger)
+{
+    public void Create(int orderId, int userId)
+    {
+        logger.LogInformation("订单已创建 {OrderId} 用户 {UserId}", orderId, userId);
+    }
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import structlog
+
+structlog.configure(processors=[
+    structlog.contextvars.merge_contextvars,   # 合并请求级上下文(如关联 ID)
+    structlog.processors.add_log_level,
+    structlog.processors.TimeStamper(fmt="iso"),
+    structlog.processors.JSONRenderer(),
+])
+log = structlog.get_logger()
+
+structlog.contextvars.bind_contextvars(request_id="abc123")
+log.info("order_created", order_id=42, user_id=7)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+C# 里的 `{OrderId}` 是命名占位符,Serilog 会把它保存为独立字段,而不是拼成一句死文本。Serilog 的 JSON 格式化器来自单独的 `Serilog.Formatting.Compact` 包,Console 输出来自 `Serilog.Sinks.Console`。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 使用结构化日志(JSON),而非随意拼接的句子
+- [ ] 每个请求带关联 ID,并贯穿所有日志
+- [ ] 生产默认级别为 Information,可不重启调整
+- [ ] 日志里没有密码、令牌、证件号等敏感信息
+- [ ] 日志输出到标准输出并集中收集
+- [ ] 日志与 [追踪](/ops/tracing/)、[错误追踪](/ops/error-tracking/) 能用同一个 ID 互相查找

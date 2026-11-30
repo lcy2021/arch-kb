@@ -1,0 +1,116 @@
+---
+title: OAuth2 / OIDC / 单点登录
+description: 让用户用"微信/Google/公司账号"登录,或一次登录畅通多个系统。
+oneLiner: OAuth2 解决"授权第三方访问我的数据";OIDC 在它之上增加"确认我是谁";单点登录(SSO)是一次登录、多处通行。
+withoutIt: 每个系统各存一套账号密码,用户记不住、员工离职要逐个系统删号,密码泄露的风险也成倍增加。
+stage: 建议
+sidebar: { order: 4 }
+impl:
+  csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth 及各平台包", maturity: stable, note: "自建身份服务可选 Keycloak、Duende IdentityServer(商业授权)" }
+  python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "优先用成熟身份服务,不要自己实现协议" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+**OAuth2**:酒店前台给你一张**房卡**。你不用把万能钥匙(密码)交给清洁工,只发一张"只能开 808 房、今天有效"的卡,也能让他进来打扫。
+
+**OIDC**:在房卡之外,前台还出具一份**盖章的住客证明**,说明"这位确实是张三"。
+
+**SSO**:园区通行证。在大门验证一次身份,之后进各个楼栋都不用再验。
+
+## 三个名词的区别
+
+| 名词 | 全称含义 | 解决什么 |
+|---|---|---|
+| OAuth 2.0 | 开放授权 | 授权:"允许 A 应用访问我在 B 的某些数据" |
+| OIDC | OpenID Connect | 认证:在 OAuth2 基础上,拿到"用户是谁"的信息(ID Token) |
+| SSO | 单点登录 | 体验:一次登录,多个应用通用 |
+
+注意:纯 OAuth2 并不是登录协议,"用微信登录"这类场景实际依赖的是 OIDC 或平台自定义的类似流程。
+
+## 为什么要用
+
+- **不碰密码**:用户密码留在身份提供方(IdP,如 Google、企业 AD、Keycloak),你的系统不用存、也不会泄露。
+- **统一管理**:员工入职、离职、权限调整在一处完成。
+- **更安全**:可统一启用多因素认证(MFA,登录时再验手机验证码等第二重证明)。
+
+## 怎么做
+
+1. **使用授权码流程 + PKCE**(Authorization Code with PKCE)。它是目前网页、移动端、单页应用的推荐方式;不再使用早期的隐式流程(Implicit)。
+2. 登录后用 ID Token 确认身份,把用户在你系统里的账号与 IdP 里的唯一标识 (`sub`) 绑定,不要用邮箱当唯一键。
+3. 回调地址(redirect URI)必须**精确白名单**配置。
+4. 校验 `state` 参数防 CSRF,校验 ID Token 的签名、签发者、受众与过期时间(库会代劳)。
+5. 角色与权限仍要在自己系统里控制,见 [RBAC](/security/rbac/)。
+6. 密钥 `client_secret` 不能写在代码或前端,见 [密钥与配置管理](/security/secrets-management/)。
+
+<Aside type="caution">
+不要自己手写 OAuth/OIDC 协议细节。协议繁琐、坑多,用成熟库或直接用身份服务(Keycloak、Auth0、Azure AD/Entra ID 等)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddAuthentication(o =>
+{
+    o.DefaultScheme = "Cookies";
+    o.DefaultChallengeScheme = "oidc";
+})
+.AddCookie("Cookies")
+.AddOpenIdConnect("oidc", o =>
+{
+    o.Authority = "https://idp.example.com";      // 身份提供方地址
+    o.ClientId = builder.Configuration["Oidc:ClientId"];
+    o.ClientSecret = builder.Configuration["Oidc:ClientSecret"];
+    o.ResponseType = "code";                       // 授权码流程
+    o.UsePkce = true;
+    o.SaveTokens = true;
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from authlib.integrations.starlette_client import OAuth
+
+oauth = OAuth()
+oauth.register(
+    name="idp",
+    server_metadata_url="https://idp.example.com/.well-known/openid-configuration",
+    client_id=CLIENT_ID,
+    client_secret=CLIENT_SECRET,       # 从环境变量读取
+    client_kwargs={"scope": "openid email profile"},
+)
+
+@app.get("/login")
+async def login(request: Request):
+    return await oauth.idp.authorize_redirect(request, REDIRECT_URI)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+上面只展示登录发起部分。回调处理(用 `authorize_access_token` 换取令牌并建立本地会话)以及 FastAPI 需配合 `SessionMiddleware`,请参考 Authlib 官方文档。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 使用授权码流程并启用 PKCE
+- [ ] 回调地址精确白名单
+- [ ] 使用成熟库或身份服务,没有自己实现协议
+- [ ] 用 `sub` 作为外部账号唯一标识
+- [ ] `client_secret` 不在代码仓库和前端中
+- [ ] 本系统仍然做权限检查(见 [认证与授权](/security/authn-authz/))

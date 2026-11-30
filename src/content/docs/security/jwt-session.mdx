@@ -1,0 +1,120 @@
+---
+title: JWT 与会话(Cookie Session)
+description: 登录之后,服务器如何"记住你",两种主流方案的取舍。
+oneLiner: 会话把"你是谁"存在服务器、只给浏览器一个编号;JWT 把"你是谁"签名后直接装在令牌里让客户端带着走。
+withoutIt: 每次请求都要重新输入密码,或者登录状态可以被伪造、被偷走后无法作废。
+stage: 必须
+sidebar: { order: 3 }
+impl:
+  csharp: { lib: "Cookie 认证(内置)/ Microsoft.AspNetCore.Authentication.JwtBearer", maturity: stable, note: "两者均为官方方案" }
+  python: { lib: "Django Session / PyJWT / FastAPI 依赖项", maturity: stable, note: "Django 默认即 Cookie Session" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+- **Cookie Session**:去游乐场,门口登记后给你一个**编号手环**。园内工作人员每次都要用对讲机去总台查"这个编号是谁、能玩什么"。
+- **JWT**:门口直接给你一张**防伪印章的通行证**,上面写着你的姓名和可玩项目。各处工作人员只要验印章真伪就行,不用回总台查。但通行证一旦发出,在过期前很难收回。
+
+## 对比
+
+| | Cookie Session | JWT |
+|---|---|---|
+| 状态存哪 | 服务器(内存/Redis/数据库) | 令牌本身(客户端保存) |
+| 服务器要查存储吗 | 要 | 不用,验签即可 |
+| 立即让某人下线 | 容易:删掉会话 | 难:要额外做黑名单 |
+| 多服务/跨系统 | 需共享会话存储 | 方便,各方持有公钥即可验证 |
+| 适合 | 传统网站、后台系统 | 移动端 API、微服务、第三方调用 |
+
+## 怎么选
+
+- **网站 + 浏览器为主**:优先 Cookie Session,简单、可随时作废,浏览器自带管理。
+- **移动端、开放 API、多个服务互相调用**:JWT 更合适。
+- 不要因为"JWT 更时髦"就选它,它的难点(撤销、过期、泄露)很多人没处理好。
+
+## JWT 怎么用才安全
+
+1. JWT 由三段组成,中间的内容(payload)只是 Base64 编码,**任何人都能读**,所以别放密码、手机号等敏感信息。
+2. 服务器必须校验:签名、过期时间 (`exp`)、签发者 (`iss`)、受众 (`aud`)。
+3. **访问令牌要短命**(如 15 分钟),配合**刷新令牌**换新;刷新令牌可存库、可撤销。
+4. 签名密钥要保管好,见 [密钥与配置管理](/security/secrets-management/)。
+5. 不接受 `alg: none` 之类的算法声明,服务端固定使用自己指定的算法。
+
+## Cookie 怎么设才安全
+
+- `HttpOnly`:前端脚本读不到,防 XSS 偷取。
+- `Secure`:只通过 HTTPS 传输,见 [HTTPS 与证书](/security/https-tls/)。
+- `SameSite=Lax` 或 `Strict`:减轻 CSRF 攻击,见 [常见攻击](/security/web-attacks/)。
+
+<Aside type="caution">
+把 JWT 存在浏览器 `localStorage` 里,一旦页面有 XSS 漏洞,令牌会被直接偷走。浏览器场景更推荐放进 HttpOnly Cookie。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Cookie 会话
+builder.Services.AddAuthentication("Cookies")
+    .AddCookie("Cookies", o =>
+    {
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+
+// 或 JWT:校验关键项
+builder.Services.AddAuthentication().AddJwtBearer(o =>
+    o.TokenValidationParameters = new()
+    {
+        ValidateIssuer = true, ValidateAudience = true,
+        ValidateLifetime = true, ValidateIssuerSigningKey = true,
+        // ValidIssuer / ValidAudience / IssuerSigningKey 从配置读取
+    });
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import datetime as dt
+import jwt  # PyJWT
+
+SECRET = load_secret()  # 从环境变量或密钥服务读取
+
+def make_token(user_id: int) -> str:
+    payload = {"sub": str(user_id),
+               "exp": dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=15)}
+    return jwt.encode(payload, SECRET, algorithm="HS256")
+
+def read_token(token: str) -> dict:
+    # 明确指定允许的算法;过期会抛出 jwt.ExpiredSignatureError
+    return jwt.decode(token, SECRET, algorithms=["HS256"])
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Django 的 Session 默认存数据库,开启方式和 Cookie 安全选项(`SESSION_COOKIE_SECURE`、`SESSION_COOKIE_HTTPONLY`、`SESSION_COOKIE_SAMESITE`)在 settings 中配置。会话存储量大时可放到 [Redis](/middleware/redis/)。
+</Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 明确选择了会话或 JWT,理由清楚
+- [ ] Cookie 设置了 HttpOnly、Secure、SameSite
+- [ ] JWT 校验签名、过期、签发者、受众
+- [ ] 访问令牌短命,有刷新与撤销机制
+- [ ] 令牌中不放敏感信息
+- [ ] 登出、改密、封号后令牌/会话能失效

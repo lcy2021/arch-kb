@@ -1,0 +1,99 @@
+---
+title: 输入校验
+description: 在数据进入系统的第一道门,检查它是否合法。
+oneLiner: 对所有外部传进来的数据(参数、请求体、文件)先检查格式、范围和长度,不合格就直接拒绝。
+withoutIt: 脏数据、超长内容、恶意构造的输入直接进入业务和数据库,轻则报错崩溃,重则被注入攻击、数据被污染。
+stage: 必须
+sidebar: { order: 4 }
+impl:
+  csharp: { lib: "FluentValidation / DataAnnotations", maturity: stable, note: "简单规则用特性标注,复杂规则用 FluentValidation" }
+  python: { lib: "Pydantic(FastAPI 内置)/ Django Forms、Serializers", maturity: stable, note: "FastAPI 自动返回 422" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+小区门卫:陌生人来访,先登记姓名、事由,看证件对不对,再决定放不放行。不能因为对方说"我是快递员"就直接让进。
+
+## 为什么要用
+
+- **安全**:所有攻击(SQL 注入、XSS 等,见 [常见攻击](/security/web-attacks/))几乎都从"没检查的输入"开始。
+- **稳定**:年龄传了 "abc"、名字传了 10MB 文本,不拦住就会在深处报出莫名其妙的错。
+- **好体验**:尽早告诉调用方"哪个字段错了、为什么",比返回 500 友好得多。
+
+## 怎么做
+
+1. **永远不信任客户端**:前端校验只是体验优化,后端必须再校验一遍,因为请求可以绕过前端直接发。
+2. **白名单思维**:规定"什么是允许的",而不是列举"什么是禁止的"。
+3. **检查四件事**:类型、必填、长度/范围、格式(邮箱、手机号、枚举值)。
+4. **校验与业务规则分开**:格式问题(邮箱写错)在入口拦;业务问题(库存不足)在业务层判断。
+5. **失败要说清楚**:返回 400 或 422,并指出具体字段,格式见 [错误处理](/api/error-handling/)。
+6. **限制整体大小**:请求体大小、上传文件大小、列表长度都要设上限。
+
+<Aside type="caution">
+校验不等于防注入。拼接 SQL 的代码即使校验过也可能出事,数据库查询必须使用参数化,详见 [常见攻击](/security/web-attacks/)。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+using FluentValidation;
+
+public record CreateUser(string Name, string Email, int Age);
+
+public class CreateUserValidator : AbstractValidator<CreateUser>
+{
+    public CreateUserValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+        RuleFor(x => x.Age).InclusiveBetween(0, 150);
+    }
+}
+
+// 在接口里手动调用校验器
+app.MapPost("/users", async (CreateUser dto, IValidator<CreateUser> v) =>
+{
+    var result = await v.ValidateAsync(dto);
+    return result.IsValid ? Results.Ok() : Results.ValidationProblem(result.ToDictionary());
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from pydantic import BaseModel, EmailStr, Field
+
+class CreateUser(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+    email: EmailStr
+    age: int = Field(ge=0, le=150)
+
+@app.post("/users")
+def create_user(dto: CreateUser):
+    # 能走到这里,说明数据已通过校验
+    return {"ok": True}
+# 不合格时 FastAPI 自动返回 422,并指出出错字段
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Pydantic 的 `EmailStr` 需要额外安装 `email-validator` 包。FluentValidation 的注册方式(如 `AddValidatorsFromAssemblyContaining`)请以其官方文档为准。
+</Aside>
+
+## 检查清单
+
+- [ ] 所有外部输入在后端都有校验,不依赖前端
+- [ ] 字符串有长度上限,数字有范围,枚举用白名单
+- [ ] 请求体、上传文件有大小上限
+- [ ] 校验失败返回 400/422 并指明字段
+- [ ] 数据库查询使用参数化,而不是拼接字符串

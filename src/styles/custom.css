@@ -1,0 +1,86 @@
+:root {
+	--sl-font: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+	--sl-content-width: 46rem;
+	--radius: 0.75rem;
+}
+:root[data-theme='dark'] {
+	--sl-color-accent-low: #12303a;
+	--sl-color-accent: #14a3b8;
+	--sl-color-accent-high: #8fe3ef;
+}
+:root[data-theme='light'] {
+	--sl-color-accent-low: #d3f1f6;
+	--sl-color-accent: #0a7c8f;
+	--sl-color-accent-high: #064e5b;
+}
+
+/* 概念卡片:一句话 / 不做会怎样 */
+.concept {
+	display: grid;
+	gap: 0.75rem;
+	margin: 1.5rem 0 2rem;
+}
+.concept > div {
+	border: 1px solid var(--sl-color-hairline);
+	border-left-width: 4px;
+	border-radius: var(--radius);
+	padding: 0.85rem 1.1rem;
+	background: var(--sl-color-bg-nav);
+}
+.concept .label {
+	display: block;
+	font-size: var(--sl-text-xs);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	color: var(--sl-color-gray-3);
+	margin-bottom: 0.2rem;
+}
+.concept p {
+	margin: 0 !important;
+	color: var(--sl-color-white);
+}
+.concept .what { border-left-color: var(--sl-color-accent); }
+.concept .why { border-left-color: #e5484d; }
+.concept .stage { border-left-color: #f5a524; }
+
+/* 成熟度徽章 */
+.badge {
+	display: inline-block;
+	padding: 0.05rem 0.55rem;
+	border-radius: 999px;
+	font-size: var(--sl-text-xs);
+	font-weight: 600;
+	white-space: nowrap;
+}
+.badge.stable { background: #17b26a26; color: #17b26a; }
+.badge.growing { background: #f5a52426; color: #d48806; }
+.badge.emerging { background: #e5484d26; color: #e5484d; }
+
+/* 实现对照表 */
+.impl-table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: var(--radius);
+	overflow: hidden;
+	margin: 1rem 0;
+}
+.impl-table th, .impl-table td {
+	padding: 0.65rem 0.9rem;
+	text-align: left;
+	border-bottom: 1px solid var(--sl-color-hairline);
+}
+.impl-table tr:last-child td { border-bottom: 0; }
+.impl-table th { background: var(--sl-color-bg-nav); font-size: var(--sl-text-sm); }
+
+/* 首页卡片网格 */
+.sl-markdown-content .card-grid { gap: 1rem; }
+.sl-link-card { border-radius: var(--radius); transition: transform 0.15s, border-color 0.15s; }
+.sl-link-card:hover { transform: translateY(-2px); }
+
+/* 标题层级更舒展 */
+.sl-markdown-content h2 { margin-top: 2.2rem; }
+.sl-markdown-content blockquote {
+	border-radius: var(--radius);
+}
