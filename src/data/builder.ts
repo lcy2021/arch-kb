@@ -22,7 +22,7 @@ export const layers = [
 // base: 'required' = 在所有"必须"项的基础上叠加;'none' = 只用 slugs
 export const presets = [
 	{ key: 'blog', name: '个人网站 / 作品集', icon: '🖼️', desc: '纯展示,没有用户登录', base: 'none',
-		slugs: ['frontend/frontend-framework', 'security/https-tls', 'performance/cdn', 'ops/logging', 'ops/ci-cd'] },
+		slugs: ['frontend/frontend-framework', 'security/https-tls', 'performance/cdn', 'ops/ci-cd'] },
 	{ key: 'webapp', name: '带登录的 Web 应用', icon: '🔐', desc: '注册登录 + 数据存储', base: 'required',
 		slugs: ['architecture/backend-framework', 'frontend/frontend-framework', 'data/orm', 'architecture/layered-architecture', 'performance/caching', 'middleware/redis', 'ops/containers', 'security/audit-log', 'data/database-choice', 'ops/config-environments', 'ops/testing-strategy', 'api/error-handling'] },
 	{ key: 'api', name: '小程序 / App 后端', icon: '📱', desc: '给手机端提供接口', base: 'required',
