@@ -14,6 +14,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -97,6 +98,10 @@ with Session(engine) as s:
 多个转发进程并行时,可用数据库的 `FOR UPDATE SKIP LOCKED` 避免抢到同一行。
 </TabItem>
 </Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

@@ -17,7 +17,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'Npgsql / SqlClient 驱动自带池(连接字符串里设 Maximum Pool Size);EF Core 可用 AddDbContextPool 复用 DbContext 对象',
 				py: 'SQLAlchemy 的 QueuePool(create_engine 的 pool_size / max_overflow);Django 设置 CONN_MAX_AGE 复用连接',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'pgbouncer',
@@ -80,7 +80,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'EF Core 的 HasIndex(...) 或 [Index] 特性,再通过迁移创建;唯一索引加 IsUnique()',
 				py: 'SQLAlchemy 的 Index / index=True;Django 的 db_index=True 或 Meta.indexes',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'composite',
@@ -125,7 +125,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: '通过数据库自身能力:PostgreSQL 用 tsvector + GIN 索引,SQL Server 用全文目录;EF Core 里多用原生 SQL 或提供程序扩展方法调用',
 				py: 'Django 有 django.contrib.postgres.search 与 GinIndex(PostgreSQL);SQLAlchemy 可用 PostgreSQL 的 tsvector 配合 GIN 索引',
-				recommendedFor: ['blog', 'admin'],
+				recommendedFor: ['admin'],
 			},
 		],
 	},
@@ -145,7 +145,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'EF Core:SaveChanges 默认就在一个事务里,多次保存用 BeginTransactionAsync',
 				py: 'Django 用 transaction.atomic();SQLAlchemy 用 with session.begin()',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'optimistic-lock',
@@ -290,7 +290,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: '在 Minimal API 里 MapGet("/healthz", () => Results.Ok()) 即可',
 				py: 'FastAPI / Flask / Django 加一个返回 200 的路由;就绪端点里再做数据库连通性检查',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin'],
+				recommendedFor: ['webapp', 'api', 'admin'],
 			},
 			{
 				id: 'container-k8s-probes',
@@ -318,7 +318,7 @@ export const slots: Slot[] = [
 				avoidWhen: '需要自动恢复,或服务只在内网、没有公网入口。',
 				ops: 'low',
 				cost: '免费额度+付费',
-				recommendedFor: ['blog', 'webapp'],
+				recommendedFor: ['webapp'],
 			},
 		],
 	},
@@ -338,7 +338,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'xUnit(也可选 NUnit、MSTest),配合 Moq 或 NSubstitute 做模拟',
 				py: 'pytest;模拟可用标准库 unittest.mock',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'integration-testcontainers',

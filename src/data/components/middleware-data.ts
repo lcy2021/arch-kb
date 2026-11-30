@@ -73,7 +73,7 @@ export const slots: Slot[] = [
 				kind: '开源自建',
 				summary: 'C# 里最流行的后台任务库,把"稍后执行""定时执行"的任务存进数据库,并自带一个网页管理面板。',
 				pros: ['几行代码就能加入后台任务、延迟任务和定时任务', '自带网页面板,能看到任务成功、失败和重试情况', '失败自动重试,任务记录保存在数据库,程序重启不丢'],
-				cons: ['任务要存进数据库,会额外读写数据库,任务量很大时要留意性能', '面板默认没有权限保护,上线时必须自己加登录限制', '只支持 .NET,Python 侧不能用'],
+				cons: ['任务要存进数据库,会额外读写数据库,任务量很大时要留意性能', '面板默认只允许本机访问,要远程查看必须自己配置授权规则;配成"所有人可访问"就等于把后台任务暴露出去', '只支持 .NET,Python 侧不能用'],
 				bestFor: 'C# 项目里发邮件、生成报表、定时清理等常规后台工作。',
 				avoidWhen: '项目是 Python 技术栈,或任务非常简单只需每天跑一次的脚本。',
 				ops: 'low',
@@ -110,7 +110,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				lang: 'cs',
 				cs: '继承 BackgroundService,在 ExecuteAsync 中循环执行',
-				recommendedFor: ['blog'],
+				recommendedFor: [],
 			},
 			{
 				id: 'celery',
@@ -140,7 +140,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				lang: 'py',
 				py: 'APScheduler',
-				recommendedFor: ['blog', 'admin'],
+				recommendedFor: ['admin'],
 			},
 			{
 				id: 'arq-rq',
@@ -168,7 +168,7 @@ export const slots: Slot[] = [
 				avoidWhen: '需要由用户操作触发的后台任务,或需要可靠重试和监控。',
 				ops: 'low',
 				cost: '随框架免费',
-				recommendedFor: ['blog'],
+				recommendedFor: [],
 			},
 		],
 	},
@@ -188,7 +188,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'StackExchange.Redis',
 				py: 'redis-py',
-				recommendedFor: ['webapp', 'api'],
+				recommendedFor: ['webapp', 'api', 'shop'],
 			},
 			{
 				id: 'valkey',
@@ -231,7 +231,7 @@ export const slots: Slot[] = [
 				avoidWhen: '需要多台服务器共享会话或缓存,或有高并发的秒杀、限流需求。',
 				ops: 'low',
 				cost: '随框架免费',
-				recommendedFor: ['blog', 'admin'],
+				recommendedFor: ['admin'],
 			},
 		],
 	},
@@ -251,7 +251,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'IMemoryCache(.NET 内置)',
 				py: '标准库 functools.lru_cache,或 cachetools',
-				recommendedFor: ['blog', 'admin'],
+				recommendedFor: ['admin'],
 			},
 			{
 				id: 'redis-cache',
@@ -281,7 +281,7 @@ export const slots: Slot[] = [
 				cost: '按量付费',
 				cs: '通过响应头(Cache-Control)或 ResponseCaching 中间件设置',
 				py: '通过响应头(Cache-Control)设置',
-				recommendedFor: ['blog', 'shop'],
+				recommendedFor: ['shop'],
 			},
 			{
 				id: 'db-cache-matview',
@@ -344,7 +344,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'Meilisearch .NET SDK',
 				py: 'meilisearch(官方 Python 客户端)',
-				recommendedFor: ['blog', 'shop'],
+				recommendedFor: ['shop'],
 			},
 			{
 				id: 'typesense',
@@ -452,7 +452,7 @@ export const slots: Slot[] = [
 				avoidWhen: '需要多台服务器部署、容器化无状态部署,或文件很重要且量大。',
 				ops: 'low',
 				cost: '随框架免费',
-				recommendedFor: ['blog'],
+				recommendedFor: [],
 			},
 		],
 	},
@@ -473,6 +473,7 @@ export const slots: Slot[] = [
 				cs: 'Npgsql(EF Core 使用 Npgsql 提供程序)',
 				py: 'psycopg,或通过 SQLAlchemy / Django ORM',
 				recommendedFor: ['webapp', 'api', 'shop', 'admin'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'mysql',
@@ -492,7 +493,7 @@ export const slots: Slot[] = [
 			{
 				id: 'sqlserver',
 				name: 'SQL Server',
-				kind: '开源自建',
+				kind: '商业自建',
 				summary: '微软的商业数据库,和 .NET / C# 生态结合最紧密。',
 				pros: ['和 C#、EF Core、Visual Studio 工具链配合顺畅', '图形化管理工具完善', '企业场景的支持、文档和人才成熟'],
 				cons: ['正式商用的版本需要购买授权,成本比开源方案高', '在 Linux 和容器上可用,但 Windows 环境的生态更成熟', 'Python 或非微软技术栈下资料和社区相对少'],
@@ -517,7 +518,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'Microsoft.Data.Sqlite(EF Core 也支持)',
 				py: '标准库 sqlite3,或 SQLAlchemy / Django ORM',
-				recommendedFor: ['blog'],
+				recommendedFor: [],
 			},
 			{
 				id: 'mongodb',
@@ -553,7 +554,7 @@ export const slots: Slot[] = [
 				lang: 'cs',
 				cs: 'dotnet ef migrations(EF Core 工具)',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
-				defaultFor: ['shop'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'dbup',
@@ -585,7 +586,7 @@ export const slots: Slot[] = [
 				lang: 'py',
 				py: 'alembic(配合 SQLAlchemy)',
 				recommendedFor: ['api', 'webapp', 'shop'],
-				defaultFor: ['shop'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'django-migrations',
@@ -602,7 +603,7 @@ export const slots: Slot[] = [
 				lang: 'py',
 				py: 'python manage.py makemigrations / migrate',
 				recommendedFor: ['webapp', 'admin', 'shop'],
-				defaultFor: ['shop'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'flyway-liquibase',
@@ -633,7 +634,8 @@ export const slots: Slot[] = [
 				avoidWhen: '订单、支付等数据一分钟都丢不起,或数据库已经很大。',
 				ops: 'mid',
 				cost: '免费开源',
-				recommendedFor: ['blog', 'admin'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'cloud-auto-backup',

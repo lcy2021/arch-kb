@@ -4,43 +4,52 @@
 
 站点：https://cycontent.top
 
-## Tech Stack
+## 功能
+
+- 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件、生成提示词
+- 前后端框架模块：按模板提供默认值、官方文档链接和教程
+- 9 个文档主题：架构、API、数据、中间件、安全、性能、运维、前端、蓝图
+- SEO：sitemap、`og:image`、`llms.txt` / `llms-full.txt`
+
+## 技术栈
 
 - [Astro](https://astro.build) + [Starlight](https://starlight.astro.build)
-- Static output (`dist/`), Pagefind search (production build only)
+- 静态输出（`dist/`），Pagefind 搜索（仅生产构建可用）
 
-## Installation & Setup
+## 安装
 
 ```bash
 npm install
 ```
 
-## Usage / How to Run
+## 使用方法
 
-| Command | Action |
-| :------ | :----- |
-| `npm run dev` | Local development at `http://localhost:4321` |
-| `npm run build` | Production build to `./dist/` |
-| `npm run preview` | Preview the production build locally |
+| 命令 | 作用 |
+| :--- | :--- |
+| `npm run dev` | 本地开发，访问 `http://localhost:4321` |
+| `npm run build` | 生产构建，输出到 `./dist/` |
+| `npm run preview` | 本地预览生产构建 |
+| `node scripts/check-links.mjs` | 检查链接 |
+| `node scripts/make-og.mjs` | 重新生成 `public/og.png` |
 
-Search works only after `build` / `preview` (or on the deployed site), not in `dev`.
+搜索仅在 `build` / `preview`（或已部署的站点）中可用，`dev` 下不可用。
 
-Optional: set `SITE_URL` before build if the domain differs from the default.
+可选：如果域名与默认值不同，构建前设置 `SITE_URL`。
 
 ```bash
 # Windows PowerShell
 $env:SITE_URL="https://cycontent.top"; npm run build
 ```
 
-## Deploy
+## 部署
 
-1. Run `npm run build`
-2. Upload everything under `dist/` to your static host / Nginx web root
-3. Point the domain to that host; ensure both apex and `www` (if used) serve the same site with footer beian links visible
+1. 运行 `npm run build`
+2. 把 `dist/` 下的所有文件上传到静态主机 / Nginx 网站根目录
+3. 将域名指向该主机；确保根域名和 `www`（如使用）都指向同一站点，且页脚的备案链接可见
 
-A ready-made archive is also available after packaging: `arch-kb-dist.zip` (contents of `dist/`).
+打包后也可使用现成的压缩包：`arch-kb-dist.zip`（内容为 `dist/`）。
 
-Example Nginx root:
+Nginx 配置示例：
 
 ```nginx
 server {
@@ -54,28 +63,35 @@ server {
 }
 ```
 
-## Project Structure
+## 项目结构
 
 ```
 .
-├── public/                 # Static assets (favicon, beian icon, robots.txt)
+├── public/                 # 静态资源（favicon、og.png、备案图标、robots.txt）
+├── scripts/                # check-links.mjs、make-og.mjs
 ├── src/
-│   ├── components/         # Builder, Hero, FAQ, Footer override, etc.
-│   ├── content/docs/       # Markdown/MDX docs
-│   ├── styles/             # custom / builder / tech CSS
+│   ├── components/         # Builder、Hero、FAQ、图表组件、Footer 覆盖等
+│   ├── content/docs/       # MDX 文档（api、architecture、blueprints、data、frontend、middleware、ops、performance、security）
+│   ├── data/               # 工作台数据：模板、components/*、运行时版本、文档链接、图标
+│   ├── pages/              # llms.txt / llms-full.txt 接口
+│   ├── styles/             # custom / builder / diagrams / tech 样式
 │   └── content.config.ts
 ├── astro.config.mjs
 ├── package.json
-└── dist/                   # Production output (after build)
+└── dist/                   # 生产构建输出（构建后生成）
 ```
 
-## Contribution / Development Guide
+## 贡献 / 开发指南
 
-- Prefer English for developer-facing docs and commits; end-user copy stays Chinese
-- Content lives in `src/content/docs/`; homepage composition is in `src/content/docs/index.mdx`
-- After UI/content changes that affect install, run, or deploy steps, keep this README in sync
+- 面向开发者的文档和提交信息优先使用英文；面向最终用户的文案使用中文
+- 文档内容位于 `src/content/docs/`，首页组合在 `src/content/docs/index.mdx`
+- 工作台的组件数据位于 `src/data/components/`，运行时版本位于 `src/data/stack.ts`（版本过期时请更新默认值）
+- 当 UI / 内容改动影响安装、运行或部署步骤时，请同步更新本 README
 
-## Changelog / Progress
+## 更新记录
 
-- Homepage architecture studio + FAQ + beian footer (ICP + 公安)
-- Static build with Pagefind search index and sitemap
+- 布局下限为平板宽度（`min-width: 48rem`）；首页窄屏菜单、Studio 防溢出、对照表可横滑
+- 首页架构工作台 + FAQ + 备案页脚（ICP + 公安）
+- 静态构建，含 Pagefind 搜索索引和 sitemap
+- 文档配图、侧边栏图标、品牌 logo、官方文档链接
+- 前后端框架模块、按模板的默认值、`og:image`、精简的文档描述

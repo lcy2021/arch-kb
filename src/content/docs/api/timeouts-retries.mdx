@@ -15,6 +15,7 @@ import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 import BarChart from '../../../components/BarChart.astro';
 import Pipeline from '../../../components/Pipeline.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -116,6 +117,10 @@ def call_payment():
 <Aside type="note">
 `httpx` 默认超时是 5 秒;`requests` 库则默认没有超时,必须显式传 `timeout=`。Python 的熔断可引入 pybreaker 等第三方库,成熟度不如 .NET 的 Resilience 方案,选用前请评估。
 </Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

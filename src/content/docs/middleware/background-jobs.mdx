@@ -6,7 +6,7 @@ withoutIt: 用户点导出要等两分钟直至超时;每日对账、清理过�
 stage: 建议
 impl:
   csharp: { lib: "BackgroundService / Hangfire / Quartz.NET", maturity: stable, note: "简单循环用 BackgroundService,要持久化与面板用 Hangfire" }
-  python: { lib: "Celery / APScheduler / ARQ", maturity: stable, note: "Celery 最通用;ARQ 轻量但更新较慢,成熟度按 growing 看待" }
+  python: { lib: "Celery / APScheduler / ARQ", maturity: stable, note: "Celery 最通用、成熟;ARQ 轻量,成熟度略低" }
 sidebar: { order: 3 }
 ---
 

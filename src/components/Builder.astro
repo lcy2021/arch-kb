@@ -168,7 +168,7 @@ const payload = {
 	function buildPrompt(): string {
 		const desc = ($('#desc') as HTMLTextAreaElement).value.trim();
 		const out: string[] = [];
-		out.push('你是一名资深软件工程师。请严格按下面的架构清单为我设计并实现项目。', '');
+		out.push('你是一名资深软件工程师。请以下面的架构清单为准,为我初始化这个项目。', '');
 		out.push('# 项目', desc || '(请先向我确认业务需求)', '');
 		const vs = data.stack.versions[lang];
 		const verC = vs.items.find((x: any) => x.id === vs.default) ?? vs.items[0];
@@ -182,9 +182,10 @@ const payload = {
 		const fwText = state[FW_SLUG]?.on ? pickText(FW_SLUG) : '';
 		if (fwText) out.push(`- 后端框架:${fwText}`);
 		if (feText) out.push(`- 前端:${feText}`);
-		out.push('- 依赖版本:所有框架和库使用当前最新稳定版,不要用已停止维护的旧版本;如需偏离请说明理由', '');
+		out.push('- 依赖版本:除上述已指定的版本外,其余框架和库使用当前最新稳定版,不要用已停止维护的旧版本;如需偏离请说明理由', '');
 		out.push('# 必须落实的架构模块', '每个模块请在方案中说明"具体怎么实现"。已指定组件的必须使用该组件;未指定的由你推荐并说明理由与备选。', '');
 		for (const l of data.layers) {
+			if (l.key === 'stack') continue; // 前后端框架已在「技术栈」中写明,不重复
 			const items = Object.keys(data.mods).filter((s) => data.mods[s].layer === l.key && state[s]?.on);
 			if (!items.length) continue;
 			out.push(`## ${l.name}`);
@@ -195,30 +196,23 @@ const payload = {
 				if (o) {
 					const lib = lang === 'cs' ? o.cs : o.py;
 					out.push(`  - 选用组件:${o.name}${lib ? `(接入:${lib})` : ''}`);
-					if (o.cons?.length) out.push(`  - 该组件的已知限制,请在设计中规避:${o.cons.join(';')}`);
 				} else if (m.opts.length) {
 					out.push('  - 组件:请根据项目推荐一种,说明理由和备选');
 				} else {
 					const lib = lang === 'cs' ? m.cs : m.py;
 					if (lib) out.push(`  - 推荐实现:${lib}`);
 				}
-				if (m.without) out.push(`  - 不做的后果:${m.without}`);
 				if (data.site) out.push(`  - 参考:${data.site}/${s}/`);
 			}
 			out.push('');
 		}
-		const miss = missingRequired();
-		if (miss.length) {
-			out.push('# 未选择但通常必须的模块', '以下模块我没有选择,请逐项说明:不做有什么风险、是否真的可以省略:');
-			miss.forEach((s) => out.push(`- ${data.mods[s].title}`));
-			out.push('');
-		}
 		out.push(
 			'# 工作方式',
-			'1. 先输出架构方案(模块如何组合、数据怎么流动),等我确认后再写代码。',
-			'2. 清单里没有、但你认为这个项目还需要的模块,请主动指出。',
-			'3. 每个模块完成后给出自检结果,对照"不做的后果"逐项确认已规避。',
-			'4. 不确定的地方先问我,不要猜测。',
+			'1. 先输出架构方案(模块如何组合、目录结构、数据流向),等我确认后再写代码。',
+			'2. 清单之外你认为必需的模块,只指出并说明理由,不要擅自实现。',
+			'3. 确认后完成项目初始化:目录结构、依赖与配置、各模块的最小可运行接入。',
+			'4. 交付前实际运行(启动/构建/测试),确保项目能跑通,并给出启动命令。',
+			'5. 不确定的地方先问我,不要猜测。',
 		);
 		return out.join('\n');
 	}

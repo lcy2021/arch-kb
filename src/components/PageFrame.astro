@@ -1,0 +1,175 @@
+---
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import MobileMenuToggle from 'virtual:starlight/components/MobileMenuToggle';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const path = Astro.url.pathname;
+const isHome = path === '/' || path === '';
+const inTutorial = /^\/(architecture|data|api|middleware|security|performance|ops|start)/.test(path);
+const firstTutorial = '/start/';
+---
+
+<div class="page sl-flex">
+	<header class="header"><slot name="header" /></header>
+	{/*
+	  Always render the mobile menu shell so splash/home also gets a hamburger.
+	  On pages without a sidebar, hide the pane from md+ so desktop stays clean.
+	*/}
+	<nav
+		class:list={['sidebar print:hidden', { 'md:sl-hidden': !hasSidebar }]}
+		aria-label={Astro.locals.t('sidebarNav.accessibleLabel')}
+	>
+		<MobileMenuToggle />
+		<script>
+			class StarlightSidebarPane extends HTMLElement {
+				constructor() {
+					super();
+					const desktopMediaQuery = matchMedia('(min-width: 50em)');
+					const resetPopoverAttribute = () => {
+						this.popover = desktopMediaQuery.matches ? null : 'auto';
+					};
+					resetPopoverAttribute();
+					desktopMediaQuery.addEventListener('change', () => resetPopoverAttribute());
+					this.addEventListener('toggle', ({ newState }) => this.trapFocus(newState === 'open'));
+				}
+				trapFocus(shouldTrap: boolean) {
+					document.querySelectorAll<HTMLElement>('.main-frame, .sl-skip-link').forEach((el) => {
+						el.toggleAttribute('inert', shouldTrap);
+					});
+				}
+			}
+			customElements.define('sl-sidebar-pane', StarlightSidebarPane);
+		</script>
+		<sl-sidebar-pane popover="" id="starlight__sidebar" class="sidebar-pane">
+			<div class="sidebar-content sl-flex">
+				{hasSidebar ? (
+					<slot name="sidebar" />
+				) : (
+					<>
+						<ul class="splash-nav">
+							<li>
+								<a href="/#studio" aria-current={isHome ? 'page' : undefined} data-close-menu>搭建架构</a>
+							</li>
+							<li>
+								<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined} data-close-menu>概念教程</a>
+							</li>
+							<li>
+								<a href="/#faq" data-close-menu>常见问题</a>
+							</li>
+						</ul>
+						<MobileMenuFooter />
+					</>
+				)}
+			</div>
+		</sl-sidebar-pane>
+	</nav>
+	<div class="main-frame"><slot /></div>
+</div>
+
+<script>
+	// Close the popover after in-page / same-origin nav taps on splash menu.
+	document.querySelectorAll('[data-close-menu]').forEach((link) => {
+		link.addEventListener('click', () => {
+			const pane = document.getElementById('starlight__sidebar');
+			if (pane && 'hidePopover' in pane) (pane as HTMLElement & { hidePopover: () => void }).hidePopover();
+		});
+	});
+</script>
+
+<style>
+	@layer starlight.core {
+		.page {
+			flex-direction: column;
+			min-height: 100vh;
+		}
+
+		.header {
+			z-index: var(--sl-z-index-navbar);
+			position: fixed;
+			inset-inline-start: 0;
+			inset-block-start: 0;
+			width: 100%;
+			height: var(--sl-nav-height);
+			border-bottom: 1px solid var(--sl-color-hairline-shade);
+			padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
+			padding-inline-end: calc(
+				var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)
+			);
+			padding-inline-start: max(var(--sl-nav-pad-x), env(safe-area-inset-left, 0px));
+			background-color: var(--sl-color-bg-nav);
+		}
+
+		.sidebar-pane {
+			border: unset;
+			padding: unset;
+			height: unset;
+			color: unset;
+			position: fixed;
+			z-index: var(--sl-z-index-menu);
+			inset-block: var(--sl-nav-height) 0;
+			inset-inline-start: 0;
+			width: 100%;
+			background-color: var(--sl-color-black);
+			overflow-y: auto;
+			scrollbar-gutter: stable;
+		}
+
+		.sidebar-content {
+			height: 100%;
+			min-height: max-content;
+			padding: 1rem var(--sl-sidebar-pad-x) 0;
+			padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+			flex-direction: column;
+			gap: 1rem;
+		}
+
+		@media (min-width: 50rem) {
+			.sidebar-content::after {
+				content: '';
+				padding-bottom: 1px;
+			}
+		}
+
+		.main-frame {
+			padding-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+			padding-inline-start: var(--sl-content-inline-start);
+		}
+
+		@media (min-width: 50rem) {
+			.header {
+				padding-inline-end: max(var(--sl-nav-pad-x), env(safe-area-inset-right, 0px));
+			}
+			.sidebar-pane {
+				display: block;
+				width: var(--sl-sidebar-width);
+				background-color: var(--sl-color-bg-sidebar);
+				border-inline-end: 1px solid var(--sl-color-hairline-shade);
+			}
+			/* Splash: no desktop sidebar chrome */
+			:global(.md\:sl-hidden).sidebar-pane,
+			nav.md\:sl-hidden .sidebar-pane {
+				display: none;
+			}
+		}
+	}
+
+	.splash-nav {
+		list-style: none;
+		margin: 0;
+		padding: 0.25rem 0 0.75rem;
+		display: grid;
+		gap: 0.15rem;
+	}
+	.splash-nav a {
+		display: block;
+		padding: 0.55rem 0.75rem;
+		border-radius: 0.5rem;
+		color: var(--sl-color-white);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.splash-nav a:hover,
+	.splash-nav a[aria-current='page'] {
+		background: var(--sl-color-gray-6);
+	}
+</style>

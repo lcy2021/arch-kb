@@ -14,6 +14,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 import Sequence from '../../../components/Sequence.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -79,12 +80,13 @@ builder.Services.AddApiVersioning(o =>
     o.DefaultApiVersion = new ApiVersion(1, 0);
     o.AssumeDefaultVersionWhenUnspecified = true;
     o.ReportApiVersions = true;   // 响应头中列出支持的版本
+    o.ApiVersionReader = new UrlSegmentApiVersionReader();   // 从路径 /v1/... 读取版本(库默认读查询参数)
 });
 
 var versions = app.NewApiVersionSet().HasApiVersion(1.0).HasApiVersion(2.0).Build();
 
-app.MapGet("/orders", () => "v1 结果").WithApiVersionSet(versions).MapToApiVersion(1.0);
-app.MapGet("/orders", () => "v2 结果").WithApiVersionSet(versions).MapToApiVersion(2.0);
+app.MapGet("/v{version:apiVersion}/orders", () => "v1 结果").WithApiVersionSet(versions).MapToApiVersion(1.0);
+app.MapGet("/v{version:apiVersion}/orders", () => "v2 结果").WithApiVersionSet(versions).MapToApiVersion(2.0);
 ```
 </TabItem>
 <TabItem label="Python">
@@ -112,6 +114,10 @@ app.include_router(v2)
 <Aside type="note">
 Asp.Versioning 的具体配置(尤其是 Minimal API 与 Controller 的差异、版本读取方式)请以官方文档为准。
 </Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

@@ -15,6 +15,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Sequence from '../../../components/Sequence.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -96,6 +97,10 @@ def create_order(dto: OrderDto, svc: OrderService = Depends()):
 ```
 </TabItem>
 </Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

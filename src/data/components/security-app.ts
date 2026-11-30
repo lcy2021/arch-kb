@@ -17,10 +17,11 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				lang: 'cs',
 				cs: 'Microsoft.AspNetCore.Identity(框架自带)',
-				recommendedFor: ['webapp', 'admin'],
+				recommendedFor: ['webapp', 'admin', 'api', 'shop'],
 			},
 			{
 				id: 'django-auth-fastapi-users',
+				fw: ['django', 'fastapi'],
 				name: 'Django auth / FastAPI Users',
 				kind: '框架内置',
 				summary: 'Python 框架里的现成用户系统:Django 自带账号和权限,FastAPI 可用 FastAPI Users 这个社区库。',
@@ -32,7 +33,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				lang: 'py',
 				py: 'Django 自带 django.contrib.auth;FastAPI 可用 FastAPI Users',
-				recommendedFor: ['webapp', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'admin', 'api', 'shop'],
 			},
 			{
 				id: 'keycloak',
@@ -178,7 +179,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'ASP.NET Core 的外部登录(AddOAuth)机制,部分平台有社区封装包',
 				py: 'Authlib 等 OAuth 库',
-				recommendedFor: ['blog', 'webapp', 'api'],
+				recommendedFor: ['webapp', 'api'],
 			},
 		],
 	},
@@ -198,7 +199,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'ASP.NET Core 的 [Authorize(Roles = "...")]',
 				py: 'Django 的 is_staff / 分组,或自己写依赖项检查',
-				recommendedFor: ['blog', 'webapp'],
+				recommendedFor: ['webapp'],
 			},
 			{
 				id: 'rbac-table',
@@ -262,7 +263,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: '.NET 配置系统可直接读取环境变量',
 				py: 'os.environ',
-				recommendedFor: ['blog'],
+				recommendedFor: [],
 			},
 			{
 				id: 'env-file-platform',
@@ -277,7 +278,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: '.NET 的 User Secrets(本地开发)加环境变量',
 				py: 'python-dotenv 或 pydantic-settings',
-				recommendedFor: ['webapp', 'api', 'admin'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'vault',
@@ -323,7 +324,7 @@ export const slots: Slot[] = [
 				avoidWhen: '团队已经很大,多个小组需要独立发布各自的功能。',
 				ops: 'low',
 				cost: '免费开源',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'modular-monolith',

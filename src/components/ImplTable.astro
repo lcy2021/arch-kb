@@ -6,17 +6,19 @@ const mat: Record<string, string> = { stable: '成熟', growing: '成长中', em
 const rows = Object.entries(impl) as [string, any][];
 ---
 {rows.length > 0 && (
-	<table class="impl-table">
-		<thead><tr><th>语言</th><th>推荐方案</th><th>成熟度</th><th>备注</th></tr></thead>
-		<tbody>
-			{rows.map(([k, v]) => (
-				<tr>
-					<td><strong>{names[k] ?? k}</strong></td>
-					<td>{v.lib}</td>
-					<td><span class={`badge ${v.maturity}`}>{mat[v.maturity]}</span></td>
-					<td>{v.note ?? ''}</td>
-				</tr>
-			))}
-		</tbody>
-	</table>
+	<div class="impl-table-wrap">
+		<table class="impl-table">
+			<thead><tr><th>语言</th><th>推荐方案</th><th>成熟度</th><th>备注</th></tr></thead>
+			<tbody>
+				{rows.map(([k, v]) => (
+					<tr>
+						<td><strong>{names[k] ?? k}</strong></td>
+						<td>{v.lib}</td>
+						<td><span class={`badge ${v.maturity}`}>{mat[v.maturity]}</span></td>
+						<td>{v.note ?? ''}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
 )}

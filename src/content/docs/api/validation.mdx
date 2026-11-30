@@ -14,6 +14,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 import Pipeline from '../../../components/Pipeline.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -101,6 +102,10 @@ def create_user(dto: CreateUser):
 <Aside type="note">
 Pydantic 的 `EmailStr` 需要额外安装 `email-validator` 包。FluentValidation 的注册方式(如 `AddValidatorsFromAssemblyContaining`)请以其官方文档为准。
 </Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

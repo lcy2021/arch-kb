@@ -2,6 +2,11 @@
 	--sl-font: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
 	--sl-content-width: 46rem;
 	--radius: 0.75rem;
+	/* Layout floor: tablet portrait. Narrower phones scroll horizontally. */
+	--layout-min: 48rem;
+}
+html {
+	min-width: var(--layout-min);
 }
 :root[data-theme='dark'] {
 	--sl-color-accent-low: #12303a;
@@ -57,14 +62,20 @@
 .badge.emerging { background: #e5484d26; color: #e5484d; }
 
 /* 实现对照表 */
-.impl-table {
+.impl-table-wrap {
 	width: 100%;
-	border-collapse: separate;
-	border-spacing: 0;
+	max-width: 100%;
+	overflow-x: auto;
+	margin: 1rem 0;
 	border: 1px solid var(--sl-color-hairline);
 	border-radius: var(--radius);
-	overflow: hidden;
-	margin: 1rem 0;
+}
+.impl-table {
+	width: 100%;
+	min-width: 28rem;
+	border-collapse: separate;
+	border-spacing: 0;
+	margin: 0;
 }
 .impl-table th, .impl-table td {
 	padding: 0.65rem 0.9rem;

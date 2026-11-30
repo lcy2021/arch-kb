@@ -16,6 +16,7 @@ import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -117,6 +118,10 @@ def create_order(dto: OrderDto, idempotency_key: str = Header(), db: Session = D
 ```
 </TabItem>
 </Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

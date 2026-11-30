@@ -1,0 +1,42 @@
+---
+import Default from '@astrojs/starlight/components/MobileMenuFooter.astro';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const path = Astro.url.pathname;
+const inTutorial = /^\/(architecture|data|api|middleware|security|performance|ops|start)/.test(path);
+const firstTutorial = '/start/';
+---
+
+{/* Docs pages only — splash/home already lists these in PageFrame. */}
+{hasSidebar && (
+	<ul class="mobile-main-nav">
+		<li><a href="/#studio">搭建架构</a></li>
+		<li><a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>概念教程</a></li>
+		<li><a href="/#faq">常见问题</a></li>
+	</ul>
+)}
+<Default><slot /></Default>
+
+<style>
+	.mobile-main-nav {
+		list-style: none;
+		margin: 0 0 0.5rem;
+		padding: 0 0 0.75rem;
+		display: grid;
+		gap: 0.15rem;
+		border-bottom: 1px solid var(--sl-color-gray-6);
+	}
+	.mobile-main-nav a {
+		display: block;
+		padding: 0.5rem 0.65rem;
+		border-radius: 0.5rem;
+		color: var(--sl-color-white);
+		text-decoration: none;
+		font-weight: 600;
+		font-size: var(--sl-text-sm);
+	}
+	.mobile-main-nav a:hover,
+	.mobile-main-nav a[aria-current='page'] {
+		background: var(--sl-color-gray-6);
+	}
+</style>

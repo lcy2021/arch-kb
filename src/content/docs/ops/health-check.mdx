@@ -15,6 +15,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -110,6 +111,10 @@ def ready_check(response: Response):
 <Aside type="note">
 uvicorn 和 gunicorn 收到 SIGTERM 后会先停止接收新连接、等待在途请求,可用 `--timeout-graceful-shutdown`(uvicorn)或 `--graceful-timeout`(gunicorn)调整等待时间。新版 FastAPI 推荐用 lifespan 代替 `on_event`,思路相同。
 </Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

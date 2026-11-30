@@ -29,6 +29,8 @@ export default defineConfig({
 			customCss: ['./src/styles/custom.css', './src/styles/builder.css', './src/styles/tech.css', './src/styles/diagrams.css'],
 			components: {
 				Header: './src/components/Header.astro',
+				PageFrame: './src/components/PageFrame.astro',
+				MobileMenuFooter: './src/components/MobileMenuFooter.astro',
 				ThemeProvider: './src/components/ThemeProvider.astro',
 				ThemeSelect: './src/components/ThemeSelect.astro',
 				Footer: './src/components/Footer.astro',

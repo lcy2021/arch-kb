@@ -13,9 +13,8 @@
 .bar-fill { display: block; height: 100%; width: var(--w); border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, transparent), var(--c)); transform-origin: left; }
 .bar-val { font-family: var(--sl-font-system-mono, monospace); font-weight: 700; color: var(--c); text-align: right; white-space: nowrap; }
 @keyframes viz-grow { from { transform: scaleX(0); } }
-@media (max-width: 36rem) { .bar-row { grid-template-columns: 1fr auto; } .bar-track { grid-column: 1 / -1; order: 3; } }
-
 /* ---- 时序图 ---- */
+.seq { overflow-x: auto; }
 .seq-body { position: relative; display: grid; gap: 0; }
 .seq-actors { display: grid; margin-bottom: 0.4rem; position: relative; z-index: 1; }
 .seq-actor { display: flex; justify-content: center; }

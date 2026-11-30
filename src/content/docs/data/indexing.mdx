@@ -15,6 +15,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -71,6 +72,7 @@ modelBuilder.Entity<Order>()
 <TabItem label="Python">
 ```python
 # SQLAlchemy 2.0 风格
+from datetime import datetime
 from sqlalchemy import Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -83,12 +85,16 @@ class Order(Base):
     __tablename__ = "orders"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int]
-    created_at: Mapped[str]
+    created_at: Mapped[datetime]
     __table_args__ = (Index("ix_orders_user_created", "user_id", "created_at"),)
 ```
 Django 中则在字段上写 `db_index=True`,或在 `Meta.indexes` 里声明。
 </TabItem>
 </Tabs>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

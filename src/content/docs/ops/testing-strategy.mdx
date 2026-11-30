@@ -15,6 +15,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
 
@@ -115,6 +116,10 @@ def db_url():
 <Aside type="note">
 Testcontainers 需要运行测试的机器(包括 CI)装有 Docker。.NET 版和 Python 版的类名、包名随版本略有调整,请以各自官方文档为准。
 </Aside>
+
+## 可选组件对比
+
+<ComponentCompare />
 
 ## 检查清单
 

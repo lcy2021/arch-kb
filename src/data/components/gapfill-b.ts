@@ -17,8 +17,8 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'Konscious.Security.Cryptography(Argon2),或 Isopoh.Cryptography.Argon2',
 				py: 'argon2-cffi;Django 可通过 Argon2PasswordHasher 启用(需装 argon2-cffi)',
-				recommendedFor: ['webapp', 'api', 'shop', 'blog', 'admin'],
-				defaultFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'shop', 'admin'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'bcrypt',
@@ -33,7 +33,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'BCrypt.Net-Next',
 				py: 'bcrypt 包,或 passlib',
-				recommendedFor: ['blog', 'webapp', 'api'],
+				recommendedFor: ['webapp', 'api'],
 			},
 			{
 				id: 'pbkdf2-builtin',
@@ -48,7 +48,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'ASP.NET Core Identity 的 PasswordHasher<TUser>',
 				py: 'Django 的 make_password / check_password(默认 PBKDF2,可在 PASSWORD_HASHERS 里调整)',
-				recommendedFor: ['blog', 'webapp', 'admin'],
+				recommendedFor: ['webapp', 'admin'],
 			},
 			{
 				id: 'scrypt',
@@ -61,6 +61,7 @@ export const slots: Slot[] = [
 				avoidWhen: '新项目且无特殊原因时。',
 				ops: 'low',
 				cost: '免费开源',
+				lang: 'py',
 				py: '标准库 hashlib.scrypt',
 				recommendedFor: [],
 			},
@@ -82,7 +83,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'EF Core 参数化查询、Razor 自动编码、ASP.NET Core Antiforgery、CORS 中间件',
 				py: 'Django ORM、模板自动转义、CsrfViewMiddleware;FastAPI 搭配 SQLAlchemy 参数化与 CORSMiddleware',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'security-headers',
@@ -125,7 +126,7 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'dotnet list package --vulnerable(.NET 自带命令)',
 				py: 'pip-audit',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 		],
 	},
@@ -206,7 +207,8 @@ export const slots: Slot[] = [
 				avoidWhen: '业务规则复杂、需要长期演进,并希望业务逻辑完全不依赖数据库和框架时。',
 				ops: 'low',
 				cost: '免费开源',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
+				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'clean-architecture',
@@ -253,7 +255,7 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				cs: 'ASP.NET Core 配置系统(支持环境变量提供程序)',
 				py: 'os.environ,或 pydantic-settings',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'container-stateless',
