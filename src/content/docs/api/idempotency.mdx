@@ -3,7 +3,7 @@ title: 幂等性
 description: 同一个请求执行多次,结果和执行一次相同。
 oneLiner: 同一个操作重复提交多次,结果和只提交一次一样。
 withoutIt: 网络抖动导致客户端重试,用户被重复扣款、订单被重复创建。
-stage: 必须
+stage: 建议
 sidebar: { order: 2 }
 impl:
   csharp: { lib: "自实现 Idempotency-Key 中间件 + 唯一索引", maturity: stable, note: "没有统一官方库,核心是数据库唯一约束" }

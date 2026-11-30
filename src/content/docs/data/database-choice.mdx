@@ -3,7 +3,7 @@ title: 关系型与 NoSQL 怎么选
 description: 先用关系型数据库,有明确理由再引入 NoSQL。
 oneLiner: 数据库大致分两类:像 Excel 表格、有严格格式的"关系型",和格式自由、为特定场景优化的"NoSQL"。绝大多数业务先选关系型。
 withoutIt: 一开始就选了不合适的数据库,后面想做"订单关联用户、统计报表"时发现很难查,或者数据一多一致性出问题,迁移代价极高。
-stage: 必须
+stage: 建议
 impl:
   csharp: { lib: "EF Core + PostgreSQL / SQL Server;NoSQL 可用 MongoDB.Driver", maturity: stable, note: "关系型生态最成熟" }
   python: { lib: "SQLAlchemy / Django ORM + PostgreSQL;NoSQL 可用 PyMongo", maturity: stable, note: "同样以关系型为主" }

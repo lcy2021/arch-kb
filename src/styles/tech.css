@@ -1,5 +1,5 @@
 /* ===== 首页科技风:仅作用于含 .hero-tech 的页面 ===== */
-:root:has(.hero-tech) {
+:root {
 	--sl-color-bg: #050816;
 	--sl-color-bg-nav: #0a1022;
 	--sl-color-bg-sidebar: #0a1022;
@@ -25,8 +25,8 @@
 :root:has(.hero-tech) #_top {
 	position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
-:root:has(.hero-tech) body { background: var(--sl-color-bg); }
-:root:has(.hero-tech) body::before {
+:root body { background: var(--sl-color-bg); }
+:root body::before {
 	content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
 	background:
 		radial-gradient(60rem 36rem at 80% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
@@ -35,13 +35,13 @@
 		linear-gradient(90deg, rgba(120, 160, 255, 0.045) 1px, transparent 1px) 0 0 / 44px 44px;
 	mask-image: linear-gradient(#000 60%, transparent);
 }
-:root:has(.hero-tech) header.header {
+:root header.header {
 	background: rgba(5, 8, 22, 0.65); backdrop-filter: blur(14px) saturate(1.4);
 	border-bottom: 1px solid var(--sl-color-hairline);
 }
 /* Starlight content-panel top edge sits just under the nav — remove that second line */
-:root:has(.hero-tech) .content-panel { border-top: 0; }
-:root:has(.hero-tech) .site-title { font-weight: 800; letter-spacing: 0.02em; }
+:root .content-panel { border-top: 0; }
+:root .site-title { font-weight: 800; letter-spacing: 0.02em; }
 
 /* ---------- Hero ---------- */
 .hero-tech {
@@ -116,7 +116,7 @@
 	background: rgba(34, 211, 238, 0.07); margin: 0 0 0.85rem !important;
 }
 .kicker i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--neon); box-shadow: 0 0 10px var(--neon); animation: blink 1.6s infinite; }
-.caret { width: 0.5rem; height: 0.9rem; background: var(--neon); animation: blink 1s steps(1) infinite; }
+.kicker .caret { width: 0.5rem; height: 0.9rem; background: var(--neon); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.15; } }
 
 .hero-title {
@@ -321,10 +321,10 @@
 }
 @media (max-width: 40rem) { .layer::after { display: none; } .hero-stats li { min-width: 5rem; } }
 
-:root:has(.hero-tech) site-search button[data-open-modal] {
+:root site-search button[data-open-modal] {
 	background: rgba(255, 255, 255, 0.05); border: 1px solid var(--sl-color-hairline); color: var(--sl-color-gray-2); box-shadow: none;
 }
-:root:has(.hero-tech) site-search kbd { background: rgba(255, 255, 255, 0.08); color: var(--sl-color-gray-1); }
+:root site-search kbd { background: rgba(255, 255, 255, 0.08); color: var(--sl-color-gray-1); }
 .hero-title .t2 { text-align: left; }
 @media (max-width: 60rem) {
 	.hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
@@ -417,7 +417,7 @@
 .ln-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .ln-n { font: 600 0.66rem var(--mono); font-style: normal; color: var(--sl-color-gray-3); }
 .ln.active .ln-n { color: var(--c); }
-.ln.has-missing .ln-dot { background: var(--bad); box-shadow: 0 0 8px var(--bad); animation: blink 1.2s infinite; }
+.ln.has-missing .ln-dot { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
 .studio .ln-fold { margin-left: auto; font-size: 0.72rem; color: var(--sl-color-gray-3); border-color: var(--sl-color-hairline); }
 .ln-fold:hover { color: #fff; border-color: var(--neon); }
 .legend { margin-bottom: 0.7rem; }

@@ -3,7 +3,7 @@ title: 超时、重试与熔断
 description: 调用别的服务时,控制等多久、失败后怎么重试、对方不行时何时放弃。
 oneLiner: 给每次外部调用设等待上限(超时);失败时有节制地再试(重试);对方持续出问题就暂时不再调用(熔断)。
 withoutIt: 一个下游服务变慢,所有请求都卡在等它,线程被耗尽,整个系统连环崩溃,这叫"雪崩"。
-stage: 必须
+stage: 建议
 sidebar: { order: 8 }
 impl:
   csharp: { lib: "Microsoft.Extensions.Http.Resilience(基于 Polly v8)", maturity: stable, note: "旧项目常见 Polly 直接使用" }

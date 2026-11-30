@@ -327,7 +327,8 @@ export const slots: Slot[] = [
 				avoidWhen: '代码不在 GitHub 上,或网络环境到 GitHub 很不稳定。',
 				ops: 'low',
 				cost: '免费额度+付费',
-				recommendedFor: ['blog', 'webapp', 'api', 'admin'],
+				recommendedFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
+				defaultFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'gitea-woodpecker',

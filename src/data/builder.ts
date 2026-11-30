@@ -20,13 +20,13 @@ export const layers = [
 // base: 'required' = 在所有"必须"项的基础上叠加;'none' = 只用 slugs
 export const presets = [
 	{ key: 'blog', name: '个人网站 / 作品集', icon: '🖼️', desc: '纯展示,没有用户登录', base: 'none',
-		slugs: ['security/https-tls', 'performance/cdn', 'middleware/reverse-proxy-gateway', 'ops/logging', 'ops/ci-cd', 'ops/containers', 'ops/health-check', 'ops/config-environments'] },
+		slugs: ['security/https-tls', 'performance/cdn', 'ops/logging', 'ops/ci-cd'] },
 	{ key: 'webapp', name: '带登录的 Web 应用', icon: '🔐', desc: '注册登录 + 数据存储', base: 'required',
 		slugs: ['data/orm', 'architecture/layered-architecture', 'performance/caching', 'ops/containers', 'security/audit-log'] },
 	{ key: 'api', name: '小程序 / App 后端', icon: '📱', desc: '给手机端提供接口', base: 'required',
-		slugs: ['data/orm', 'api/versioning', 'middleware/redis', 'middleware/background-jobs', 'middleware/object-storage', 'performance/caching', 'ops/containers', 'architecture/layered-architecture'] },
+		slugs: ['api/idempotency', 'api/timeouts-retries', 'data/orm', 'api/versioning', 'middleware/redis', 'middleware/background-jobs', 'middleware/object-storage', 'performance/caching', 'ops/containers', 'architecture/layered-architecture'] },
 	{ key: 'admin', name: '内部管理系统', icon: '🗂️', desc: '员工使用,权限和审计重要', base: 'required',
 		slugs: ['security/rbac', 'security/audit-log', 'data/orm', 'architecture/layered-architecture', 'ops/containers'] },
 	{ key: 'shop', name: '电商 / 订单支付', icon: '🛒', desc: '涉及钱,不能丢单、不能重复扣款', base: 'required',
-		slugs: ['api/versioning', 'security/rbac', 'security/audit-log', 'middleware/message-queue', 'middleware/outbox-pattern', 'middleware/redis', 'middleware/background-jobs', 'middleware/search-engine', 'middleware/object-storage', 'performance/cdn', 'performance/caching', 'data/orm', 'architecture/layered-architecture', 'ops/containers', 'ops/deployment-strategies'] },
+		slugs: ['api/idempotency', 'api/timeouts-retries', 'data/indexing', 'api/versioning', 'security/rbac', 'security/audit-log', 'middleware/message-queue', 'middleware/outbox-pattern', 'middleware/redis', 'middleware/background-jobs', 'middleware/search-engine', 'middleware/object-storage', 'performance/cdn', 'performance/caching', 'data/orm', 'architecture/layered-architecture', 'ops/containers', 'ops/deployment-strategies'] },
 ];

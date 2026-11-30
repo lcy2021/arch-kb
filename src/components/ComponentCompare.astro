@@ -31,6 +31,7 @@ const TPL: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用'
 						{o.py && <span><b>Python 接入:</b>{o.py}</span>}
 					</p>
 				)}
+				{o.docs && <p class="lib"><a href={o.docs} target="_blank" rel="noopener noreferrer">官方资料 ↗</a></p>}
 				{o.recommendedFor && o.recommendedFor.length > 0 && (
 					<p class="rec">推荐用于:{o.recommendedFor.map((k) => TPL[k]).join('、')}</p>
 				)}

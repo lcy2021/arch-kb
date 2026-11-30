@@ -552,7 +552,8 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				lang: 'cs',
 				cs: 'dotnet ef migrations(EF Core 工具)',
-				recommendedFor: ['webapp', 'api', 'admin'],
+				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
+				defaultFor: ['shop'],
 			},
 			{
 				id: 'dbup',
@@ -582,7 +583,8 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				lang: 'py',
 				py: 'alembic(配合 SQLAlchemy)',
-				recommendedFor: ['api', 'webapp'],
+				recommendedFor: ['api', 'webapp', 'shop'],
+				defaultFor: ['shop'],
 			},
 			{
 				id: 'django-migrations',
@@ -597,7 +599,8 @@ export const slots: Slot[] = [
 				cost: '随框架免费',
 				lang: 'py',
 				py: 'python manage.py makemigrations / migrate',
-				recommendedFor: ['webapp', 'admin'],
+				recommendedFor: ['webapp', 'admin', 'shop'],
+				defaultFor: ['shop'],
 			},
 			{
 				id: 'flyway-liquibase',

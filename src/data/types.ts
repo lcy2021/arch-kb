@@ -28,6 +28,10 @@ export interface Opt {
 	cs?: string;
 	/** Python 如何接入 */
 	py?: string;
+	/** 官方资料链接(由 docs-links.ts 按组件名自动补上,不必手填) */
+	docs?: string;
+	/** 选中该模板时默认选用此组件(原则:当前主流且新手易上手);没有则取 recommendedFor 里排在最前的 */
+	defaultFor?: TemplateKey[];
 	/** 最适合哪些项目模板 */
 	recommendedFor?: TemplateKey[];
 }

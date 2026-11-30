@@ -15,17 +15,17 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
 ## 1. 架构基础
 
-- [ ] **必须** 选好架构形态,小团队从单体起步 → [单体与微服务](/architecture/monolith-vs-microservices/)
+- [ ] **建议** 选好架构形态,小团队从单体起步 → [单体与微服务](/architecture/monolith-vs-microservices/)
 - [ ] **建议** 分层清晰,依赖注入 → [分层架构](/architecture/layered-architecture/)
 - [ ] **建议** 遵循十二要素 → [十二要素应用](/architecture/twelve-factor/)
 
 ## 2. 数据
 
-- [ ] **必须** 选对数据库 → [关系型与 NoSQL](/data/database-choice/)
+- [ ] **建议** 选对数据库 → [关系型与 NoSQL](/data/database-choice/)
 - [ ] **必须** 表结构变更走迁移 → [数据库迁移](/data/migrations/)
-- [ ] **必须** 常用查询有索引 → [索引](/data/indexing/)
+- [ ] **建议** 常用查询有索引 → [索引](/data/indexing/)
 - [ ] **必须** 多步写入用事务 → [事务](/data/transactions/)
-- [ ] **必须** 使用连接池 → [连接池](/data/connection-pool/)
+- [ ] **建议** 使用连接池 → [连接池](/data/connection-pool/)
 - [ ] **建议** ORM 与手写 SQL 各用其所 → [ORM](/data/orm/)
 - [ ] **必须** 定期备份并演练恢复 → [备份与恢复](/data/backup-recovery/)
 - [ ] **再做** 读写分离 → [读写分离](/data/read-write-split/)
@@ -35,12 +35,12 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
 - [ ] **建议** 接口设计规范 → [REST 设计](/api/rest-design/)
 - [ ] **必须** 所有输入校验 → [输入校验](/api/validation/)
-- [ ] **必须** 统一错误格式 → [错误处理](/api/error-handling/)
-- [ ] **必须** 创建/支付类接口幂等 → [幂等性](/api/idempotency/)
+- [ ] **建议** 统一错误格式 → [错误处理](/api/error-handling/)
+- [ ] **建议** 创建/支付类接口幂等 → [幂等性](/api/idempotency/)
 - [ ] **必须** 限流 → [限流](/api/rate-limiting/)
 - [ ] **建议** 列表接口分页 → [分页](/api/pagination/)
 - [ ] **建议** 接口版本管理 → [版本管理](/api/versioning/)
-- [ ] **必须** 调用外部服务有超时、重试、熔断 → [超时与重试](/api/timeouts-retries/)
+- [ ] **建议** 调用外部服务有超时、重试、熔断 → [超时与重试](/api/timeouts-retries/)
 
 ## 4. 配套服务
 
@@ -76,13 +76,13 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 - [ ] **必须** 结构化日志 → [日志](/ops/logging/)
 - [ ] **建议** 指标监控与告警 → [指标监控](/ops/metrics-monitoring/)
 - [ ] **再做** 分布式追踪 → [追踪](/ops/tracing/)
-- [ ] **必须** 健康检查与优雅停机 → [健康检查](/ops/health-check/)
+- [ ] **建议** 健康检查与优雅停机 → [健康检查](/ops/health-check/)
 - [ ] **建议** 容器化部署 → [容器化](/ops/containers/)
 - [ ] **建议** CI/CD 自动化 → [CI/CD](/ops/ci-cd/)
 - [ ] **建议** 可回滚的发布 → [发布策略](/ops/deployment-strategies/)
-- [ ] **必须** 配置按环境分离 → [配置管理](/ops/config-environments/)
+- [ ] **建议** 配置按环境分离 → [配置管理](/ops/config-environments/)
 - [ ] **建议** 线上错误可追踪 → [错误追踪](/ops/error-tracking/)
-- [ ] **必须** 有自动化测试 → [测试策略](/ops/testing-strategy/)
+- [ ] **建议** 有自动化测试 → [测试策略](/ops/testing-strategy/)
 
 ## 给 AI 的用法
 

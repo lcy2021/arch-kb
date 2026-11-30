@@ -3,7 +3,7 @@ title: 连接池
 description: 提前建好并反复复用数据库连接。
 oneLiner: 连接池是一组"预先接通、反复使用"的数据库连接,请求来了借一条,用完还回去,而不是每次重新拨号。
 withoutIt: 每个请求都新建数据库连接,慢且耗资源;流量一高连接数超过数据库上限,新请求全部报"连接过多"。
-stage: 必须
+stage: 建议
 impl:
   csharp: { lib: "ADO.NET 内置连接池(Npgsql / SqlClient);EF Core 的 AddDbContextPool", maturity: stable, note: "默认已开启,重点是正确使用和调参" }
   python: { lib: "SQLAlchemy 内置 QueuePool;Django 的 CONN_MAX_AGE", maturity: stable, note: "Django 默认每请求新建连接,需配置复用" }

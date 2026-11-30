@@ -17,7 +17,8 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'Konscious.Security.Cryptography(Argon2),或 Isopoh.Cryptography.Argon2',
 				py: 'argon2-cffi;Django 可通过 Argon2PasswordHasher 启用(需装 argon2-cffi)',
-				recommendedFor: ['webapp', 'api', 'shop'],
+				recommendedFor: ['webapp', 'api', 'shop', 'blog', 'admin'],
+				defaultFor: ['blog', 'webapp', 'api', 'admin', 'shop'],
 			},
 			{
 				id: 'bcrypt',

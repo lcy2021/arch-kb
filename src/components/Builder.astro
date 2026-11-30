@@ -139,7 +139,8 @@ const payload = {
 	const missingRequired = (): string[] => (tpl === 'blog' ? [] : data.required.filter((s: string) => !state[s]?.on));
 
 	function defaultOpt(s: string, template: string): string | null {
-		const o = optsOf(s).find((x: Opt) => (x.recommendedFor ?? []).includes(template));
+		const list = optsOf(s);
+		const o = list.find((x: Opt) => (x.defaultFor ?? []).includes(template)) ?? list.find((x: Opt) => (x.recommendedFor ?? []).includes(template));
 		return o ? o.id : null;
 	}
 
@@ -259,6 +260,7 @@ const payload = {
 			const avoid = h('p', 'fit avoid'); avoid.append(h('b', '', '别选:'), document.createTextNode(o.avoidWhen));
 			c.append(fit, avoid);
 			const lib = lang === 'cs' ? o.cs : o.py;
+			if (o.docs) { const a = h('a', '', '官方资料 ↗') as HTMLAnchorElement; a.href = o.docs; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.addEventListener('click', (e: Event) => e.stopPropagation()); const p = h('p', 'lib'); p.append(a); c.append(p); }
 			if (lib) { const p = h('p', 'lib'); p.append(h('b', '', `${lang === 'cs' ? 'C#' : 'Python'} 接入:`), document.createTextNode(lib)); c.append(p); }
 			if (o.recommendedFor?.length) c.append(h('p', 'rec', '推荐用于:' + o.recommendedFor.map((k: string) => TPL_NAMES[k]).join('、')));
 			const pick = h('button', 'btn' + (st.opt === o.id ? ' primary' : ''), st.opt === o.id ? '✓ 已选用' : '选用此组件');

@@ -3,7 +3,7 @@ title: 反向代理与 API 网关
 description: 站在应用前面的"前台",统一接收请求并转发给后面的服务。
 oneLiner: 所有外部请求先到"前台",由它处理证书、限流、路由,再把请求交给真正干活的应用。
 withoutIt: 每个应用都自己处理 HTTPS、限流、跨域,配置分散且易出错;应用端口直接暴露在公网,攻击面大。
-stage: 必须
+stage: 建议
 impl:
   csharp: { lib: "Nginx / Caddy 在前;YARP(.NET 反向代理库)", maturity: stable, note: "Kestrel 前面通常仍放 Nginx 或云负载均衡" }
   python: { lib: "Nginx / Caddy 在前;uvicorn / gunicorn 在后", maturity: stable, note: "Python 应用服务器不应直接面向公网" }

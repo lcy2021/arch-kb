@@ -3,7 +3,7 @@ title: 分页
 description: 列表数据分批返回,常见两种做法:偏移量分页与游标分页。
 oneLiner: 不要一次返回全部数据,而是每次只给一页,并告诉调用方怎么取下一页。
 withoutIt: 数据量一大,一个列表接口就返回几十万行,数据库被拖慢、网络被占满、手机端直接卡死或内存溢出。
-stage: 必须
+stage: 建议
 sidebar: { order: 6 }
 impl:
   csharp: { lib: "EF Core Skip/Take + 自实现游标", maturity: stable, note: "没有统一的官方分页库,核心是 ORDER BY + 条件" }

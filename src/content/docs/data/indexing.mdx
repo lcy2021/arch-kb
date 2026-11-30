@@ -3,7 +3,7 @@ title: 索引
 description: 给常用查询条件建"目录",让查询从翻全表变成直接定位。
 oneLiner: 索引是数据库为某一列建的"目录",查数据时不用一行行翻,直接跳到位置。
 withoutIt: 数据量小时一切正常,数据涨到几十万、几百万行后,同样的查询从几毫秒变成几秒,页面卡死、数据库 CPU 打满。
-stage: 必须
+stage: 建议
 impl:
   csharp: { lib: "EF Core(HasIndex / [Index] 特性)", maturity: stable, note: "索引通过迁移创建" }
   python: { lib: "SQLAlchemy(Index / index=True);Django(db_index / Meta.indexes)", maturity: stable }

@@ -1,15 +1,19 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
+// 备案信息只在首页展示,教程页不显示
+const isHome = Astro.url.pathname === '/';
 ---
 
 <Default><slot /></Default>
-<p class="beian">
-	<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2026024523号-1</a>
-	<a class="beian-gongan" href="https://beian.mps.gov.cn/#/query/webSearch?code=11011402056024" rel="noreferrer" target="_blank">
-		<img src="/beian-gongan.png" width="16" height="16" alt="" />
-		京公网安备11011402056024号
-	</a>
-</p>
+{isHome && (
+	<p class="beian">
+		<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2026024523号-1</a>
+		<a class="beian-gongan" href="https://beian.mps.gov.cn/#/query/webSearch?code=11011402056024" rel="noreferrer" target="_blank">
+			<img src="/beian-gongan.png" width="16" height="16" alt="" />
+			京公网安备11011402056024号
+		</a>
+	</p>
+)}
 
 <style>
 	.beian {

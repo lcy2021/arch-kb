@@ -14,7 +14,7 @@ export default defineConfig({
 		starlight({
 			title: 'AI 项目架构清单',
 			logo: { src: './src/assets/logo.svg', alt: '' },
-			description: '不懂技术也能让 AI 做出稳定的项目:选场景、看架构图、一键生成不漏项的 AI 提示词,附 45 个概念的人话解释。',
+			description: '不懂技术也能让 AI 做出稳定的项目:选场景、看架构图、一键生成不漏项的 AI 提示词,附 50 个概念的人话解释。',
 			defaultLocale: 'root',
 			locales: { root: { label: '简体中文', lang: 'zh-CN' } },
 			routeMiddleware: './src/routeData.ts',
