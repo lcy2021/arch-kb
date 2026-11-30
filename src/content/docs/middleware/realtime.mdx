@@ -13,6 +13,8 @@ sidebar: { order: 8 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -35,6 +37,27 @@ import ImplTable from '../../../components/ImplTable.astro';
 | WebSocket | 双向 | 延迟低,功能强 | 聊天、游戏、协同编辑 |
 
 选择思路:**只需服务器推 -> 先考虑 SSE**;需要双向高频交互 -> WebSocket。
+
+<Pipeline
+  title="该选哪种实时技术"
+  steps={[
+    { text: "需要服务器主动推吗?", kind: "decision", branch: { label: "不需要", text: "定时刷新(短轮询)就够了", tone: "good" } },
+    { text: "只需服务器单向推?", kind: "decision", branch: { label: "是", text: "用 SSE", tone: "good" } },
+    { text: "需要双向高频交互", sub: "聊天、游戏、协同编辑" },
+    { text: "用 WebSocket", kind: "end", tone: "good" },
+  ]}
+/>
+
+<Sequence
+  title="多台服务器:用 Redis 背板转发消息"
+  actors={["用户 A", "1 号机", "Redis", "2 号机", "用户 B"]}
+  messages={[
+    { from: 0, to: 1, text: "发消息" },
+    { from: 1, to: 2, text: "发布到背板" },
+    { from: 2, to: 3, text: "广播给各机器", dashed: true },
+    { from: 3, to: 4, text: "推送给 B", tone: "good" },
+  ]}
+/>
 
 <Aside type="caution">
 **长连接占资源**:每个在线用户都占着一条连接,服务器要能扛住并发连接数。**多台服务器**时,用户 A 连在 1 号机,用户 B 连在 2 号机,A 发的消息 2 号机不知道,需要通过 [Redis](/middleware/redis/) 之类的"背板"在机器间转发。反向代理要放行长连接并调大空闲超时,见 [反向代理](/middleware/reverse-proxy-gateway/) 与 [负载均衡](/performance/load-balancing/)。

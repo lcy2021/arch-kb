@@ -14,6 +14,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -46,6 +47,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 5. **推送到制品仓库**
 6. **自动部署到测试环境**,冒烟测试通过后部署生产(可加人工审批)
 7. **部署时自动执行数据库迁移**(见 [数据库迁移](/data/migrations/))
+
+<Pipeline
+  title="一次提交之后的流水线"
+  steps={[
+    { text: "提交代码", kind: "start", icon: "📥" },
+    { text: "代码检查 + 运行测试", kind: "decision", branch: { label: "失败", text: "停止,通知提交者", tone: "bad" } },
+    { text: "构建制品并打版本标签", sub: "只构建一次" },
+    { text: "部署到测试环境 + 冒烟测试", kind: "decision", branch: { label: "失败", text: "停止,不上生产", tone: "bad" } },
+    { text: "人工审批(可选)" },
+    { text: "部署到生产", kind: "end", tone: "good" },
+  ]}
+/>
 
 <Aside type="caution" title="常见的坑">
 - **密钥写进流水线文件**:应使用平台提供的加密变量(Secrets),见 [密钥管理](/security/secrets-management/)。

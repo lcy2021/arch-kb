@@ -14,6 +14,7 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -31,6 +32,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 1. 在数据库层搭好**主从复制**:主库的变更自动同步到从库。托管云数据库通常一键创建"只读副本"。
 2. 应用里准备两个连接:**写连接**指向主库,**读连接**指向从库。
 3. 把**不要求最新**的查询(列表、报表、统计)走从库;**刚写完马上要读**的、涉及钱的查询走主库。
+
+<Sequence
+  title="读写分离:写走主库,读走从库"
+  actors={["用户", "应用", "主库", "从库"]}
+  messages={[
+    {from:0,to:1,text:"提交订单"},
+    {from:1,to:2,text:"写入主库"},
+    {from:2,to:3,text:"异步复制变更",dashed:true,tone:"warn"},
+    {from:0,to:1,text:"马上刷新列表"},
+    {from:1,to:3,text:"读从库,可能还没同步",tone:"bad"}
+  ]}
+  note="复制需要时间,所以刚写完就读的请求要改走主库。"
+/>
 
 <Aside type="caution" title="最常见的坑:复制延迟">
 同步需要时间(通常毫秒到秒级)。用户刚提交订单,马上刷新列表走了从库,可能"看不到"刚才的订单。对策:写后的短时间内读主库,或关键页面只读主库。

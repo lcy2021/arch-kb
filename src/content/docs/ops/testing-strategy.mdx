@@ -13,6 +13,7 @@ impl:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import BarChart from '../../../components/BarChart.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -38,6 +39,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 | **端到端(E2E)测试** | 像用户一样从界面或入口走完整流程 | 慢,易不稳定 | 最少,只覆盖核心流程 |
 
 倒过来(大量 E2E、几乎没有单元测试)就是"冰淇淋筒",又慢又脆,很多团队因此放弃测试。
+
+
+<BarChart
+  title="健康的测试数量比例(金字塔)"
+  unit=" 份"
+  items={[
+    { label: "单元测试", value: 70, tone: "good", sub: "快、便宜" },
+    { label: "集成测试", value: 20, tone: "warn" },
+    { label: "端到端测试", value: 10, tone: "bad", sub: "慢、贵" },
+  ]}
+  note="示意数据,用于说明量级/趋势,非实测,也不是硬性比例。"
+/>
 
 ## 怎么做
 

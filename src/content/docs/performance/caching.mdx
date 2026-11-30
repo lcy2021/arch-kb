@@ -13,6 +13,7 @@ sidebar: { order: 1 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
@@ -28,6 +29,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 
 - **更快**:内存读取通常比数据库查询快一到两个数量级。
 - **更省**:数据库压力小,同样的服务器能撑更多用户。
+
+<Pipeline
+  title="读取数据时缓存怎么用"
+  steps={[
+    { text: "收到查询请求", kind: "start", icon: "📥" },
+    { text: "缓存里有吗?", kind: "decision", branch: { label: "有", text: "直接返回,毫秒级", tone: "good" } },
+    { text: "查数据库" },
+    { text: "写入缓存,并设过期时间", sub: "下次就能命中" },
+    { text: "返回结果", kind: "end", tone: "good" },
+  ]}
+/>
 
 ## 它带来的新问题
 

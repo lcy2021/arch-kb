@@ -13,6 +13,8 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import BarChart from '../../../components/BarChart.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 
 <Concept />
 
@@ -41,7 +43,30 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **加抖动(Jitter)**:在间隔上加一点随机数,避免成千上万个客户端在同一秒一起重试。
 - **限制次数**(如最多 3 次),并有总时间上限。
 
+<BarChart
+  title="指数退避:每次重试前等多久"
+  unit=" 秒"
+  items={[
+    { label: "第 1 次重试前", value: 1 },
+    { label: "第 2 次重试前", value: 2 },
+    { label: "第 3 次重试前", value: 4 },
+    { label: "第 4 次重试前", value: 8 },
+  ]}
+  note="配置示例:间隔逐次加倍,实际使用还会加随机抖动。"
+/>
+
 **3. 熔断器(Circuit Breaker)**:有三种状态。
+
+<Pipeline
+  title="熔断器处理一次调用"
+  steps={[
+    { text: "要调用下游服务", kind: "start", icon: "📞" },
+    { text: "熔断器打开了吗?", kind: "decision", branch: { label: "是", text: "直接拒绝,走降级方案", tone: "warn" } },
+    { text: "发出请求(带超时)" },
+    { text: "成功了吗?", kind: "decision", branch: { label: "失败", text: "记一次失败,失败率过高就熔断", tone: "bad" } },
+    { text: "返回结果", kind: "end", tone: "good" },
+  ]}
+/>
 
 | 状态 | 行为 |
 |---|---|

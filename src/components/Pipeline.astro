@@ -1,0 +1,28 @@
+---
+// 竖向流程图,支持判断分支。kind: start | step | decision | end;tone: good | bad | warn。
+// branch 画在节点右侧,常用于"否 → 直接返回错误"这类旁支。
+interface Branch { label: string; text: string; tone?: 'good' | 'bad' | 'warn' }
+interface Step { text: string; sub?: string; icon?: string; kind?: 'start' | 'step' | 'decision' | 'end'; tone?: 'good' | 'bad' | 'warn'; branch?: Branch }
+interface Props { title?: string; steps: Step[]; note?: string }
+const { title, steps, note } = Astro.props;
+---
+<figure class="viz pipe" role="img" aria-label={title ?? '流程图'}>
+	{title && <figcaption class="viz-title">🧭 {title}</figcaption>}
+	<ol class="pipe-list">
+		{steps.map((s, i) => (
+			<li class="pipe-item">
+				<div class="pipe-line">
+					<div class={`pipe-node ${s.kind ?? 'step'} ${s.tone ? 't-' + s.tone : ''}`}>
+						{s.icon && <em>{s.icon}</em>}
+						<span>{s.text}{s.sub && <small>{s.sub}</small>}</span>
+					</div>
+					{s.branch && (
+						<div class={`pipe-branch ${s.branch.tone ? 't-' + s.branch.tone : ''}`}><b>{s.branch.label}</b><span>{s.branch.text}</span></div>
+					)}
+				</div>
+				{i < steps.length - 1 && <div class="pipe-arrow" aria-hidden="true">↓</div>}
+			</li>
+		))}
+	</ol>
+	{note && <p class="viz-note">{note}</p>}
+</figure>

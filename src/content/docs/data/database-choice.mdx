@@ -14,6 +14,7 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -37,6 +38,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 1. **默认选 PostgreSQL**(或团队熟悉的 MySQL/SQL Server)。它也支持 JSON 字段,能覆盖不少"灵活结构"的需求。
 2. 只有出现**明确理由**才加 NoSQL:需要全文搜索、需要极高速缓存、数据天然是"一整块文档"且几乎不做关联查询。
 3. 常见做法是**混用**:关系型做主库,Redis 做缓存,搜索引擎做搜索,各司其职。
+
+<Pipeline
+  title="选数据库的判断顺序"
+  steps={[
+    {text:"先选 PostgreSQL / MySQL", icon:"🗄️", kind:"start", tone:"good"},
+    {text:"需要全文搜索?", kind:"decision", branch:{label:"是", text:"加搜索引擎", tone:"warn"}},
+    {text:"需要极速缓存?", kind:"decision", branch:{label:"是", text:"加 Redis", tone:"warn"}},
+    {text:"数据是整块文档且少关联?", kind:"decision", branch:{label:"是", text:"可考虑文档型", tone:"warn"}},
+    {text:"保持关系型即可", kind:"end", tone:"good"}
+  ]}
+/>
 
 <Aside type="caution" title="最常见的坑">
 "NoSQL 更快更先进"是误解。很多团队为了"以后可能很大"选了 NoSQL,结果业务一复杂就要在代码里手工拼关联、手工保证一致性,得不偿失。

@@ -13,6 +13,7 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -32,6 +33,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 2. 设置池大小:不是越大越好。所有应用实例的池大小之和,必须小于数据库的最大连接数。起步用几十以内即可,按监控调整。
 3. 用完**必须归还**:用 `using` / `with` 等结构,保证出错也会归还。
 4. 设置**获取连接的等待超时**(见 [超时与重试](/api/timeouts-retries/)),避免请求无限排队。
+
+<Sequence
+  title="一次请求借还连接的过程"
+  actors={["应用", "连接池", "数据库"]}
+  messages={[
+    {from:0,to:1,text:"借一条连接"},
+    {from:1,to:0,text:"给你一条空闲的",dashed:true,tone:"good"},
+    {from:0,to:2,text:"执行查询"},
+    {from:2,to:0,text:"返回结果",dashed:true},
+    {from:0,to:1,text:"用完归还",tone:"good"}
+  ]}
+  note="池里没有空闲连接时,请求会排队等待,超时就报错。"
+/>
 
 <Aside type="caution" title="常见的坑">
 - **连接泄漏**:借了不还,池子慢慢被耗光,表现为服务运行一段时间后突然全部卡住。

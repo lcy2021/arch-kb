@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import Sequence from '../../../components/Sequence.astro';
 
 <Concept />
 
@@ -42,6 +43,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 初学者建议用**路径版本**。
 
 ## 怎么做
+
+<Sequence
+  title="新旧版本同时在线,各用各的"
+  actors={["旧版 App", "新版 App", "服务器"]}
+  messages={[
+    { from: 0, to: 2, text: "GET /v1/orders" },
+    { from: 2, to: 0, text: "旧格式(name 字段)", dashed: true, tone: "good" },
+    { from: 1, to: 2, text: "GET /v2/orders" },
+    { from: 2, to: 1, text: "新格式(title 字段)", dashed: true, tone: "good" },
+  ]}
+  note="旧版 App 不升级也不会坏,新功能只在 v2 提供。"
+/>
 
 1. 从第一天就带上 `v1`,后补代价很大。
 2. 尽量**向后兼容地演进**,只有不得不时才开新版本。

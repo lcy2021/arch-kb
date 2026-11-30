@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -47,6 +48,20 @@ import ImplTable from '../../../components/ImplTable.astro';
 <Aside type="caution">
 证书过期是最常见的"愚蠢事故"之一,会导致全站无法访问。务必自动续期并设置到期告警。
 </Aside>
+
+<Sequence
+  title="HTTPS 握手:先验身份,再约定密钥"
+  actors={["浏览器","网站服务器"]}
+  messages={[
+    {from:0,to:1,text:"你好,我支持这些加密方式"},
+    {from:1,to:0,text:"选定方式,并出示证书",dashed:true},
+    {from:0,to:0,text:"检查证书是否可信、域名是否对"},
+    {from:0,to:1,text:"协商出只有双方知道的密钥"},
+    {from:1,to:0,text:"握手完成",dashed:true,tone:"good"},
+    {from:0,to:1,text:"之后的内容全部加密传输",tone:"good"}
+  ]}
+  note="简化示意,省略了 TLS 1.3 的具体报文细节。"
+/>
 
 ## 各语言落地
 

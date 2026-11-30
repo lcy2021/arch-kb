@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1535"/>
+      <stop offset="1" stop-color="#050816"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity=".75"/>
+    </linearGradient>
+    <linearGradient id="low" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity=".45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".35" r=".6">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect width="128" height="128" rx="28" fill="url(#glow)"/>
+  <rect x="1.5" y="1.5" width="125" height="125" rx="26.5" fill="none" stroke="#7aa0ff" stroke-opacity=".25" stroke-width="3"/>
+  <!-- 三层架构:从下到上 -->
+  <path d="M64 70 100 88 64 106 28 88Z" fill="url(#low)" stroke="#a5f3fc" stroke-opacity=".6" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 52 100 70 64 88 28 70Z" fill="url(#mid)" stroke="#a5f3fc" stroke-opacity=".8" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 22 100 40 64 58 28 40Z" fill="url(#top)" stroke="#fff" stroke-opacity=".9" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- 顶层高光 -->
+  <path d="M64 30 82 39 64 48 46 39Z" fill="#fff" fill-opacity=".28"/>
+</svg>

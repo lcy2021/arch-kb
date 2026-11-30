@@ -4,7 +4,7 @@ import starlight from '@astrojs/starlight';
 
 // 部署前改成你的真实域名,或设置环境变量 SITE_URL
 // 改成你的 GitHub 仓库地址
-const GITHUB_URL = process.env.GITHUB_URL ?? 'https://github.com/lcy2021';
+const GITHUB_URL = process.env.GITHUB_URL ?? 'https://github.com/lcy2021/arch-kb';
 
 const SITE = process.env.SITE_URL ?? 'https://cycontent.top';
 
@@ -13,6 +13,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'AI 项目架构清单',
+			logo: { src: './src/assets/logo.svg', alt: '' },
 			description: '不懂技术也能让 AI 做出稳定的项目:选场景、看架构图、一键生成不漏项的 AI 提示词,附 45 个概念的人话解释。',
 			defaultLocale: 'root',
 			locales: { root: { label: '简体中文', lang: 'zh-CN' } },
@@ -21,9 +22,11 @@ export default defineConfig({
 				{ tag: 'meta', attrs: { name: 'keywords', content: 'Web架构,后端架构,数据库迁移,幂等,限流,缓存,认证授权,C#,Python,ASP.NET Core,FastAPI' } },
 				{ tag: 'meta', attrs: { property: 'og:locale', content: 'zh_CN' } },
 			],
-			customCss: ['./src/styles/custom.css', './src/styles/builder.css', './src/styles/tech.css'],
+			customCss: ['./src/styles/custom.css', './src/styles/builder.css', './src/styles/tech.css', './src/styles/diagrams.css'],
 			components: {
 				Header: './src/components/Header.astro',
+				ThemeProvider: './src/components/ThemeProvider.astro',
+				ThemeSelect: './src/components/ThemeSelect.astro',
 				Footer: './src/components/Footer.astro',
 				SocialIcons: './src/components/SocialIcons.astro',
 			},

@@ -14,6 +14,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -37,6 +38,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 3. **启动时校验**:缺少必需配置或格式不对,让服务**启动就失败**,而不是运行到一半才出错。
 4. **强类型**:把配置读成有类型的对象(整数就是整数),不要到处散落字符串键。
 5. **密钥不进仓库**:`.env` 文件加入 `.gitignore`,仓库里只放 `.env.example` 示例。
+
+<Pipeline
+  title="配置怎么一层层覆盖"
+  steps={[
+    { text: "代码里的安全默认值", sub: "最先加载", icon: "1" },
+    { text: "配置文件:非敏感的差异", icon: "2" },
+    { text: "环境变量:环境相关的值", icon: "3" },
+    { text: "密钥管理服务:敏感值", icon: "4" },
+    { text: "最终生效的配置", kind: "end", tone: "good", sub: "后面的覆盖前面的" },
+  ]}
+/>
 
 <Aside type="caution" title="常见的坑">
 - 把生产密码提交进 Git:即使后来删掉,历史记录里仍然存在,必须视为已泄露并更换。

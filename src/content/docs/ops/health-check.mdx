@@ -13,6 +13,7 @@ impl:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -46,6 +47,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 2. 在 Docker、Kubernetes 等平台里配置探针指向它们(见 [容器化](/ops/containers/))。
 3. 实现**优雅停机**:收到停止信号(SIGTERM)后,先标记为"未就绪"、不再接新请求,等在途请求处理完(设一个上限,如 30 秒),再退出。
 4. 平台的"强制杀死等待时间"要大于你的优雅停机时长。
+
+
+<Sequence
+  title="优雅停机:先不接新请求,再处理完在途请求"
+  actors={["平台", "负载均衡", "旧实例"]}
+  messages={[
+    { from: 0, to: 2, text: "发送停止信号 SIGTERM" },
+    { from: 2, to: 2, text: "标记为未就绪", tone: "warn" },
+    { from: 1, to: 2, text: "就绪检查失败,不再分配新请求" },
+    { from: 2, to: 2, text: "处理完在途请求(有上限)" },
+    { from: 2, to: 0, text: "正常退出", dashed: true, tone: "good" },
+  ]}
+/>
 
 ## 各语言落地
 

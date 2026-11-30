@@ -1,0 +1,21 @@
+---
+// 横向柱状图。数据多为"示意",用 note 说明口径,避免读者把示意数当真实基准。
+// tone: good | bad | warn | (默认主题色)
+interface Item { label: string; value: number; text?: string; tone?: 'good' | 'bad' | 'warn'; sub?: string }
+interface Props { title?: string; unit?: string; items: Item[]; note?: string; max?: number }
+const { title, unit = '', items, note, max } = Astro.props;
+const top = max ?? Math.max(...items.map((i) => i.value), 1);
+---
+<figure class="viz bar" role="img" aria-label={title ?? '柱状图'}>
+	{title && <figcaption class="viz-title">📊 {title}</figcaption>}
+	<div class="bar-rows">
+		{items.map((it) => (
+			<div class={`bar-row ${it.tone ? 't-' + it.tone : ''}`}>
+				<div class="bar-label">{it.label}{it.sub && <small>{it.sub}</small>}</div>
+				<div class="bar-track"><span class="bar-fill" style={`--w:${Math.max((it.value / top) * 100, 1.5)}%`}></span></div>
+				<div class="bar-val">{it.text ?? `${it.value}${unit}`}</div>
+			</div>
+		))}
+	</div>
+	{note && <p class="viz-note">{note}</p>}
+</figure>

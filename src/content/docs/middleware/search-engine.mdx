@@ -13,6 +13,7 @@ sidebar: { order: 5 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -41,6 +42,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 1. 业务数据仍以关系数据库为准,见 [数据库选型](/data/database-choice/)。
 2. 数据变化时同步到搜索引擎(可通过[消息队列](/middleware/message-queue/)或[发件箱](/middleware/outbox-pattern/))。
 3. 查询时走搜索引擎,拿到 ID 后需要时回库取详情。
+
+<Sequence
+  title="搜索引擎是数据库的副本"
+  actors={["用户", "应用", "数据库", "搜索引擎"]}
+  messages={[
+    { from: 1, to: 2, text: "写入业务数据(真相来源)" },
+    { from: 1, to: 3, text: "同步一份到索引(有延迟)", tone: "warn" },
+    { from: 0, to: 1, text: "搜索「手机壳」" },
+    { from: 1, to: 3, text: "按关键词查询" },
+    { from: 3, to: 1, text: "返回匹配的 ID,按相关度排序", dashed: true },
+    { from: 1, to: 2, text: "需要时按 ID 取详情" },
+  ]}
+/>
 
 ### 选型对比
 

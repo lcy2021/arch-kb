@@ -15,6 +15,7 @@ import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 
 <Concept />
 
@@ -39,6 +40,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 | 令牌桶 | 允许短时突发,长期速率受控,最常用 |
 
 ## 怎么做
+
+<Pipeline
+  title="限流器如何处理每个请求"
+  steps={[
+    { text: "收到请求", kind: "start", icon: "📥" },
+    { text: "识别调用方", sub: "按 IP / 用户 / API Key" },
+    { text: "本时间段超额了吗?", kind: "decision", branch: { label: "是", text: "返回 429 + Retry-After", tone: "bad" } },
+    { text: "计数 +1,放行", sub: "多实例时计数存 Redis" },
+    { text: "正常处理并返回", kind: "end", tone: "good" },
+  ]}
+/>
 
 1. 选限流的**维度**:按 IP、按用户、按 API Key。
 2. 敏感接口(登录、验证码、支付)设**更严**的限额。

@@ -14,6 +14,7 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -37,6 +38,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 3. **加密并控制权限**:备份里是全部数据,泄露等同数据库泄露(见 [密钥管理](/security/secrets-management/))。
 4. **定期恢复演练**:每季度(或每月)把备份恢复到一个临时环境,检查数据是否完整、应用能否正常连接,并记录耗时。
 5. 写好**恢复手册**:谁来操作、步骤是什么。
+
+<Pipeline
+  title="一次恢复演练怎么走"
+  steps={[
+    {text:"取最近一份备份", icon:"📦", kind:"start"},
+    {text:"恢复到临时环境", sub:"不要动生产库"},
+    {text:"数据完整、应用能连?", kind:"decision", branch:{label:"否", text:"备份有问题,马上修", tone:"bad"}},
+    {text:"记录恢复用时", sub:"和 RTO 对比"},
+    {text:"更新恢复手册", kind:"end", tone:"good"}
+  ]}
+/>
 
 <Aside type="caution" title="常见的坑">
 - 只备份不演练,恢复时才发现文件损坏、缺少权限或步骤没人会。

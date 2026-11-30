@@ -12,6 +12,7 @@ sidebar: { order: 4 }
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -37,6 +38,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 4. 因为"发出后、标记前"崩溃会导致重发,所以消息是**至少一次**投递,消费者必须幂等,见 [幂等性](/api/idempotency/)。
 
 这就是**最终一致性**:不是每一瞬间都一致,但在短暂延迟后,各系统会达成一致。
+
+<Sequence
+  title="发件箱:消息先和订单一起落库"
+  actors={["业务服务", "数据库", "转发程序", "消息队列"]}
+  messages={[
+    { from: 0, to: 1, text: "同一事务:写订单 + 写 outbox", tone: "good" },
+    { from: 2, to: 1, text: "读取未发送的行" },
+    { from: 2, to: 3, text: "发布消息" },
+    { from: 2, to: 1, text: "标记 sent_at" },
+    { from: 2, to: 2, text: "发出后、标记前崩溃会重发", tone: "warn" },
+  ]}
+/>
 
 <Aside type="caution">
 别一上来就用。单体应用、下游只有一个且能容忍偶尔人工补偿时,直接在事务里调用即可。当你有多个服务、消息丢失代价高时,才值得引入。见 [单体与微服务](/architecture/monolith-vs-microservices/)。

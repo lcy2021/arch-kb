@@ -12,6 +12,7 @@ impl:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -49,6 +50,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 <Aside type="caution">
 审计日志本身也含有大量个人信息,要限制谁能读、保留多久,并遵守隐私法规。
 </Aside>
+
+<Sequence
+  title="业务与审计记录写在同一个事务里"
+  actors={["管理员","应用服务","数据库"]}
+  messages={[
+    {from:0,to:1,text:"修改某订单的价格"},
+    {from:1,to:2,text:"开始事务"},
+    {from:1,to:2,text:"改订单 + 追加一条审计记录"},
+    {from:2,to:1,text:"一起成功,或一起回滚",dashed:true,tone:"good"},
+    {from:1,to:0,text:"返回结果",dashed:true}
+  ]}
+  note="审计表的写入账号只给追加权限,谁也改不了历史记录。"
+/>
 
 ## 各语言落地
 

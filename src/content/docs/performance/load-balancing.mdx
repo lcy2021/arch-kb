@@ -12,6 +12,7 @@ sidebar: { order: 3 }
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Sequence from '../../../components/Sequence.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
@@ -30,6 +31,20 @@ import ImplTable from '../../../components/ImplTable.astro';
 ## 怎么做
 
 **1. 负载均衡器分配请求**:常见算法有轮询(依次分)、最少连接(分给最闲的)、哈希(同一用户总到同一台)。可以用 Nginx、云厂商的负载均衡,见 [反向代理](/middleware/reverse-proxy-gateway/)。
+
+<Sequence
+  title="负载均衡器分配请求并做健康检查"
+  actors={["用户", "负载均衡器", "实例 A", "实例 B"]}
+  messages={[
+    { from: 1, to: 2, text: "GET /health" },
+    { from: 2, to: 1, text: "正常", dashed: true, tone: "good" },
+    { from: 1, to: 3, text: "GET /health" },
+    { from: 3, to: 1, text: "没有响应", dashed: true, tone: "bad" },
+    { from: 0, to: 1, text: "发来请求" },
+    { from: 1, to: 2, text: "只转给 A,摘除 B", tone: "good" },
+    { from: 2, to: 0, text: "返回结果", dashed: true },
+  ]}
+/>
 
 **2. 应用必须无状态**:任何一台机器上都不存"只此一份"的东西。
 

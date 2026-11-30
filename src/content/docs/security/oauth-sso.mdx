@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -53,6 +54,21 @@ import ImplTable from '../../../components/ImplTable.astro';
 <Aside type="caution">
 不要自己手写 OAuth/OIDC 协议细节。协议繁琐、坑多,用成熟库或直接用身份服务(Keycloak、Auth0、Azure AD/Entra ID 等)。
 </Aside>
+
+<Sequence
+  title="授权码流程:用 Google 账号登录"
+  actors={["用户","你的应用","身份提供方"]}
+  messages={[
+    {from:0,to:1,text:"点击「用 Google 登录」"},
+    {from:1,to:2,text:"跳转登录页(带 state、PKCE)"},
+    {from:0,to:2,text:"在这里输入密码并同意授权"},
+    {from:2,to:1,text:"回到回调地址,带授权码",dashed:true},
+    {from:1,to:2,text:"授权码换令牌(后端进行)"},
+    {from:2,to:1,text:"ID Token + 访问令牌",dashed:true},
+    {from:1,to:1,text:"校验 ID Token,确认你是谁",tone:"good"}
+  ]}
+  note="密码只交给身份提供方,你的应用全程拿不到。"
+/>
 
 ## 各语言落地
 

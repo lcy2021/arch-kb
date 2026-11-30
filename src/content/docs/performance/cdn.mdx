@@ -12,6 +12,7 @@ sidebar: { order: 2 }
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Sequence from '../../../components/Sequence.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
@@ -40,6 +41,20 @@ CDN 是否缓存、缓存多久,主要看你的服务器返回的 **`Cache-Contr
 | 公共 API 的 GET | 视情况短时间缓存,如 `max-age=60` |
 
 核心技巧是**文件名带哈希**:内容一变,文件名就变,等于一个全新的地址,不存在"旧缓存"问题。
+
+<Sequence
+  title="同一个文件被两个用户先后访问"
+  actors={["用户", "CDN 门店", "你的服务器"]}
+  messages={[
+    { from: 0, to: 1, text: "要 app.3f9a2c.js" },
+    { from: 1, to: 2, text: "本店没有,回源取" },
+    { from: 2, to: 1, text: "返回文件", dashed: true },
+    { from: 1, to: 0, text: "返回并留一份", dashed: true },
+    { from: 0, to: 1, text: "另一位用户要同一文件" },
+    { from: 1, to: 0, text: "本店有,直接返回", dashed: true, tone: "good" },
+  ]}
+  note="第二次没有再打扰你的服务器,这就是 CDN 省服务器的原理。"
+/>
 
 <Aside type="caution">
 - **千万别缓存带登录态的页面**。若 CDN 把张三的个人页面缓存下来再发给李四,就是严重泄漏。含 Cookie 或个人信息的响应必须标记 `private` 或 `no-store`。

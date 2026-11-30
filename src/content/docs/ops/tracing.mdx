@@ -14,6 +14,8 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
+import BarChart from '../../../components/BarChart.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -37,6 +39,31 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **上下文传播**:服务 A 调用服务 B 时,把 trace id 放进请求头(标准叫 W3C `traceparent`),B 接着记录,这样才能串成一条线。
 - **OpenTelemetry(简称 OTel)**:行业通用的开源标准,统一了追踪、指标、日志的采集方式。你的代码只对接 OTel,后端可以随时换成 Jaeger、Tempo、各类商业产品。
 - **OTLP**:OTel 自己的数据传输协议,绝大多数后端都支持。
+
+<Sequence
+  title="trace id 如何在服务之间传递"
+  actors={["用户", "订单服务", "支付服务", "数据库"]}
+  messages={[
+    { from: 0, to: 1, text: "下单请求" },
+    { from: 1, to: 1, text: "生成 trace id,开始 span", tone: "warn" },
+    { from: 1, to: 2, text: "调用支付,头里带 traceparent" },
+    { from: 2, to: 3, text: "查询(同一个 trace id)" },
+    { from: 3, to: 2, text: "结果", dashed: true },
+    { from: 2, to: 1, text: "支付成功", dashed: true },
+    { from: 1, to: 0, text: "下单完成", dashed: true, tone: "good" },
+  ]}
+/>
+
+<BarChart
+  title="一次请求里各个 span 的耗时"
+  unit=" ms"
+  items={[
+    { label: "订单服务自身处理", value: 40 },
+    { label: "调用支付服务", value: 120 },
+    { label: "支付里查数据库", value: 900, tone: "bad", sub: "最慢的一段" },
+  ]}
+  note="示意数据,用于说明量级/趋势,非实测。"
+/>
 
 ## 怎么做
 

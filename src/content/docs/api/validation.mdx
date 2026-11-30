@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 
 <Concept />
 
@@ -27,6 +28,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **好体验**:尽早告诉调用方"哪个字段错了、为什么",比返回 500 友好得多。
 
 ## 怎么做
+
+<Pipeline
+  title="请求进入系统后的校验顺序"
+  steps={[
+    { text: "收到请求", kind: "start", icon: "📥" },
+    { text: "类型、必填对吗?", kind: "decision", branch: { label: "否", text: "400/422,指出哪个字段错", tone: "bad" } },
+    { text: "长度、范围、格式合法吗?", kind: "decision", branch: { label: "否", text: "400/422,指出哪个字段错", tone: "bad" } },
+    { text: "进入业务层", sub: "再判断库存等业务规则" },
+    { text: "处理并返回", kind: "end", tone: "good" },
+  ]}
+/>
 
 1. **永远不信任客户端**:前端校验只是体验优化,后端必须再校验一遍,因为请求可以绕过前端直接发。
 2. **白名单思维**:规定"什么是允许的",而不是列举"什么是禁止的"。

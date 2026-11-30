@@ -14,6 +14,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -39,6 +40,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 1. 每个接口显式声明:谁能访问(角色/权限/资源所有者)。
 2. **默认拒绝**:没声明就不放行。
 3. 查询数据时带上"属于当前用户"的条件。
+
+<Pipeline
+  title="一个请求要过两道关"
+  steps={[
+    {kind:"start", text:"收到请求"},
+    {kind:"decision", text:"登录了吗?(认证)", branch:{label:"否", text:"401 请先登录", tone:"bad"}},
+    {kind:"decision", text:"有这个权限吗?(授权)", branch:{label:"否", text:"403 拒绝访问", tone:"bad"}},
+    {kind:"decision", text:"数据属于当前用户?", branch:{label:"否", text:"拒绝访问", tone:"bad"}},
+    {kind:"end", text:"执行操作并返回", tone:"good"}
+  ]}
+/>
 
 ## 各语言落地
 

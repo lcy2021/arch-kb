@@ -14,6 +14,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -40,6 +41,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 3. **带关联 ID(correlation id)**:给每个请求一个唯一编号,这个请求产生的所有日志都带上它。这样一个请求跨多个模块、多个服务的记录,能用一个编号串起来。
 4. **输出到标准输出**,由平台(Docker、K8s)收集,不要自己管日志文件的轮转。
 5. **集中存放**:多台机器的日志汇总到一处查询(如 Loki、ELK)。
+
+<Sequence
+  title="关联 ID 如何串起一个请求的日志"
+  actors={["网关", "订单服务", "支付服务"]}
+  messages={[
+    { from: 0, to: 0, text: "生成 request_id=abc123", tone: "warn" },
+    { from: 0, to: 1, text: "请求,带 abc123" },
+    { from: 1, to: 1, text: "日志:订单已创建 abc123" },
+    { from: 1, to: 2, text: "请求,带 abc123" },
+    { from: 2, to: 2, text: "日志:扣款失败 abc123", tone: "bad" },
+  ]}
+  note="搜一次 abc123,就能看到这个请求在各服务的全部记录。"
+/>
 
 <Aside type="caution" title="最常见的坑:记录了敏感信息">
 密码、令牌(token)、银行卡号、身份证号不要写进日志。日志通常权限宽松、保存很久,是泄露的重灾区。必要时只记录末四位或做脱敏。

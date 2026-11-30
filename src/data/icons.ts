@@ -1,0 +1,75 @@
+// 侧边栏图标:分组名 → emoji、词条 slug → emoji。新增词条时在这里补一行即可(缺省不显示图标)。
+export const groupIcons: Record<string, string> = {
+	'怎么用': '🧭',
+	'怎么组织代码': '🏗️',
+	'数据': '🗄️',
+	'接口': '🔌',
+	'配套服务': '🧰',
+	'安全': '🛡️',
+	'性能': '⚡',
+	'上线与运维': '🚀',
+	'场景示例': '🧩',
+};
+
+export const pageIcons: Record<string, string> = {
+	start: '📖',
+	// 怎么组织代码
+	'architecture/monolith-vs-microservices': '🧱',
+	'architecture/layered-architecture': '🥞',
+	'architecture/twelve-factor': '🔢',
+	// 数据
+	'data/database-choice': '🗃️',
+	'data/orm': '🔗',
+	'data/migrations': '🚚',
+	'data/indexing': '🔎',
+	'data/transactions': '🔁',
+	'data/connection-pool': '🏊',
+	'data/backup-recovery': '💾',
+	'data/read-write-split': '✂️',
+	'data/sharding': '🧮',
+	// 接口
+	'api/rest-design': '🌐',
+	'api/validation': '✅',
+	'api/error-handling': '🚨',
+	'api/idempotency': '🔂',
+	'api/pagination': '📄',
+	'api/versioning': '🏷️',
+	'api/timeouts-retries': '⏱️',
+	'api/rate-limiting': '🚦',
+	// 配套服务
+	'middleware/message-queue': '📬',
+	'middleware/outbox-pattern': '📤',
+	'middleware/background-jobs': '⚙️',
+	'middleware/redis': '🟥',
+	'middleware/search-engine': '🔍',
+	'middleware/object-storage': '🪣',
+	'middleware/realtime': '📡',
+	'middleware/reverse-proxy-gateway': '🚪',
+	// 安全
+	'security/authn-authz': '🪪',
+	'security/password-hashing': '🔐',
+	'security/jwt-session': '🎫',
+	'security/oauth-sso': '🤝',
+	'security/rbac': '👥',
+	'security/web-attacks': '🕷️',
+	'security/secrets-management': '🗝️',
+	'security/audit-log': '📜',
+	'security/https-tls': '🔒',
+	// 性能
+	'performance/caching': '🧊',
+	'performance/cdn': '🌍',
+	'performance/load-balancing': '⚖️',
+	// 上线与运维
+	'ops/logging': '📝',
+	'ops/metrics-monitoring': '📈',
+	'ops/tracing': '🧵',
+	'ops/health-check': '❤️',
+	'ops/error-tracking': '🐞',
+	'ops/containers': '📦',
+	'ops/ci-cd': '🔄',
+	'ops/deployment-strategies': '🎯',
+	'ops/config-environments': '🎛️',
+	'ops/testing-strategy': '🧪',
+	// 场景示例
+	'blueprints/web-app-with-login': '🔐',
+};

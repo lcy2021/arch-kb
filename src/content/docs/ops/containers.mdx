@@ -14,6 +14,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -44,6 +45,16 @@ import ImplTable from '../../../components/ImplTable.astro';
 4. **固定基础镜像版本**,不要只写 `latest`。
 5. **配置与密钥不要写进镜像**,运行时通过环境变量注入(见 [配置管理](/ops/config-environments/) 与 [密钥管理](/security/secrets-management/))。
 6. **日志写到标准输出**(见 [日志](/ops/logging/))。
+
+<Pipeline
+  title="多阶段构建:只带走成果"
+  steps={[
+    { text: "第一阶段:完整开发工具", sub: "编译、安装依赖", icon: "🔧" },
+    { text: "只复制编译成果", sub: "工具和源码留在这里" },
+    { text: "第二阶段:精简运行镜像", icon: "📦" },
+    { text: "最终镜像:小而安全", kind: "end", tone: "good" },
+  ]}
+/>
 
 <Aside type="caution" title="常见的坑">
 - 容器里的文件在容器删除后就没了,数据库数据要挂**卷(volume)**或使用独立的托管数据库。

@@ -13,6 +13,7 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import BarChart from '../../../components/BarChart.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -33,6 +34,16 @@ import ImplTable from '../../../components/ImplTable.astro';
 2. 多个条件常一起查,建**联合索引**(多列合并成一个)。顺序很重要:一般把"等于"的列放前面。
 3. 用数据库的 `EXPLAIN` 查看查询计划,确认是否真的用上了索引。
 4. 不要给每一列都建索引。
+
+<BarChart
+  title="在 100 万行里找一条:大概要看几行"
+  unit=" 行"
+  items={[
+    {label:"没有索引", sub:"全表扫描", value:1000000, text:"最多约 100 万", tone:"bad"},
+    {label:"有索引", sub:"树状查找", value:20, text:"约 20", tone:"good"}
+  ]}
+  note="示意数据,用于说明量级/趋势,非实测。有索引时大致按数据量的对数增长,数据翻倍也只多看一两行。"
+/>
 
 <Aside type="caution" title="常见的坑">
 - 索引不是越多越好:每次新增、修改数据都要同步更新所有索引,写入会变慢,还占磁盘。

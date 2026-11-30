@@ -1,0 +1,54 @@
+/* 教程图表组件:BarChart / Sequence / Pipeline。使用 Starlight 变量,自动适配亮/暗主题。 */
+.viz { --good: #17b26a; --bad: #e5484d; --warn: #f5a524; --acc: var(--sl-color-accent); margin: 1.4rem 0 2rem; padding: 1rem 1.1rem 0.9rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.8rem; background: var(--sl-color-bg-nav, transparent); }
+.viz-title { font-weight: 700; font-size: var(--sl-text-sm); margin-bottom: 0.8rem; color: var(--sl-color-white); }
+.viz-note { margin: 0.7rem 0 0 !important; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+
+/* ---- 柱状图 ---- */
+.bar-rows { display: grid; gap: 0.55rem; }
+.bar-row { display: grid; grid-template-columns: minmax(6rem, 11rem) 1fr minmax(3.5rem, auto); align-items: center; gap: 0.7rem; font-size: var(--sl-text-sm); --c: var(--acc); }
+.bar-row.t-good { --c: var(--good); } .bar-row.t-bad { --c: var(--bad); } .bar-row.t-warn { --c: var(--warn); }
+.bar-label { color: var(--sl-color-gray-1); line-height: 1.3; }
+.bar-label small { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.bar-track { height: 0.9rem; border-radius: 999px; background: var(--sl-color-gray-5); overflow: hidden; }
+.bar-fill { display: block; height: 100%; width: var(--w); border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, transparent), var(--c)); transform-origin: left; }
+.bar-val { font-family: var(--sl-font-system-mono, monospace); font-weight: 700; color: var(--c); text-align: right; white-space: nowrap; }
+@keyframes viz-grow { from { transform: scaleX(0); } }
+@media (max-width: 36rem) { .bar-row { grid-template-columns: 1fr auto; } .bar-track { grid-column: 1 / -1; order: 3; } }
+
+/* ---- 时序图 ---- */
+.seq-body { position: relative; display: grid; gap: 0; }
+.seq-actors { display: grid; margin-bottom: 0.4rem; position: relative; z-index: 1; }
+.seq-actor { display: flex; justify-content: center; }
+.seq-actor span { padding: 0.3rem 0.7rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--acc) 16%, var(--sl-color-bg)); border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); font-size: var(--sl-text-sm); font-weight: 600; text-align: center; }
+.seq-lines { position: absolute; inset: 2.4rem 0 0; pointer-events: none; }
+.seq-lines i { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--sl-color-gray-4); }
+.seq-row { display: grid; padding: 0.55rem 0; position: relative; z-index: 1; }
+.seq-msg { position: relative; display: flex; align-items: flex-start; gap: 0.35rem; padding-bottom: 0.45rem; border-bottom: 2px solid var(--c); font-size: var(--sl-text-xs); line-height: 1.35; justify-content: center; text-align: center; --c: var(--acc); }
+.seq-msg.t-good { --c: var(--good); } .seq-msg.t-bad { --c: var(--bad); } .seq-msg.t-warn { --c: var(--warn); }
+.seq-msg.dashed { border-bottom-style: dashed; }
+.seq-msg::after { content: ''; position: absolute; bottom: -5px; width: 8px; height: 8px; border-top: 2px solid var(--c); border-right: 2px solid var(--c); }
+.seq-msg.right::after { right: 0; transform: rotate(45deg); }
+.seq-msg.left::after { left: 0; transform: rotate(-135deg); }
+.seq-msg.self { justify-content: flex-start; text-align: left; border: 1.5px solid var(--c); border-radius: 0.4rem; padding: 0.25rem 0.5rem; background: color-mix(in srgb, var(--c) 8%, var(--sl-color-bg)); }
+.seq-msg.self::after { display: none; }
+.seq-no { flex: none; display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--c); color: #fff; font-size: 0.65rem; font-weight: 700; }
+.seq-text { color: var(--sl-color-gray-1); background: var(--sl-color-bg); padding: 0 0.2rem; }
+
+/* ---- 流程图 ---- */
+.pipe-list { list-style: none; padding: 0 !important; margin: 0 !important; display: grid; justify-items: center; }
+.pipe-item { margin: 0 !important; width: 100%; display: grid; justify-items: center; }
+.pipe-line { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; }
+.pipe-node { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.9rem; min-width: 12rem; max-width: 22rem; border-radius: 0.6rem; border: 1px solid var(--sl-color-hairline); background: var(--sl-color-bg); font-size: var(--sl-text-sm); justify-content: center; text-align: center; --c: var(--acc); }
+.pipe-node em { font-style: normal; }
+.pipe-node small { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.pipe-node.start { border-radius: 999px; border-color: var(--c); }
+.pipe-node.decision { border-color: var(--warn); border-style: dashed; background: color-mix(in srgb, var(--warn) 9%, var(--sl-color-bg)); font-weight: 600; }
+.pipe-node.end { border-radius: 999px; background: var(--c); color: #fff; border-color: transparent; font-weight: 600; }
+.pipe-node.end small { color: rgba(255, 255, 255, 0.8); }
+.pipe-node.t-good { --c: var(--good); border-color: var(--good); } .pipe-node.t-bad { --c: var(--bad); border-color: var(--bad); } .pipe-node.t-warn { --c: var(--warn); }
+.pipe-arrow { color: var(--sl-color-gray-3); line-height: 1.5; font-size: 1rem; }
+.pipe-branch { position: absolute; left: calc(50% + 11.5rem); width: 12rem; display: flex; align-items: center; gap: 0.4rem; font-size: var(--sl-text-xs); --c: var(--sl-color-gray-3); color: var(--sl-color-gray-2); }
+.pipe-branch::before { content: '→'; color: var(--c); }
+.pipe-branch b { color: var(--c); white-space: nowrap; } .pipe-branch.t-bad { --c: var(--bad); } .pipe-branch.t-good { --c: var(--good); } .pipe-branch.t-warn { --c: var(--warn); }
+@media (max-width: 50rem) { .pipe-line { flex-direction: column; gap: 0.2rem; } .pipe-branch { position: static; } .pipe-branch::before { content: '↳'; } }
+@media (prefers-reduced-motion: reduce) { .bar-fill { animation: none; } }

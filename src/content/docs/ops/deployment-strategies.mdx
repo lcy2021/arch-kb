@@ -14,6 +14,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -38,6 +39,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 | **特性开关** | 新功能代码先上线但默认关闭,用开关逐步对部分用户打开 | 部署与上线功能分离,关掉即回滚 | 开关多了代码变复杂,要及时清理 |
 
 "金丝雀"来自矿工带金丝雀下矿、以鸟的反应预警有毒气体的做法。
+
+
+<Pipeline
+  title="金丝雀发布的一般过程"
+  steps={[
+    { text: "新版本上线,给 5% 流量", kind: "start", icon: "🐤" },
+    { text: "错误率、耗时正常吗?", kind: "decision", branch: { label: "不正常", text: "立刻回滚到旧版本", tone: "bad" } },
+    { text: "放大到 25%,再观察" },
+    { text: "仍然正常吗?", kind: "decision", branch: { label: "不正常", text: "回滚", tone: "bad" } },
+    { text: "全量发布", kind: "end", tone: "good" },
+  ]}
+  note="比例只是示例,实际按团队情况调整。"
+/>
 
 ## 怎么做
 

@@ -14,6 +14,8 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import BarChart from '../../../components/BarChart.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -46,11 +48,34 @@ import ImplTable from '../../../components/ImplTable.astro';
 
 先把每个接口的 RED 和每台机器的 USE 画出来,就覆盖了大部分问题。耗时要看**百分位**(如 P95、P99,即 95%、99% 的请求不超过多少毫秒),平均值会掩盖少数极慢的请求。
 
+<BarChart
+  title="同一批请求:平均值 vs 百分位"
+  unit=" ms"
+  items={[
+    { label: "平均值", value: 120, tone: "good", sub: "看起来很健康" },
+    { label: "P95", value: 400, tone: "warn" },
+    { label: "P99", value: 2000, tone: "bad", sub: "1% 的用户在苦等" },
+  ]}
+  note="示意数据,用于说明量级/趋势,非实测。"
+/>
+
 ## 怎么做
 
 1. 服务暴露一个指标接口(通常是 `/metrics`)。
 2. Prometheus 定时抓取,Grafana 画图。
 3. 为关键指标设告警,并指定谁来接收。
+
+
+<Sequence
+  title="指标从服务到告警的路径"
+  actors={["你的服务", "Prometheus", "Grafana", "值班的人"]}
+  messages={[
+    { from: 1, to: 0, text: "定时抓取 /metrics" },
+    { from: 0, to: 1, text: "返回当前指标", dashed: true },
+    { from: 2, to: 1, text: "查询数据画成图" },
+    { from: 1, to: 3, text: "错误率超 5% 持续 5 分钟:告警", tone: "bad" },
+  ]}
+/>
 
 <Aside type="caution" title="告警别太吵">
 告警太多,值班的人会麻木,最终真正的告警也被忽略。原则:

@@ -12,6 +12,7 @@ sidebar:
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
@@ -33,6 +34,16 @@ import ImplTable from '../../../components/ImplTable.astro';
 4. **一份代码,多处部署**:同一份构建产物用于所有环境,差异只靠配置。
 5. **可随时启动与优雅停止**:启动快;收到停止信号时,先处理完手头请求再退出。
 6. **开发与生产尽量一致**:避免"本地用一种数据库,生产用另一种"。
+
+<Pipeline
+  title="优雅停止一个服务实例"
+  steps={[
+    { text: "平台发出停止信号", kind: "start", icon: "🛑" },
+    { text: "不再接收新请求" },
+    { text: "手头请求处理完了吗?", kind: "decision", branch: { label: "没有", text: "继续处理,等它完成", tone: "warn" } },
+    { text: "退出进程", kind: "end", tone: "good" },
+  ]}
+/>
 
 <Aside type="caution" title="常见的坑">
 把用户上传的图片存在服务器本地磁盘:扩容到两台机器后,用户一会儿看得到、一会儿看不到。应存到对象存储(如各云厂商的存储服务)。

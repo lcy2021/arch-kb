@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 
 <Concept />
 
@@ -44,6 +45,17 @@ RFC 9457(取代了 RFC 7807)是一份行业标准,规定错误响应体长这样
 `type` 是错误类型的标识,`title` 是简短说明,`detail` 是具体情况,`status` 是 HTTP 状态码。可以再加自定义字段(如 `traceId`)。
 
 ## 怎么做
+
+<Pipeline
+  title="一个请求出错后,错误是怎么变成统一格式的"
+  steps={[
+    { text: "收到请求", kind: "start", icon: "📥" },
+    { text: "处理中出错了", tone: "bad", icon: "💥" },
+    { text: "是预期错误吗?", kind: "decision", branch: { label: "是", text: "返回 4xx + Problem Details", tone: "warn" } },
+    { text: "全局兜底捕获异常", sub: "完整堆栈写进日志" },
+    { text: "返回 500 + 追踪编号", sub: "不暴露内部细节", kind: "end", tone: "good" },
+  ]}
+/>
 
 1. **全局兜底**:在一个地方捕获所有未处理的异常,统一转成 500 + Problem Details。
 2. **区分"预期错误"和"意外错误"**:参数不对、资源不存在是预期的,返回 4xx;代码 bug 是意外的,返回 500。

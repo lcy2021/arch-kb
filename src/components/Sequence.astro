@@ -1,0 +1,35 @@
+---
+// 时序图:几个角色之间按先后顺序传递消息。
+// messages 里 from/to 是 actors 的下标;from===to 表示自己处理;dashed 表示返回/异步;tone 可标红/绿/黄。
+interface Msg { from: number; to: number; text: string; dashed?: boolean; tone?: 'good' | 'bad' | 'warn' }
+interface Props { title?: string; actors: string[]; messages: Msg[]; note?: string }
+const { title, actors, messages, note } = Astro.props;
+const n = actors.length;
+const cols = `repeat(${n * 2}, 1fr)`;
+---
+<figure class="viz seq" role="img" aria-label={title ?? '时序图'}>
+	{title && <figcaption class="viz-title">🔀 {title}</figcaption>}
+	<div class="seq-body">
+		<div class="seq-actors" style={`grid-template-columns:${cols}`}>
+			{actors.map((a, i) => <div class="seq-actor" style={`grid-column:${i * 2 + 1} / span 2`}><span>{a}</span></div>)}
+		</div>
+		<div class="seq-lines" aria-hidden="true">
+			{actors.map((_, i) => <i style={`left:${((i * 2 + 1) / (n * 2)) * 100}%`}></i>)}
+		</div>
+		{messages.map((m, idx) => {
+			const self = m.from === m.to;
+			const lo = Math.min(m.from, m.to), hi = Math.max(m.from, m.to);
+			const style = self
+				? `grid-column:${lo * 2 + 2} / ${Math.min(lo * 2 + 5, n * 2 + 1)}`
+				: `grid-column:${lo * 2 + 2} / ${hi * 2 + 2}`;
+			return (
+				<div class="seq-row" style={`grid-template-columns:${cols}`}>
+					<div class={`seq-msg ${self ? 'self' : m.to > m.from ? 'right' : 'left'} ${m.dashed ? 'dashed' : ''} ${m.tone ? 't-' + m.tone : ''}`} style={style}>
+						<span class="seq-no">{idx + 1}</span><span class="seq-text">{m.text}</span>
+					</div>
+				</div>
+			);
+		})}
+	</div>
+	{note && <p class="viz-note">{note}</p>}
+</figure>

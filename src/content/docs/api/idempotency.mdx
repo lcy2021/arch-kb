@@ -13,6 +13,8 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Flow from '../../../components/Flow.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -31,6 +33,32 @@ import ImplTable from '../../../components/ImplTable.astro';
 天然**不**幂等:`POST`(创建、支付、转账)。
 
 ## 怎么做
+
+<Sequence
+  title="同一个请求被重试两次时发生了什么"
+  actors={["客户端", "服务器", "数据库"]}
+  messages={[
+    { from: 0, to: 1, text: "POST /orders(Idempotency-Key: abc)" },
+    { from: 1, to: 2, text: "写入订单 + 记录 key=abc" },
+    { from: 2, to: 1, text: "成功", dashed: true },
+    { from: 1, to: 0, text: "响应丢失(网络抖动)", dashed: true, tone: "bad" },
+    { from: 0, to: 1, text: "重试:同一个 key=abc" },
+    { from: 1, to: 2, text: "key=abc 已存在?" },
+    { from: 2, to: 1, text: "是,返回上次的结果", dashed: true, tone: "good" },
+    { from: 1, to: 0, text: "返回订单(不重复创建)", dashed: true, tone: "good" },
+  ]}
+/>
+
+<Pipeline
+  title="服务端处理一个带幂等键的请求"
+  steps={[
+    { text: "收到请求", kind: "start", icon: "📥" },
+    { text: "带 Idempotency-Key 吗?", kind: "decision", branch: { label: "没有", text: "按普通请求处理(有重复风险)", tone: "warn" } },
+    { text: "这个 key 处理过吗?", kind: "decision", branch: { label: "是", text: "直接返回上次的结果", tone: "good" } },
+    { text: "执行业务并写入 key + 结果", sub: "数据库唯一索引兜底并发" },
+    { text: "返回结果", kind: "end", tone: "good" },
+  ]}
+/>
 
 1. 客户端为每次"操作意图"生成唯一的 `Idempotency-Key`(如 UUID),重试时用同一个。
 2. 服务端先查:这个 key 处理过吗?

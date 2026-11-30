@@ -13,6 +13,7 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -39,6 +40,19 @@ import ImplTable from '../../../components/ImplTable.astro';
    - **可重复读**(MySQL InnoDB 默认):同一事务内多次读同一行,结果不变。
    - **串行化**:最严格,像排队一个个执行,最安全但最慢。
    级别越高越安全,并发性能越低。多数业务用默认即可,关键场景(如抢库存)配合**行锁**或**乐观并发**(更新时检查版本号)。
+
+<Sequence
+  title="转账事务:成功提交,出错回滚"
+  actors={["应用", "数据库"]}
+  messages={[
+    {from:0,to:1,text:"开始事务"},
+    {from:0,to:1,text:"甲账户扣 100"},
+    {from:0,to:1,text:"乙账户加 100"},
+    {from:1,to:0,text:"提交成功,两步都生效",dashed:true,tone:"good"},
+    {from:1,to:0,text:"若中途出错:回滚,都不生效",dashed:true,tone:"bad"}
+  ]}
+  note="上面最后两条是两种结局,实际只会发生其中一种。"
+/>
 
 <Aside type="caution" title="常见的坑">
 - 事务里调用外部接口:接口慢会让数据库连接被长时间占用([连接池](/data/connection-pool/)耗尽),且外部操作无法随事务回滚。

@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -48,6 +49,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 <Aside type="caution">
 角色不要膨胀。当出现"角色 A 但不含某权限、再加某例外"的需求时,说明简单 RBAC 不够用了,可考虑基于属性的模型(ABAC,按用户部门、资源状态等条件判定)或策略引擎。
 </Aside>
+
+<Pipeline
+  title="后端检查权限的过程"
+  steps={[
+    {kind:"start", text:"用户发起操作,如退款"},
+    {text:"查出用户拥有的角色"},
+    {text:"汇总角色下的全部权限"},
+    {kind:"decision", text:"有 order:refund 吗?", branch:{label:"没有", text:"默认拒绝", tone:"bad"}},
+    {kind:"end", text:"允许执行并记录", tone:"good"}
+  ]}
+/>
 
 ## 各语言落地
 

@@ -13,6 +13,7 @@ sidebar: { order: 6 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -37,6 +38,19 @@ import ImplTable from '../../../components/ImplTable.astro';
   2. 后端校验权限后,生成一个有时效的上传链接返回。
   3. 客户端直接把文件 PUT 到对象存储,流量不经过后端。
   4. 上传完成后客户端通知后端,后端把文件 key 存进数据库。
+
+<Sequence
+  title="预签名 URL 上传:文件不经过后端"
+  actors={["客户端", "后端", "对象存储"]}
+  messages={[
+    { from: 0, to: 1, text: "我要上传 a.jpg" },
+    { from: 1, to: 1, text: "校验权限、生成限时链接" },
+    { from: 1, to: 0, text: "返回预签名链接", dashed: true },
+    { from: 0, to: 2, text: "直接 PUT 文件", tone: "good" },
+    { from: 0, to: 1, text: "通知:上传完成" },
+    { from: 1, to: 1, text: "数据库保存文件 key" },
+  ]}
+/>
 
 <Aside type="caution">
 - 桶默认设为**私有**,绝不要为了省事公开读写,大量数据泄漏事故源于此。

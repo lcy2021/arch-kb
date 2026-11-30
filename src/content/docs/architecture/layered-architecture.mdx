@@ -12,6 +12,7 @@ sidebar:
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Sequence from '../../../components/Sequence.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
@@ -36,6 +37,22 @@ import ImplTable from '../../../components/ImplTable.astro';
 2. **依赖方向单向**:接口层调业务层,业务层调数据层,不能反过来。
 3. **依赖注入**:类的构造函数(或函数参数)里声明"我需要什么",由框架在运行时创建并传入。
 4. 业务层出错时抛出有含义的错误,由接口层统一转成响应(见 [错误处理](/api/error-handling/))。
+
+<Sequence
+  title="一个下单请求穿过三层"
+  actors={["用户", "接口层", "业务层", "数据层"]}
+  messages={[
+    { from: 0, to: 1, text: "提交订单" },
+    { from: 1, to: 1, text: "校验参数" },
+    { from: 1, to: 2, text: "创建订单" },
+    { from: 2, to: 2, text: "查库存、算折扣" },
+    { from: 2, to: 3, text: "保存订单" },
+    { from: 3, to: 2, text: "保存成功", dashed: true },
+    { from: 2, to: 1, text: "返回结果", dashed: true },
+    { from: 1, to: 0, text: "下单成功", dashed: true, tone: "good" },
+  ]}
+  note="箭头只会向下调用,数据层不会反过来调用业务层。"
+/>
 
 <Aside type="caution" title="常见的坑">
 - 过度分层:一个简单的增删改查硬套四五层、每层都只是转发,徒增文件数量。小项目两三层就够。

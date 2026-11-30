@@ -13,6 +13,7 @@ sidebar: { order: 2 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -34,6 +35,17 @@ import ImplTable from '../../../components/ImplTable.astro';
 2. 工具对比模型与数据库,**生成**迁移脚本。
 3. **人工检查**脚本内容(尤其是删列、改类型)。
 4. 部署时执行迁移。
+
+<Pipeline
+  title="一次迁移从改代码到上线"
+  steps={[
+    {text:"改模型代码", icon:"✏️", kind:"start"},
+    {text:"工具生成迁移脚本"},
+    {text:"人工检查:有删列/改类型?", kind:"decision", branch:{label:"是", text:"拆成多步再上线", tone:"warn"}},
+    {text:"脚本进版本库、评审"},
+    {text:"部署时自动执行", kind:"end", tone:"good"}
+  ]}
+/>
 
 <Aside type="caution" title="最常见的坑">
 删除列、改字段类型会丢数据。生产环境应分多步:先加新列 → 双写 → 迁移数据 → 再删旧列。

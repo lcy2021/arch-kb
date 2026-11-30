@@ -13,6 +13,7 @@ sidebar: { order: 3 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -33,6 +34,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 
 1. **即发即忘任务**:请求里把任务放进队列,专门的"工人进程"取出执行。底层通常是[消息队列](/middleware/message-queue/)或 Redis、数据库。
 2. **定时任务**:按 cron 表达式(如"每天 3 点")触发。
+
+<Sequence
+  title="即发即忘任务:用户不用等"
+  actors={["用户", "Web 服务", "队列", "工人进程"]}
+  messages={[
+    { from: 0, to: 1, text: "点击「导出报表」" },
+    { from: 1, to: 2, text: "放入任务" },
+    { from: 1, to: 0, text: "立刻回复:已受理", dashed: true, tone: "good" },
+    { from: 3, to: 2, text: "取出任务" },
+    { from: 3, to: 3, text: "慢慢生成报表" },
+    { from: 3, to: 3, text: "失败则按间隔重试", tone: "warn" },
+  ]}
+/>
 
 ### 选型
 

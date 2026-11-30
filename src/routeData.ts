@@ -1,8 +1,22 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
+import { groupIcons, pageIcons } from './data/icons';
+
+// 侧边栏给分组和词条加图标。getSidebar 的结果会在页面间复用,所以这里复制出新树再改标签,避免重复加前缀。
+const iconize = (entries: any[]): any[] =>
+	entries.map((e) => {
+		if (e.type === 'group') {
+			const icon = groupIcons[e.label];
+			return { ...e, label: icon ? `${icon} ${e.label}` : e.label, entries: iconize(e.entries) };
+		}
+		const slug = String(e.href).replace(/^\/|\/$/g, '');
+		const icon = pageIcons[slug];
+		return icon ? { ...e, label: `${icon} ${e.label}` } : e;
+	});
 
 // 为每个页面追加结构化数据(JSON-LD),供搜索引擎和 AI 引擎理解
 export const onRequest = defineRouteMiddleware((context) => {
 	const route = context.locals.starlightRoute;
+	route.sidebar = iconize(route.sidebar);
 	const { entry, head } = route;
 	const site = context.site?.origin ?? '';
 	const url = new URL(context.url.pathname, site || context.url.origin).href;

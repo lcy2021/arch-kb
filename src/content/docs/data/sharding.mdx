@@ -13,6 +13,7 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -42,6 +43,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 4. 清理或归档历史数据(把一年前的订单挪到归档表)。
 5. 使用数据库**原生分区**(同一张逻辑表,内部按时间或范围拆开,应用几乎无感)。
 6. 以上都不够,才考虑真正的分库分表,或改用天生分布式的数据库。
+
+<Pipeline
+  title="数据库变大后的升级阶梯"
+  steps={[
+    {text:"优化慢查询、加索引", icon:"1️⃣", kind:"start"},
+    {text:"加缓存"},
+    {text:"读写分离"},
+    {text:"归档历史数据、原生分区"},
+    {text:"仍然撑不住?", kind:"decision", branch:{label:"否", text:"到此为止,别分片", tone:"good"}},
+    {text:"分库分表或分布式数据库", kind:"end", tone:"warn"}
+  ]}
+  note="每一级都比下一级便宜得多,能停在前面就别往后走。"
+/>
 
 真要分时:
 - 选好**分片键**(如用户 ID),保证绝大多数查询都带上它。

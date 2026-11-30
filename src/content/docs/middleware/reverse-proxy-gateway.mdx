@@ -13,6 +13,7 @@ sidebar: { order: 7 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -38,6 +39,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 | Caddy | 自动申请和续期 HTTPS 证书,配置极简 | 中小项目,想省心 |
 | YARP | 微软的 .NET 反向代理库,用 C# 代码和配置扩展 | 自己写网关、需深度定制的 .NET 团队 |
 | 云网关 | 托管,含鉴权限流 | 不想自己运维 |
+
+<Sequence
+  title="一个访问经过反向代理的过程"
+  actors={["浏览器", "反向代理", "前端静态文件", "后端服务"]}
+  messages={[
+    { from: 0, to: 1, text: "HTTPS 请求 example.com/api/..." },
+    { from: 1, to: 1, text: "终止 HTTPS、限流、鉴权" },
+    { from: 1, to: 3, text: "转发 /api,带 X-Forwarded-For" },
+    { from: 3, to: 1, text: "返回结果", dashed: true },
+    { from: 1, to: 0, text: "返回给浏览器", dashed: true, tone: "good" },
+  ]}
+/>
 
 <Aside type="caution">
 应用躲在代理后面时,它看到的"客户端 IP"和"协议"都是代理的。必须让代理传递 `X-Forwarded-For`、`X-Forwarded-Proto`,并让应用**只信任自己的代理**,否则日志里的 IP、限流、生成的链接(http 还是 https)都会出错。

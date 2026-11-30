@@ -14,6 +14,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 
 <Concept />
 
@@ -63,6 +64,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 | 409 Conflict | 与现有数据冲突(如重复) |
 | 429 Too Many Requests | 被限流 |
 | 500 | 服务器自己出错了 |
+
+<Pipeline
+  title="一个请求该返回哪个状态码"
+  steps={[
+    { text: "收到请求", kind: "start", icon: "📥" },
+    { text: "格式、参数没问题?", kind: "decision", branch: { label: "否", text: "400 请求有问题", tone: "bad" } },
+    { text: "登录了吗?", kind: "decision", branch: { label: "没有", text: "401 没登录", tone: "bad" } },
+    { text: "有权限吗?", kind: "decision", branch: { label: "没有", text: "403 没权限", tone: "bad" } },
+    { text: "资源存在吗?", kind: "decision", branch: { label: "不存在", text: "404 找不到", tone: "warn" } },
+    { text: "执行成功", sub: "200 / 201 新建 / 204 无内容", kind: "end", tone: "good" },
+  ]}
+  note="服务器自己出错时返回 500。"
+/>
 
 <Aside type="caution">
 最常见的坑:不管成败都返回 200,把错误藏在响应体里。监控、网关、重试逻辑都依赖状态码,这样做它们全部失灵。

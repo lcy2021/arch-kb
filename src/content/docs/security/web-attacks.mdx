@@ -12,6 +12,7 @@ impl:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -72,6 +73,19 @@ cursor.execute("SELECT * FROM users WHERE name = %s", [name])
 - 若接口只用请求头里的 Bearer 令牌(不依赖 Cookie),CSRF 风险较小,取舍见 [JWT 与会话](/security/jwt-session/)。
 
 Django 默认开启 `CsrfViewMiddleware`;ASP.NET Core 有 Antiforgery 服务,Razor Pages/MVC 表单默认接入,Minimal API 需自行启用对应中间件。
+
+<Sequence
+  title="CSRF:借你的浏览器替你「点按钮」"
+  actors={["你的浏览器","银行网站","恶意网站"]}
+  messages={[
+    {from:0,to:1,text:"你已登录,浏览器存着 Cookie"},
+    {from:0,to:2,text:"你又打开了恶意网页",tone:"warn"},
+    {from:2,to:0,text:"页面暗中让浏览器发转账请求",dashed:true,tone:"bad"},
+    {from:0,to:1,text:"请求自动带上 Cookie",tone:"bad"},
+    {from:1,to:0,text:"没有 CSRF 令牌或 SameSite:拒绝",dashed:true,tone:"good"}
+  ]}
+  note="防守点:Cookie 设 SameSite,并要求修改类请求带 CSRF 令牌。"
+/>
 
 ## 4. CORS(跨域资源共享)
 

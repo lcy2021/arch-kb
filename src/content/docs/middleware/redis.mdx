@@ -13,6 +13,7 @@ sidebar: { order: 2 }
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -43,6 +44,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 ### 内存淘汰:满了怎么办?
 
 内存是有限的。通过 `maxmemory` 设上限,再用 `maxmemory-policy` 选策略。纯缓存常用 `allkeys-lru`(淘汰最久没用的);如果里面有不能丢的数据(如锁、会话),别用会随意淘汰的策略,并给缓存和重要数据分开部署。
+
+<Sequence
+  title="分布式锁:两个工人抢同一件事"
+  actors={["工人 1", "Redis", "工人 2"]}
+  messages={[
+    { from: 0, to: 1, text: "抢锁:不存在才设置,30 秒过期" },
+    { from: 1, to: 0, text: "成功", dashed: true, tone: "good" },
+    { from: 2, to: 1, text: "抢锁" },
+    { from: 1, to: 2, text: "失败,锁已被占用", dashed: true, tone: "bad" },
+    { from: 0, to: 1, text: "干完活,确认是自己的锁再释放" },
+    { from: 1, to: 1, text: "崩溃时 30 秒后自动过期", tone: "warn" },
+  ]}
+/>
 
 <Aside type="caution">
 别把 Redis 当唯一的数据库存放重要数据。订单、余额这类数据应以关系数据库为准(见 [数据库选型](/data/database-choice/)),Redis 只放可重建的副本或临时状态。

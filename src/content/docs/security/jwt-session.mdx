@@ -13,6 +13,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -45,6 +46,20 @@ import ImplTable from '../../../components/ImplTable.astro';
 3. **访问令牌要短命**(如 15 分钟),配合**刷新令牌**换新;刷新令牌可存库、可撤销。
 4. 签名密钥要保管好,见 [密钥与配置管理](/security/secrets-management/)。
 5. 不接受 `alg: none` 之类的算法声明,服务端固定使用自己指定的算法。
+
+<Sequence
+  title="短命访问令牌 + 刷新令牌"
+  actors={["客户端","服务器"]}
+  messages={[
+    {from:0,to:1,text:"账号密码登录"},
+    {from:1,to:0,text:"访问令牌(15 分钟)+ 刷新令牌",dashed:true},
+    {from:0,to:1,text:"带访问令牌请求接口"},
+    {from:1,to:1,text:"验签、查过期时间"},
+    {from:1,to:0,text:"返回数据",dashed:true},
+    {from:0,to:1,text:"令牌过期,用刷新令牌换新",tone:"warn"},
+    {from:1,to:0,text:"新的访问令牌",dashed:true,tone:"good"}
+  ]}
+/>
 
 ## Cookie 怎么设才安全
 

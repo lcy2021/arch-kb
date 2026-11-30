@@ -14,6 +14,7 @@ impl:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -52,6 +53,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 4. 给事件加上有用的上下文,如用户 ID(不是邮箱、手机号)。
 5. 设置告警规则:新错误出现、错误突增时通知。
 6. 把"已处理的预期错误"(如用户输入错误)排除,保持列表干净。(与 [错误处理](/api/error-handling/) 配合。)
+
+<Sequence
+  title="一个错误是怎么到达开发者手里的"
+  actors={["用户", "你的应用(含 SDK)", "错误追踪平台", "开发者"]}
+  messages={[
+    { from: 0, to: 1, text: "操作触发了异常" },
+    { from: 1, to: 1, text: "SDK 捕获,附上版本与环境", tone: "warn" },
+    { from: 1, to: 2, text: "上报到 DSN 地址" },
+    { from: 2, to: 2, text: "相同错误合并成一条" },
+    { from: 2, to: 3, text: "新错误/突增时通知", tone: "good" },
+  ]}
+/>
 
 <Aside type="caution" title="常见的坑">
 - **上报了敏感信息**:请求体里可能含密码、证件号。不要开启发送完整请求数据,并配置过滤规则。

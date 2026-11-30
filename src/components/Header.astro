@@ -2,7 +2,6 @@
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
-import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 
 const isHome = Astro.locals.starlightRoute.id === 'index';
 const path = Astro.url.pathname;
@@ -22,7 +21,6 @@ const firstTutorial = '/start/';
 	</div>
 	<div class="sl-hidden md:sl-flex print:hidden right-group">
 		<div class="sl-flex social-icons"><SocialIcons /></div>
-		<ThemeSelect />
 		<LanguageSelect />
 	</div>
 </div>

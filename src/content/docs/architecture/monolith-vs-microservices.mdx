@@ -13,6 +13,7 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
+import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
@@ -39,6 +40,18 @@ import ImplTable from '../../../components/ImplTable.astro';
 1. 起步做**模块化单体**:一个程序,但内部按业务拆成清晰的模块(订单、用户、支付),模块之间只通过明确的接口调用,各管各的数据表。
 2. 出现真实信号再拆:某模块需要独立扩容、团队多到互相阻塞、某模块需要不同技术栈。
 3. 拆的时候一次拆一个、从边界最清晰的模块开始;服务间调用要加 [超时与重试](/api/timeouts-retries/),重试配合 [幂等性](/api/idempotency/);异步协作用 [消息队列](/middleware/message-queue/);用 [容器](/ops/containers/) 部署。
+
+<Pipeline
+  title="要不要拆成微服务"
+  steps={[
+    { text: "新项目开始", kind: "start", icon: "🚀" },
+    { text: "先做模块化单体", sub: "一个程序,内部分模块" },
+    { text: "某模块要独立扩容吗?", kind: "decision", branch: { label: "要", text: "考虑拆出这个模块", tone: "warn" } },
+    { text: "团队多到互相等待吗?", kind: "decision", branch: { label: "是", text: "考虑拆出这个模块", tone: "warn" } },
+    { text: "继续用单体", sub: "没有真实信号就不拆", kind: "end", tone: "good" },
+  ]}
+  note="拆之前先确认日志追踪、自动化部署、监控已就绪。"
+/>
 
 <Aside type="caution" title="常见的坑">
 **分布式单体**:拆成了多个服务,却仍共用同一个数据库、必须一起发布。得到微服务所有的麻烦,却没有它的好处。

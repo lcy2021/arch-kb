@@ -14,6 +14,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
+import Sequence from '../../../components/Sequence.astro';
 import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
@@ -38,6 +39,19 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **确认(ack)**:消费者处理完告诉队列"可以删了"。没确认就宕机,消息会重新投递。
 - **至少一次投递**:队列保证消息"不会丢,但可能重复"。所以消费者必须做到**幂等**,重复收到也不会出错,见 [幂等性](/api/idempotency/)。
 - **死信队列**:反复处理失败的"毒消息"被转到专门的队列,留给人排查,避免一直卡住正常消息。
+
+<Sequence
+  title="消息从发出到确认"
+  actors={["生产者", "队列", "消费者"]}
+  messages={[
+    { from: 0, to: 1, text: "发送消息" },
+    { from: 1, to: 2, text: "投递消息" },
+    { from: 2, to: 2, text: "处理(要幂等)" },
+    { from: 2, to: 1, text: "确认 ack:可以删了", dashed: true, tone: "good" },
+    { from: 2, to: 1, text: "没确认就宕机", dashed: true, tone: "bad" },
+    { from: 1, to: 2, text: "重新投递(所以会重复)", tone: "warn" },
+  ]}
+/>
 
 ### 选型对比
 
