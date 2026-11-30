@@ -572,6 +572,7 @@ export const slots: Slot[] = [
 			},
 			{
 				id: 'alembic',
+				fw: ['fastapi', 'flask'],
 				name: 'Alembic',
 				kind: '开源自建',
 				summary: 'SQLAlchemy 配套的迁移工具,可对比模型和数据库的差异,自动生成变更脚本。',
@@ -588,6 +589,7 @@ export const slots: Slot[] = [
 			},
 			{
 				id: 'django-migrations',
+				fw: ['django'],
 				name: 'Django migrations',
 				kind: '框架内置',
 				summary: 'Django 框架自带的迁移功能,改了模型后自动生成迁移文件并应用到数据库。',

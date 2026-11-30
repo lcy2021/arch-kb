@@ -156,3 +156,12 @@
 .cmp-card .tag { font-size: 0.7rem; padding: 0.02rem 0.5rem; border-radius: 999px; background: var(--sl-color-gray-5); color: var(--sl-color-gray-2); }
 
 .cmp-card .pc { margin: 0.5rem 0; }
+
+/* 技术栈下拉 */
+.sel { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.sel select {
+	font: inherit; font-size: var(--sl-text-sm); color: var(--sl-color-white); background: var(--sl-color-bg-nav);
+	border: 1px solid var(--sl-color-hairline); border-radius: 0.4rem; padding: 0.25rem 0.5rem; max-width: 15rem;
+}
+.sel select:focus-visible { outline: 2px solid var(--sl-color-accent); }
+.stack-note { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); flex-basis: 100%; }

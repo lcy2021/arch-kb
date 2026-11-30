@@ -1,6 +1,7 @@
 ---
 import { layers } from '../data/builder';
 import { optionsBySlug } from '../data/components/index';
+import { slots as stackSlots } from '../data/components/stack';
 
 const moduleCount = layers.reduce((n, l) => n + l.slugs.length, 0);
 const optionCount = Object.values(optionsBySlug).reduce((n, a) => n + a.length, 0);
@@ -9,6 +10,7 @@ const stats = [
 	{ n: optionCount, label: '可选组件' },
 	{ n: 5, label: '场景模板' },
 	{ n: 2, label: '后端语言' },
+	{ n: stackSlots.find((x) => x.slug === 'frontend/frontend-framework')?.options.length ?? 0, label: '前端框架' },
 ];
 const slabDefs = [
 	{ key: 'entry', sub: 'CDN · 网关 · HTTPS' },

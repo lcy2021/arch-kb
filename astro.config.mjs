@@ -21,6 +21,10 @@ export default defineConfig({
 			head: [
 				{ tag: 'meta', attrs: { name: 'keywords', content: 'Web架构,后端架构,数据库迁移,幂等,限流,缓存,认证授权,C#,Python,ASP.NET Core,FastAPI' } },
 				{ tag: 'meta', attrs: { property: 'og:locale', content: 'zh_CN' } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/og.png` } },
+				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image', content: `${SITE}/og.png` } },
 			],
 			customCss: ['./src/styles/custom.css', './src/styles/builder.css', './src/styles/tech.css', './src/styles/diagrams.css'],
 			components: {
@@ -34,6 +38,7 @@ export default defineConfig({
 			lastUpdated: false,
 			sidebar: [
 				{ label: '怎么用', items: [{ slug: 'start' }] },
+				{ label: '前端', items: [{ autogenerate: { directory: 'frontend' } }] },
 				{ label: '怎么组织代码', items: [{ autogenerate: { directory: 'architecture' } }] },
 				{ label: '数据', items: [{ autogenerate: { directory: 'data' } }] },
 				{ label: '接口', items: [{ autogenerate: { directory: 'api' } }] },

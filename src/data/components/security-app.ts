@@ -401,6 +401,7 @@ export const slots: Slot[] = [
 			},
 			{
 				id: 'sqlalchemy',
+				fw: ['fastapi', 'flask'],
 				name: 'SQLAlchemy',
 				kind: '开源自建',
 				summary: 'Python 最常用的通用 ORM 与数据库工具包,FastAPI、Flask 等框架里常搭配使用。',
@@ -416,6 +417,7 @@ export const slots: Slot[] = [
 			},
 			{
 				id: 'django-orm',
+				fw: ['django'],
 				name: 'Django ORM',
 				kind: '框架内置',
 				summary: 'Django 框架自带的 ORM,与后台管理、表单、迁移功能一体。',

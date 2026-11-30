@@ -327,7 +327,7 @@
 :root site-search kbd { background: rgba(255, 255, 255, 0.08); color: var(--sl-color-gray-1); }
 .hero-title .t2 { text-align: left; }
 @media (max-width: 60rem) {
-	.hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+	.hero-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
 	.hero-stats li { min-width: 0; padding: 0.45rem 0.5rem; }
 	.hero-stats strong { font-size: 1.3rem; }
 	.scene { margin-top: 2rem; height: 18rem; }

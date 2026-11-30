@@ -84,6 +84,7 @@ export const slots: Slot[] = [
 			},
 			{
 				id: 'fastapi-handlers',
+				fw: ['fastapi'],
 				name: 'FastAPI 异常处理器',
 				kind: '框架内置',
 				summary: '在 FastAPI 里用 @app.exception_handler 登记"遇到某类异常就返回什么",自己决定返回的统一格式。',

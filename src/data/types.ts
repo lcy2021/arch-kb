@@ -24,6 +24,10 @@ export interface Opt {
 	cost: string;
 	/** 仅某语言适用时填;通用组件不填 */
 	lang?: 'cs' | 'py';
+	/** 仅这些 Python 框架可用(fastapi / django / flask);不填表示不限框架 */
+	fw?: string[];
+	/** 写进提示词的技术栈描述(仅后端框架、前端方案使用) */
+	stackPrompt?: string;
 	/** C# 如何接入(客户端库/集成方式),不确定就不写 */
 	cs?: string;
 	/** Python 如何接入 */

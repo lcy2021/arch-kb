@@ -266,6 +266,7 @@ export const slots: Slot[] = [
 			},
 			{
 				id: 'slowapi',
+				fw: ['fastapi'],
 				name: 'slowapi',
 				kind: '开源自建',
 				summary: '给 Python 的 FastAPI/Starlette 程序用的限流库,在接口上加一行装饰就能限制访问频率。',

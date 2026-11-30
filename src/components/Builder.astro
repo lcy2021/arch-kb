@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import { layers, presets } from '../data/builder';
 import { optionsBySlug } from '../data/components/index';
+import { versions } from '../data/stack';
 
 const docs = await getCollection('docs');
 const byId = new Map(docs.map((e) => [e.id, e]));
@@ -29,6 +30,7 @@ const payload = {
 	mods,
 	required,
 	presets,
+	stack: { versions },
 	site: Astro.site?.origin ?? '',
 };
 ---
@@ -41,13 +43,6 @@ const payload = {
 				{presets.map((p) => (
 					<button class="seg-btn tpl-card" data-key={p.key}><span class="tpl-ico">{p.icon}</span><strong>{p.name}</strong><small>{p.desc}</small><i class="tpl-tick">✓</i></button>
 				))}
-			</div>
-		</div>
-		<div class="tb-group">
-			<span class="tb-label"><b>02</b> 后端语言</span>
-			<div class="seg" id="lang">
-				<button class="seg-btn" data-lang="cs">C#</button>
-				<button class="seg-btn" data-lang="py">Python</button>
 			</div>
 		</div>
 		<div class="tb-group tb-right">
@@ -123,8 +118,10 @@ const payload = {
 	const TPL_NAMES: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用', api: '小程序后端', admin: '管理系统', shop: '电商' };
 	const OPS: Record<string, string> = { low: '运维负担:低', mid: '运维负担:中', high: '运维负担:高' };
 
-	let lang: 'cs' | 'py' = 'cs';
-	let tpl = 'webapp';
+	let lang: 'cs' | 'py' = 'py'; // 由「后端框架」模块的选择决定,默认 Python
+	const FW_SLUG = 'architecture/backend-framework';
+	const FE_SLUG = 'frontend/frontend-framework';
+	let tpl = 'blog';
 	let current = '';
 	const state: Record<string, { on: boolean; opt: string | null }> = {};
 
@@ -134,8 +131,8 @@ const payload = {
 		if (text) e.textContent = text;
 		return e;
 	};
-	const compatible = (o: Opt) => !o.lang || o.lang === lang;
-	const optsOf = (s: string): Opt[] => data.mods[s].opts.filter(compatible);
+	const compatible = (o: Opt) => (!o.lang || o.lang === lang) && (!o.fw || lang !== 'py' || !state[FW_SLUG]?.opt || o.fw.includes(state[FW_SLUG].opt as string));
+	const optsOf = (s: string): Opt[] => (s === FW_SLUG ? data.mods[s].opts : data.mods[s].opts.filter(compatible));
 	const missingRequired = (): string[] => (tpl === 'blog' ? [] : data.required.filter((s: string) => !state[s]?.on));
 
 	function defaultOpt(s: string, template: string): string | null {
@@ -154,7 +151,10 @@ const payload = {
 	}
 
 	function fixOptionsForLang() {
-		for (const s of Object.keys(state)) {
+		// 先处理后端框架:其他组件是否兼容取决于它
+		const order = [FW_SLUG, ...Object.keys(state).filter((k) => k !== FW_SLUG)];
+		for (const s of order) {
+			if (!state[s]) continue;
 			const cur = state[s].opt;
 			if (cur && !optsOf(s).some((o: Opt) => o.id === cur)) state[s].opt = state[s].on ? defaultOpt(s, tpl) : null;
 		}
@@ -168,9 +168,21 @@ const payload = {
 	function buildPrompt(): string {
 		const desc = ($('#desc') as HTMLTextAreaElement).value.trim();
 		const out: string[] = [];
-		out.push('你是一名资深后端工程师。请严格按下面的架构清单为我设计并实现项目。', '');
+		out.push('你是一名资深软件工程师。请严格按下面的架构清单为我设计并实现项目。', '');
 		out.push('# 项目', desc || '(请先向我确认业务需求)', '');
-		out.push('# 技术栈', `后端语言:${lang === 'cs' ? 'C#(ASP.NET Core, .NET 8+)' : 'Python 3.11+(FastAPI)'}`, '');
+		const vs = data.stack.versions[lang];
+		const verC = vs.items.find((x: any) => x.id === vs.default) ?? vs.items[0];
+		const pickText = (slug: string) => {
+			const o = data.mods[slug]?.opts.find((x: Opt) => x.id === state[slug]?.opt);
+			return o ? (o.stackPrompt ?? o.name) : '';
+		};
+		const feText = state[FE_SLUG]?.on ? pickText(FE_SLUG) : '';
+		out.push('# 技术栈');
+		if (state[FW_SLUG]?.on) out.push(`- 后端语言与运行时:${vs.label},${verC.prompt}`); // 纯静态站没有后端,不写语言
+		const fwText = state[FW_SLUG]?.on ? pickText(FW_SLUG) : '';
+		if (fwText) out.push(`- 后端框架:${fwText}`);
+		if (feText) out.push(`- 前端:${feText}`);
+		out.push('- 依赖版本:所有框架和库使用当前最新稳定版,不要用已停止维护的旧版本;如需偏离请说明理由', '');
 		out.push('# 必须落实的架构模块', '每个模块请在方案中说明"具体怎么实现"。已指定组件的必须使用该组件;未指定的由你推荐并说明理由与备选。', '');
 		for (const l of data.layers) {
 			const items = Object.keys(data.mods).filter((s) => data.mods[s].layer === l.key && state[s]?.on);
@@ -271,6 +283,8 @@ const payload = {
 	}
 
 	function render() {
+		const fwOpt = data.mods[FW_SLUG].opts.find((o: Opt) => o.id === state[FW_SLUG]?.opt);
+		if (fwOpt?.lang) lang = fwOpt.lang;
 		fixOptionsForLang();
 		const missing = missingRequired();
 		$$('.node').forEach((n) => {
@@ -299,7 +313,6 @@ const payload = {
 			chip.title = miss > 0 ? miss + ' 个必须模块未选' : '';
 		});
 		$$('#tpl .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.key === tpl));
-		$$('#lang .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
 		const total = data.required.length;
 		$('#progress').textContent = tpl === 'blog' ? '静态站无需逐项满足必须清单' : `必须项 ${total - missing.length}/${total}`;
 		$('#progress').classList.toggle('bad', missing.length > 0);
@@ -316,12 +329,19 @@ const payload = {
 	function snapshot() {
 		const sel: Record<string, string> = {};
 		for (const s of Object.keys(state)) if (state[s].on) sel[s] = state[s].opt ?? '';
-		return { t: tpl, l: lang, s: sel, d: ($('#desc') as HTMLTextAreaElement).value };
+		return { sv: 2, t: tpl, l: lang, s: sel, d: ($('#desc') as HTMLTextAreaElement).value };
 	}
-	function applyPayload(p: { t: string; l: string; s: Record<string, string>; d?: string }) {
+	function applyPayload(p: { sv?: number; t: string; l: string; s: Record<string, string>; d?: string }) {
 		tpl = p.t;
 		lang = p.l === 'py' ? 'py' : 'cs';
 		for (const s of Object.keys(data.mods)) state[s] = { on: s in p.s, opt: p.s[s] || null };
+		// 旧存档(sv < 2)里没有「前端框架 / 后端框架」两个模块:按当前模板补上默认选择
+		if ((p.sv ?? 1) < 2) {
+			const preset = data.presets.find((x: any) => x.key === tpl);
+			for (const slug of [FE_SLUG, FW_SLUG]) {
+				if (preset?.slugs.includes(slug)) state[slug] = { on: true, opt: defaultOpt(slug, tpl) };
+			}
+		}
 		($('#desc') as HTMLTextAreaElement).value = String(p.d ?? '');
 	}
 	function saveState() {
@@ -375,7 +395,6 @@ const payload = {
 		$$('.layer').forEach((l) => io.observe(l));
 	}
 	$$('#tpl .seg-btn').forEach((b) => b.addEventListener('click', () => applyTemplate(b.dataset.key!)));
-	$$('#lang .seg-btn').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang as 'cs' | 'py'; render(); }));
 	$$('.node').forEach((n) => {
 		const open = () => {
 			current = n.dataset.slug!;
@@ -407,5 +426,5 @@ const payload = {
 		a.click();
 	});
 
-	if (loadState()) render(); else applyTemplate('webapp');
+	if (loadState()) render(); else applyTemplate('blog');
 </script>

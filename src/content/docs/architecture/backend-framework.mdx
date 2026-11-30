@@ -1,0 +1,50 @@
+---
+title: 后端框架
+description: "后端框架决定接口、数据库和登录怎么写。对比 ASP.NET Core、FastAPI、Django、Flask,看你要自己补多少零件。"
+oneLiner: 框架是写后端的"毛坯房":它决定了接口怎么写、数据库怎么连、用户怎么登录,有的精装(Django),有的只给骨架(Flask)。
+withoutIt: 不指定框架,AI 每次可能选不同的写法,甚至自己拼出一个"迷你框架",后期没人能维护,也没法套用现成的安全和性能方案。
+stage: 建议
+impl:
+  csharp: { lib: "ASP.NET Core(Minimal API / Controllers)", maturity: stable, note: "微软官方框架,.NET 唯一主流选择" }
+  python: { lib: "FastAPI / Django / Flask", maturity: stable, note: "新项目接口首选 FastAPI,要后台选 Django" }
+sidebar:
+  order: 0
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Concept from '../../../components/Concept.astro';
+import ComponentCompare from '../../../components/ComponentCompare.astro';
+import ImplTable from '../../../components/ImplTable.astro';
+
+<Concept />
+
+## 生活类比
+
+盖房子。**Django** 像精装房,水电、橱柜、卫生间都装好了,你直接搬进去,但格局不好大改。**FastAPI** 像带管线的毛坯房,骨架和接口都规整,装修自己选。**Flask** 像一块空地加一套工具,最自由,但每面墙都要自己砌。
+
+## 怎么选
+
+1. **先定语言**:选框架就等于选了语言。团队会 C# 就选 ASP.NET Core,会 Python 就在 FastAPI / Django / Flask 里选。架构图里不同模板的默认不同:Web 应用、小程序后端默认 FastAPI,管理系统默认 Django,电商默认 ASP.NET Core;个人网站是静态站,不需要后端。
+2. **要不要现成后台**:内部管理系统需要大量"增删改查"界面,Django 自带的管理后台能省很多时间。
+3. **主要做接口还是做页面**:给小程序、App、前端提供接口,FastAPI 或 ASP.NET Core Minimal API 更顺手。
+4. **团队多不多人**:人多时偏向约定更强的框架(Django、ASP.NET Core Controllers),人少时偏向轻量框架。
+
+<Aside type="tip">
+选框架会影响后面很多选择。比如选了 Django,数据库访问自然用 Django ORM 和 Django 自带的迁移;选了 FastAPI,则常搭配 SQLAlchemy 和 Alembic。首页的架构图会随你选的框架自动过滤对不上的组件。
+</Aside>
+
+## 各语言落地
+
+<ImplTable />
+
+## 可选组件对比
+
+<ComponentCompare />
+
+## 检查清单
+
+- [ ] 明确选定了一个框架,而不是让 AI 每次临时决定
+- [ ] 选择理由清楚(团队熟悉度、是否需要后台、是否多人协作)
+- [ ] 框架和运行时版本都是仍在维护的版本
+- [ ] 目录结构有统一约定,并写进项目说明
+- [ ] 已知的限制(见上方各组件的"缺点")有对应的补法

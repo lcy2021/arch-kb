@@ -1,6 +1,7 @@
 // 侧边栏图标:分组名 → emoji、词条 slug → emoji。新增词条时在这里补一行即可(缺省不显示图标)。
 export const groupIcons: Record<string, string> = {
 	'怎么用': '🧭',
+	'前端': '🖥️',
 	'怎么组织代码': '🏗️',
 	'数据': '🗄️',
 	'接口': '🔌',
@@ -14,6 +15,8 @@ export const groupIcons: Record<string, string> = {
 export const pageIcons: Record<string, string> = {
 	start: '📖',
 	// 怎么组织代码
+	'architecture/backend-framework': '⚙️',
+	'frontend/frontend-framework': '🖼️',
 	'architecture/monolith-vs-microservices': '🧱',
 	'architecture/layered-architecture': '🥞',
 	'architecture/twelve-factor': '🔢',
