@@ -5,7 +5,6 @@ import { optionsBySlug } from '../data/components/index';
 const id = Astro.locals.starlightRoute.entry.id;
 const all = optionsBySlug[id] ?? [];
 const OPS: Record<string, string> = { low: '低', mid: '中', high: '高' };
-const TPL: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用', api: '小程序后端', admin: '管理系统', shop: '电商' };
 ---
 {all.length > 0 && (
 	<div class="compare">
@@ -32,9 +31,6 @@ const TPL: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用'
 					</p>
 				)}
 				{o.docs && <p class="lib"><a href={o.docs} target="_blank" rel="noopener noreferrer">官方资料 ↗</a></p>}
-				{o.recommendedFor && o.recommendedFor.length > 0 && (
-					<p class="rec">推荐用于:{o.recommendedFor.map((k) => TPL[k]).join('、')}</p>
-				)}
 			</details>
 		))}
 	</div>

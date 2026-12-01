@@ -229,7 +229,6 @@
 .seg-btn { transition: transform 0.15s, background 0.2s, border-color 0.2s, box-shadow 0.2s; background: rgba(255, 255, 255, 0.03); }
 .seg-btn:hover { box-shadow: 0 0 16px -4px var(--neon); transform: translateY(-1px); }
 .seg-btn.on { background: linear-gradient(110deg, #0ea5c4, #7c5cff); border-color: transparent; color: #fff; box-shadow: 0 6px 22px -6px rgba(124, 92, 255, 0.9); }
-.progress { font-family: var(--mono); text-shadow: 0 0 12px currentColor; }
 .btn { transition: transform 0.15s, box-shadow 0.2s; border-color: rgba(34, 211, 238, 0.5); }
 .btn:hover { transform: translateY(-1px); box-shadow: 0 0 18px -4px var(--neon); }
 .btn.primary { background: linear-gradient(110deg, #0ea5c4, #7c5cff); border-color: transparent; color: #fff; }
@@ -304,8 +303,15 @@
 .s-建议 { color: #fbbf24; } .s-规模大了再做 { color: #94a3b8; }
 .insp-practice { background: rgba(255, 255, 255, 0.03); }
 .studio textarea { background: rgba(5, 8, 22, 0.7); border-color: var(--sl-color-hairline); }
-#out { color: #9be7f5; box-shadow: inset 0 0 30px -18px var(--neon); }
+.out-tree, .out-preview { background: rgba(5, 8, 22, 0.7); border-color: var(--sl-color-hairline); }
+.tree-file.on { background: rgba(34, 211, 238, 0.1); border-color: var(--neon); box-shadow: 0 0 18px -8px var(--neon); }
+.tree-ico { background: rgba(34, 211, 238, 0.16); color: #9be7f5; }
+.tree-ico.prompt { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
+.out-preview-bar { background: rgba(255, 255, 255, 0.03); border-bottom-color: var(--sl-color-hairline); }
+.out-path { color: #9be7f5; }
+#out, .out-code { color: #9be7f5; box-shadow: inset 0 0 30px -18px var(--neon); }
 .studio textarea:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); }
+.tree-file:focus-visible, #out:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 .warn { border: 1px solid rgba(229, 72, 77, 0.4); }
 
 /* 滚动入场 */
@@ -338,7 +344,6 @@
 /* ===== 模板卡片 ===== */
 .toolbar { gap: 1rem 2rem; padding: 1.1rem 1.2rem; }
 .tb-tpl { flex-direction: column; align-items: stretch; flex: 1 1 100%; gap: 0.7rem; }
-.tb-label b { display: inline-grid; place-items: center; margin-right: 0.45rem; padding: 0.05rem 0.4rem; border-radius: 0.3rem; color: #031018; background: var(--neon); font-weight: 800; letter-spacing: 0; }
 #tpl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.7rem; }
 @media (max-width: 70rem) { #tpl { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .studio .tpl-card {

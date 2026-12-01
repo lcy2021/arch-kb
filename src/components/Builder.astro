@@ -40,16 +40,12 @@ const payload = {
 <div class="studio" id="studio">
 	<div class="toolbar">
 		<div class="tb-group tb-tpl">
-			<span class="tb-label"><b>01</b> 选一个项目模板,自动填好各层</span>
+			<span class="tb-label">选择项目模板</span>
 			<div class="seg" id="tpl">
 				{presets.map((p) => (
 					<button class="seg-btn tpl-card" data-key={p.key}><span class="tpl-ico">{p.icon}</span><strong>{p.name}</strong><small>{p.desc}</small><i class="tpl-tick">✓</i></button>
 				))}
 			</div>
-		</div>
-		<div class="tb-group tb-right">
-			<span class="progress" id="progress"></span>
-			<a class="btn" href="/start/">📖 教程目录</a>
 		</div>
 	</div>
 
@@ -63,7 +59,6 @@ const payload = {
 			</nav>
 			<div class="legend">
 				<span><i class="dot must"></i>必须</span><span><i class="dot sug"></i>建议</span><span><i class="dot later"></i>规模大了再做</span>
-				<span class="hint">点击模块查看组件对比;勾选框控制是否加入</span>
 			</div>
 			<div class="diagram">
 				{layers.map((l, i) => (
@@ -98,21 +93,52 @@ const payload = {
 
 	<section class="output">
 		<h2>交给 AI</h2>
-		<p class="out-hint">不是一段一次性提示词,而是一套放进项目的文件:<b>AGENTS.md</b> 让 AI 每次改代码都遵守约束,<b>docs/architecture.md</b> 记录为什么这样选,最后用一段启动提示词让 AI 开工。</p>
+		<p class="out-hint">不是一段一次性提示词,而是一套放进项目的文件:<b>AGENTS.md</b> 让 AI 每次改代码都遵守约束,<b>docs/architecture.md</b> 列出已选架构,最后用一段启动提示词让 AI 开工。</p>
 		<textarea id="desc" rows="2" placeholder="可选:用一两句话描述你的项目,例如「一个给社区团购用的小程序后端」"></textarea>
 		<div id="warn" class="warn" hidden></div>
-		<div class="out-tabs" id="outTabs" role="tablist">
-			<button class="out-tab on" data-k="agents" role="tab">AGENTS.md</button>
-			<button class="out-tab" data-k="arch" role="tab">docs/architecture.md</button>
-			<button class="out-tab" data-k="boot" role="tab">启动提示词</button>
+		<div class="out-pack">
+			<aside class="out-tree" aria-label="项目文件树">
+				<div class="tree-root"><span class="tree-label">your-project/</span></div>
+				<ul class="tree-list" role="tree">
+					<li role="none">
+						<button type="button" class="tree-file on" data-k="agents" role="treeitem" aria-selected="true">
+							<span class="tree-branch" aria-hidden="true">├──</span>
+							<span class="tree-ico" aria-hidden="true">md</span>
+							<span class="tree-meta"><strong>AGENTS.md</strong><small>根目录 · AI 长期规则</small></span>
+						</button>
+					</li>
+					<li role="none" class="tree-dir">
+						<div class="tree-folder"><span class="tree-branch" aria-hidden="true">├──</span><span class="tree-label">docs/</span></div>
+						<ul role="group">
+							<li role="none">
+								<button type="button" class="tree-file" data-k="arch" role="treeitem" aria-selected="false">
+									<span class="tree-branch nested" aria-hidden="true">│&nbsp;&nbsp;&nbsp;└──</span>
+									<span class="tree-ico" aria-hidden="true">md</span>
+									<span class="tree-meta"><strong>architecture.md</strong><small>已选架构清单</small></span>
+								</button>
+							</li>
+						</ul>
+					</li>
+					<li role="none">
+						<button type="button" class="tree-file" data-k="boot" role="treeitem" aria-selected="false">
+							<span class="tree-branch" aria-hidden="true">└──</span>
+							<span class="tree-ico prompt" aria-hidden="true">ai</span>
+							<span class="tree-meta"><strong>启动提示词</strong><small>不用保存 · 粘贴给 AI</small></span>
+						</button>
+					</li>
+				</ul>
+			</aside>
+			<div class="out-preview">
+				<div class="out-preview-bar">
+					<code class="out-path" id="outPath"></code>
+					<p class="out-where" id="outWhere"></p>
+				</div>
+				<pre id="out" class="out-code" tabindex="0"></pre>
+			</div>
 		</div>
-		<p class="out-where" id="outWhere"></p>
-		<textarea id="out" rows="16" readonly></textarea>
 		<div class="actions">
-			<button id="copy" class="btn primary">复制当前文件</button>
-			<button id="dl" class="btn">下载当前文件</button>
+			<button id="dl" class="btn primary">下载当前文件</button>
 			<button id="dlzip" class="btn">下载全部(zip)</button>
-			<button id="share" class="btn">复制页面链接</button>
 		</div>
 	</section>
 
@@ -125,7 +151,6 @@ const payload = {
 	const $ = (s: string) => document.querySelector(s) as HTMLElement;
 	const $$ = (s: string) => Array.from(document.querySelectorAll<HTMLElement>(s));
 
-	const TPL_NAMES: Record<string, string> = { blog: '个人网站', webapp: 'Web 应用', api: '小程序后端', admin: '管理系统', shop: '电商' };
 	const OPS: Record<string, string> = { low: '运维负担:低', mid: '运维负担:中', high: '运维负担:高' };
 
 	let lang: 'cs' | 'py' = 'py'; // 由「后端框架」模块的选择决定,默认 Python
@@ -208,11 +233,11 @@ const payload = {
 
 	function buildAgents(): string {
 		const sel = selected();
-		const o: string[] = ['# AGENTS.md', '', '本文件是项目的长期规则,每次改代码前先读。架构选型的理由见 docs/architecture.md。', ''];
-		o.push('## 项目', projectDesc() || '(待补充:一两句话说明这个项目做什么、给谁用)', '');
+		const o: string[] = ['# AGENTS.md', '', '本文件是项目的长期规则,每次改代码前先读。架构选型见 docs/architecture.md。', ''];
+		o.push('## 项目', projectDesc() || '待补充', '');
 		o.push('## 技术栈', ...stackLines(), '');
-		o.push('## 常用命令', '(项目初始化完成后,由 AI 补全以下命令,并保证它们真实可用)', '- 安装依赖:', '- 本地启动:', '- 运行测试:', '- 构建:', '');
-		o.push('## 架构约束', '下面是已选定模块的硬性规则。违反前必须先和我确认,并同步更新 docs/architecture.md。', '');
+		o.push('## 常用命令', '初始化完成后由 AI 补全并保证真实可用:', '- 安装依赖:', '- 本地启动:', '- 运行测试:', '- 构建:', '');
+		o.push('## 架构约束', '已选定模块的硬性规则。违反前先确认,并同步更新 docs/architecture.md。', '');
 		let n = 0;
 		for (const l of data.layers) {
 			const items = sel.filter((x) => x.layer === l.key && x.m.rules.length);
@@ -221,50 +246,39 @@ const payload = {
 			for (const x of items) for (const r of x.m.rules) { o.push(`- ${r}`); n++; }
 			o.push('');
 		}
-		if (!n) o.push('(当前没有选中带约束的模块)', '');
+		if (!n) o.push('当前没有选中带约束的模块', '');
 		const missing = missingRequired();
 		o.push('## 工作约定',
-			'- 清单之外的新模块、新依赖、新服务,先说明理由并等我同意,不要擅自引入。',
-			'- 改变任何架构选型(换数据库、换框架、加队列等),同步更新 docs/architecture.md 的"决策记录"。',
-			'- 完成前必须实际运行测试与构建,贴出结果;不要在没有验证的情况下声称完成。',
+			'- 清单之外的新模块、新依赖、新服务,先说明理由并等我同意。',
+			'- 改变架构选型时,同步更新 docs/architecture.md。',
+			'- 完成前必须实际运行测试与构建,贴出结果。',
 			'- 不确定就问,不要猜。');
-		if (missing.length) o.push(`- 以下通常必须的模块目前未采纳:${missing.map((s) => data.mods[s].title).join('、')}。涉及它们的功能先说明风险再实现。`);
+		if (missing.length) o.push(`- 以下通常必须的模块未采纳:${missing.map((s) => data.mods[s].title).join('、')}。涉及它们时先说明风险。`);
 		return o.join('\n') + '\n';
 	}
 
 	function buildArch(): string {
 		const sel = selected();
-		const o: string[] = ['# 架构说明', '', '本文件记录"选了什么、为什么选、放弃了什么"。改变选型时在这里追加决策记录,不要悄悄改代码。', ''];
-		o.push('## 项目背景', projectDesc() || '(待补充)', '', `模板:${TPL_NAMES[tpl] ?? tpl}`, '');
+		const o: string[] = ['# 架构说明', ''];
+		o.push('## 项目背景', projectDesc() || '待补充', '');
 		o.push('## 技术栈', ...stackLines(), '');
-		o.push('## 分层总览', '请求自上而下经过各层。这里只列已纳入的模块,具体取舍见"决策记录"。', '');
+		o.push('## 已选架构', '');
 		for (const l of data.layers) {
 			const items = sel.filter((x) => x.layer === l.key);
 			if (!items.length) continue;
-			o.push(`- **${l.name}**(${l.desc}):${items.map((x) => x.m.title + (x.opt ? `〔${x.opt.name}〕` : '')).join('、')}`);
-		}
-		o.push('', '## 目录结构与数据流', '(初始化完成后由 AI 补全:顶层目录各放什么;一次典型请求从入口到数据库再返回的路径。)', '');
-		o.push('## 决策记录');
-		for (const x of sel) {
-			o.push('', `### ${x.m.title}`, `- 作用:${x.m.one}`, `- 不做的后果:${x.m.without}`);
-			if (x.opt) {
-				const lib = libOf(x.opt);
-				o.push(`- 选择:${x.opt.name}${lib ? `(接入:${lib})` : ''}`, `- 理由:${x.opt.summary} 适合:${x.opt.bestFor}`);
-				if (x.opt.cons?.length) o.push(`- 代价:${x.opt.cons.join(';')}`);
-				if (x.opt.avoidWhen) o.push(`- 不适用时重新评估:${x.opt.avoidWhen}`);
-			} else if (x.m.opts.length) {
-				o.push('- 选择:未指定,由 AI 推荐一种并在此补全理由与备选');
-			} else if (libOf(x.m)) {
-				o.push(`- 推荐实现:${libOf(x.m)}`);
+			o.push(`### ${l.name}`);
+			for (const x of items) {
+				const bits = [x.m.title];
+				if (x.opt) bits.push(x.opt.name);
+				const lib = x.opt ? libOf(x.opt) : libOf(x.m);
+				if (lib) bits.push(lib);
+				else if (x.m.opts.length && !x.opt) bits.push('组件待定');
+				o.push(`- ${bits.join(' · ')}`);
 			}
-			if (data.site) o.push(`- 参考教程:${data.site}/${x.slug}/`);
+			o.push('');
 		}
-		const off = Object.keys(data.mods).filter((s) => !state[s]?.on && data.mods[s].stage !== '规模大了再做');
-		if (off.length) {
-			o.push('', '## 暂未采纳的模块', '下列模块当前不做;出现对应需求时先回来评估,不要默默绕过。', '');
-			for (const s of off) o.push(`- ${data.mods[s].title}${data.mods[s].stage === '必须' ? '(通常必须,需说明风险)' : ''}:${data.mods[s].without}`);
-		}
-		return o.join('\n') + '\n';
+		o.push('## 目录结构与数据流', '初始化完成后由 AI 补全。', '');
+		return o.join('\n');
 	}
 
 	function buildBootstrap(): string {
@@ -272,31 +286,37 @@ const payload = {
 		const o: string[] = [
 			'你是一名资深软件工程师,请为我初始化一个新项目。',
 			'',
-			'请先阅读项目根目录下的 AGENTS.md 和 docs/architecture.md,它们是本项目的规则和架构依据。如果这两个文件不存在,请先告诉我,不要自行发挥。',
+			'请先阅读项目根目录下的 AGENTS.md 和 docs/architecture.md。如果它们不存在,先告诉我,不要自行发挥。',
 			'',
-			'# 项目', projectDesc() || '(请先向我确认业务需求)', '',
+			'# 项目', projectDesc() || '请先向我确认业务需求', '',
 			'# 工作方式',
-			'1. 先输出架构方案(模块如何组合、目录结构、数据流向),等我确认后再写代码。',
+			'1. 先输出架构方案,等我确认后再写代码。',
 			'2. 确认后完成初始化:目录结构、依赖与配置、各模块的最小可运行接入。',
-			'3. 补全 AGENTS.md 里的"常用命令"和 docs/architecture.md 里的"目录结构与数据流"。',
-			'4. 交付前实际运行(启动/构建/测试),确保项目能跑通,并给出启动命令。',
-			'5. 清单之外你认为必需的模块,只指出并说明理由,不要擅自实现;不确定的地方先问我。',
+			'3. 补全 AGENTS.md 的"常用命令"和 docs/architecture.md 的"目录结构与数据流"。',
+			'4. 交付前实际运行启动/构建/测试,并给出启动命令。',
+			'5. 清单之外的模块只指出并说明理由,不要擅自实现;不确定先问我。',
 		];
 		if (missing.length) o.push('', `注意:这些通常必须的模块我没有选:${missing.map((s) => data.mods[s].title).join('、')}。请说明不做的风险。`);
 		return o.join('\n') + '\n';
 	}
 
 	type FileKey = 'agents' | 'arch' | 'boot';
-	const FILES: Record<FileKey, { name: string; where: string; build: () => string }> = {
-		agents: { name: 'AGENTS.md', where: '放在项目根目录。Codex、Cursor 等工具会自动读取;Claude Code 请再建一个只含一行 @AGENTS.md 的 CLAUDE.md。', build: buildAgents },
-		arch: { name: 'architecture.md', where: '放在项目的 docs/ 目录下,供 AI 和后来的人了解为什么这样选。', build: buildArch },
-		boot: { name: 'bootstrap-prompt.md', where: '不用保存:把前两个文件放进项目后,把这段粘贴给 AI 开始工作。', build: buildBootstrap },
+	const FILES: Record<FileKey, { name: string; path: string; where: string; build: () => string }> = {
+		agents: { name: 'AGENTS.md', path: 'AGENTS.md', where: '放在项目根目录。Codex、Cursor 等工具会自动读取;Claude Code 请再建一个只含一行 @AGENTS.md 的 CLAUDE.md。', build: buildAgents },
+		arch: { name: 'architecture.md', path: 'docs/architecture.md', where: '放在项目的 docs/ 目录下,列出已选架构。', build: buildArch },
+		boot: { name: 'bootstrap-prompt.md', path: '启动提示词(粘贴用)', where: '不用保存:把前两个文件放进项目后,把这段粘贴给 AI 开始工作。', build: buildBootstrap },
 	};
 	let outTab: FileKey = 'agents';
 	function renderOut() {
-		($('#out') as HTMLTextAreaElement).value = FILES[outTab].build();
-		$('#outWhere').textContent = FILES[outTab].where;
-		$$('.out-tab').forEach((t) => t.classList.toggle('on', t.dataset.k === outTab));
+		const f = FILES[outTab];
+		$('#out').textContent = f.build();
+		$('#outPath').textContent = f.path;
+		$('#outWhere').textContent = f.where;
+		$$('.tree-file').forEach((t) => {
+			const on = t.dataset.k === outTab;
+			t.classList.toggle('on', on);
+			t.setAttribute('aria-selected', on ? 'true' : 'false');
+		});
 	}
 
 	// 最小 zip(仅存储不压缩),避免为了打包再引入依赖
@@ -383,7 +403,6 @@ const payload = {
 			const lib = lang === 'cs' ? o.cs : o.py;
 			if (o.docs) { const a = h('a', '', '官方资料 ↗') as HTMLAnchorElement; a.href = o.docs; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.addEventListener('click', (e: Event) => e.stopPropagation()); const p = h('p', 'lib'); p.append(a); c.append(p); }
 			if (lib) { const p = h('p', 'lib'); p.append(h('b', '', `${lang === 'cs' ? 'C#' : 'Python'} 接入:`), document.createTextNode(lib)); c.append(p); }
-			if (o.recommendedFor?.length) c.append(h('p', 'rec', '推荐用于:' + o.recommendedFor.map((k: string) => TPL_NAMES[k]).join('、')));
 			const pick = h('button', 'btn' + (st.opt === o.id ? ' primary' : ''), st.opt === o.id ? '✓ 已选用' : '选用此组件');
 			pick.addEventListener('click', () => { st.opt = o.id; st.on = true; render(); });
 			c.append(pick);
@@ -422,9 +441,6 @@ const payload = {
 			chip.title = miss > 0 ? miss + ' 个必须模块未选' : '';
 		});
 		$$('#tpl .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.key === tpl));
-		const total = data.required.length;
-		$('#progress').textContent = tpl === 'blog' ? '静态站无需逐项满足必须清单' : `必须项 ${total - missing.length}/${total}`;
-		$('#progress').classList.toggle('bad', missing.length > 0);
 		const w = $('#warn');
 		w.hidden = missing.length === 0;
 		if (missing.length) w.textContent = `⚠ 有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。AGENTS.md 与启动提示词里会要求 AI 说明风险。`;
@@ -521,16 +537,10 @@ const payload = {
 	});
 	$('#desc').addEventListener('input', render);
 
-	const flash = (el: HTMLElement, text: string, back: string) => { el.textContent = text; setTimeout(() => (el.textContent = back), 1500); };
-	$('#copy').addEventListener('click', async () => { await navigator.clipboard.writeText(($('#out') as HTMLTextAreaElement).value); flash($('#copy'), '已复制 ✓', '复制当前文件'); });
-	$('.out-tab').forEach((t) => t.addEventListener('click', () => { outTab = t.dataset.k as FileKey; renderOut(); }));
-	$('#share').addEventListener('click', async () => {
-		const url = location.origin + location.pathname + '#studio';
-		await navigator.clipboard.writeText(url);
-		flash($('#share'), '链接已复制 ✓', '复制页面链接');
-	});
+	const currentText = () => FILES[outTab].build();
+	$$('.tree-file').forEach((t) => t.addEventListener('click', () => { outTab = t.dataset.k as FileKey; renderOut(); }));
 	$('#dl').addEventListener('click', () => {
-		download(new Blob([($('#out') as HTMLTextAreaElement).value], { type: 'text/markdown' }), FILES[outTab].name);
+		download(new Blob([currentText()], { type: 'text/markdown' }), FILES[outTab].name);
 	});
 	$('#dlzip').addEventListener('click', () => {
 		download(makeZip([{ path: 'AGENTS.md', text: buildAgents() }, { path: 'docs/architecture.md', text: buildArch() }]), 'arch-kb-project-docs.zip');
