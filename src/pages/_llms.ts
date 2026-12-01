@@ -17,13 +17,13 @@ const load = async (locale: Locale) => {
 const T = {
 	zh: {
 		title: '# AI 工程底座',
-		summary: '> 让 AI 写出稳定、安全、可维护的代码。选定架构与组件,生成 AGENTS.md、skills、CI 门禁与架构决策记录;每个主题都有不做的后果、各语言(Python、C#、TypeScript、Java、Go)的落地方案,以及可写入 AGENTS.md 的架构约束。',
+		summary: '> 让 AI 写出稳定、安全、可维护的代码。选定架构与组件,生成 AGENTS.md、skills、CI 门禁与架构决策记录;每个主题都有不做的后果、各语言(Python、C#、Rust、Go、TypeScript)的落地方案,以及可写入 AGENTS.md 的架构约束。',
 		list: '## 词条与蓝图', full: '## 完整内容', fullLink: '全部词条纯文本', note: '> 注意:',
 		one: '一句话', without: '不做会怎样', when: '何时需要', impl: '推荐实现', rules: '架构约束(可写入项目 AGENTS.md 的规则)',
 	},
 	en: {
 		title: '# AI Engineering Foundation',
-		summary: '> Help AI write stable, secure, maintainable code. Pick your architecture and components, then generate AGENTS.md, skills, CI gates and architecture decision records. Every topic covers the consequences of skipping it, implementation guidance for Python, C#, TypeScript, Java and Go, and architecture constraints you can put in AGENTS.md.',
+		summary: '> Help AI write stable, secure, maintainable code. Pick your architecture and components, then generate AGENTS.md, skills, CI gates and architecture decision records. Every topic covers the consequences of skipping it, implementation guidance for Python, C#, Rust, Go and TypeScript, and architecture constraints you can put in AGENTS.md.',
 		list: '## Topics and blueprints', full: '## Full content', fullLink: 'All topics as plain text', note: '> Note:',
 		one: 'Summary', without: 'Without it', when: 'When you need it', impl: 'Recommended implementations',
 		rules: 'Architecture constraints (rules you can put in a project AGENTS.md)',

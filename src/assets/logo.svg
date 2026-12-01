@@ -1,33 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1535"/>
+      <stop offset="0" stop-color="#0d1838"/>
       <stop offset="1" stop-color="#050816"/>
     </linearGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#22d3ee"/>
       <stop offset="1" stop-color="#8b5cf6"/>
     </linearGradient>
-    <linearGradient id="mid" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22d3ee" stop-opacity=".75"/>
-      <stop offset="1" stop-color="#8b5cf6" stop-opacity=".75"/>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#7ee8f8"/>
     </linearGradient>
-    <linearGradient id="low" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22d3ee" stop-opacity=".45"/>
-      <stop offset="1" stop-color="#8b5cf6" stop-opacity=".45"/>
-    </linearGradient>
-    <radialGradient id="glow" cx=".5" cy=".35" r=".6">
-      <stop offset="0" stop-color="#22d3ee" stop-opacity=".28"/>
+    <radialGradient id="glow" cx=".5" cy=".3" r=".55">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".30"/>
       <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="128" height="128" rx="28" fill="url(#bg)"/>
   <rect width="128" height="128" rx="28" fill="url(#glow)"/>
   <rect x="1.5" y="1.5" width="125" height="125" rx="26.5" fill="none" stroke="#7aa0ff" stroke-opacity=".25" stroke-width="3"/>
-  <!-- 三层架构:从下到上 -->
-  <path d="M64 70 100 88 64 106 28 88Z" fill="url(#low)" stroke="#a5f3fc" stroke-opacity=".6" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M64 52 100 70 64 88 28 70Z" fill="url(#mid)" stroke="#a5f3fc" stroke-opacity=".8" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M64 22 100 40 64 58 28 40Z" fill="url(#top)" stroke="#fff" stroke-opacity=".9" stroke-width="2.5" stroke-linejoin="round"/>
-  <!-- 顶层高光 -->
-  <path d="M64 30 82 39 64 48 46 39Z" fill="#fff" fill-opacity=".28"/>
+  <!-- AI 火花:落在底座之上 -->
+  <path d="M64 14C66.5 32 71 37 90 40C71 43 66.5 48 64 66C61.5 48 57 43 38 40C57 37 61.5 32 64 14Z" fill="url(#spark)"/>
+  <path d="M95 18C95.8 23 97 24.2 102 25C97 25.8 95.8 27 95 32C94.2 27 93 25.8 88 25C93 24.2 94.2 23 95 18Z" fill="#a5f3fc" fill-opacity=".9"/>
+  <!-- 三层底座:越往下越宽 -->
+  <rect x="46" y="74" width="36" height="11" rx="5.5" fill="url(#bar)" fill-opacity=".7"/>
+  <rect x="34" y="90" width="60" height="11" rx="5.5" fill="url(#bar)" fill-opacity=".88"/>
+  <rect x="22" y="106" width="84" height="11" rx="5.5" fill="url(#bar)"/>
 </svg>

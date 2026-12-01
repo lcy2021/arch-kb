@@ -6,7 +6,6 @@ import { localeOf, lp, pick, slugOf } from '../i18n/index';
 
 const locale = localeOf(Astro.url.pathname);
 const t = pick(locale);
-const isHome = slugOf(Astro.locals.starlightRoute.id) === 'index';
 const inTutorial = /^(frontend|architecture|data|api|middleware|security|performance|ops|blueprints|start)(\/|$)/.test(slugOf(Astro.url.pathname));
 // First sidebar group: 怎么用 / Getting started
 const firstTutorial = lp(locale, '/start/');
@@ -16,8 +15,8 @@ const firstTutorial = lp(locale, '/start/');
 	<div class="title-wrapper sl-flex"><SiteTitle /></div>
 	<div class="middle sl-flex print:hidden">
 		<nav class="main-nav sl-hidden md:sl-flex" aria-label={t('主菜单', 'Main menu')}>
-			<a href={lp(locale, '/#studio')} aria-current={isHome ? 'page' : undefined}>{t('搭建架构', 'Builder')}</a>
-			<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>{t('概念教程', 'Guides')}</a>
+			<a href={lp(locale, '/#studio')} aria-current={inTutorial ? undefined : 'page'}>{t('搭建架构', 'Builder')}</a>
+			<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>{t('选型指南', 'Guides')}</a>
 			<a href={lp(locale, '/#faq')}>{t('常见问题', 'FAQ')}</a>
 		</nav>
 	</div>
@@ -89,11 +88,22 @@ const firstTutorial = lp(locale, '/start/');
 		}
 	}
 
+	/* 菜单位置固定:不随页面是否有侧边栏/目录而变,切换页面时不跳动 */
+	@media (min-width: 50rem) {
+		.header {
+			grid-template-columns: auto 1fr auto;
+		}
+		.middle {
+			justify-content: flex-start;
+			padding-inline-start: 1.5rem;
+		}
+	}
 	.main-nav {
 		gap: 0.25rem;
 		align-items: center;
 	}
 	.main-nav a {
+		position: relative;
 		display: block;
 		padding: 0.4rem 0.75rem;
 		border-radius: 0.5rem;
@@ -102,10 +112,16 @@ const firstTutorial = lp(locale, '/start/');
 		font-size: var(--sl-text-sm);
 		font-weight: 600;
 		white-space: nowrap;
+		transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 	}
-	.main-nav a:hover,
+	.main-nav a:hover {
+		color: var(--sl-color-white);
+		background: rgba(255, 255, 255, 0.07);
+	}
+	/* 选中:强调色底 + 描边 */
 	.main-nav a[aria-current='page'] {
 		color: var(--sl-color-white);
-		background: var(--sl-color-gray-6);
+		background: var(--sl-color-accent-low);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
 	}
 </style>

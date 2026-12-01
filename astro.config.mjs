@@ -29,7 +29,7 @@ export default defineConfig({
 			locales: { root: { label: '简体中文', lang: 'zh-CN' }, en: { label: 'English', lang: 'en' } },
 			routeMiddleware: './src/routeData.ts',
 			head: [
-				{ tag: 'meta', attrs: { name: 'keywords', content: 'Web架构,后端架构,数据库迁移,幂等,限流,缓存,认证授权,AGENTS.md,Python,C#,TypeScript,Java,Go,Spring Boot,FastAPI,NestJS' } },
+				{ tag: 'meta', attrs: { name: 'keywords', content: 'Web架构,后端架构,数据库迁移,幂等,限流,缓存,认证授权,AGENTS.md,Python,C#,Rust,Go,TypeScript,Axum,Actix Web,FastAPI,NestJS' } },
 				{ tag: 'script', content: LANG_SCRIPT },
 				{ tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/og.png` } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },

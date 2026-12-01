@@ -8,6 +8,34 @@
 html {
 	min-width: var(--layout-min);
 }
+/* 视口本身不滚动:顶栏固定,滚动条只属于顶栏下方的内容区(.main-frame)。
+   窄屏(< layout-min)仍由 html 横向滚动。 */
+html {
+	height: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+:root {
+	scroll-padding-top: 0; /* 覆盖 Starlight 对 html 的 scroll-padding,改放到 .main-frame */
+}
+body {
+	height: 100%;
+}
+.page {
+	height: 100vh;
+	height: 100dvh;
+	min-height: 0;
+}
+.main-frame {
+	margin-top: var(--sl-nav-height);
+	height: calc(100vh - var(--sl-nav-height));
+	height: calc(100dvh - var(--sl-nav-height));
+	padding-top: var(--sl-mobile-toc-height);
+	overflow-x: clip; /* 装饰元素溢出只裁切,不出横向滚动条 */
+	overflow-y: auto;
+	scrollbar-gutter: stable; /* 页面长短不同也不让内容左右抖动 */
+	scroll-padding-top: calc(1.5rem + var(--sl-mobile-toc-height));
+}
 :root[data-theme='dark'] {
 	--sl-color-accent-low: #12303a;
 	--sl-color-accent: #14a3b8;

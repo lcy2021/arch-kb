@@ -70,13 +70,13 @@ for (const m of mods0) for (const s of m.extensions ?? []) {
 
 // 接入说明(ext-libs.ts):与 index.ts 相同的合并与校验
 let libsApplied = 0;
-for (const m of mods0) for (const [key, [ts, java, go]] of Object.entries(m.integrations ?? {})) {
+for (const m of mods0) for (const [key, [ts, rs, go]] of Object.entries(m.integrations ?? {})) {
 	const at = key.lastIndexOf('/');
 	const o = optionsBySlug[key.slice(0, at)]?.find((x) => x.id === key.slice(at + 1));
 	if (!o) throw new Error('接入说明指向不存在的组件: ' + key);
 	if (o.lang) throw new Error('语言专属组件不需要补接入说明: ' + key);
 	if (ts && !o.ts) o.ts = ts;
-	if (java && !o.java) o.java = java;
+	if (rs && !o.rs) o.rs = rs;
 	if (go && !o.go) o.go = go;
 	libsApplied++;
 }
@@ -104,7 +104,7 @@ const FW = 'architecture/backend-framework';
 const FE = 'frontend/frontend-framework';
 
 // 与 Builder.astro 的 compatible / defaultOpt / applyTemplate 保持一致
-function run(tplKey, lang, { fw, ui, tool = 'both', locale = 'zh', desc = '' } = {}) {
+function run(tplKey, lang, { fw, ui, tool = 'claude', locale = 'zh', desc = '' } = {}) {
 	const mods = modsByLocale[locale];
 	const data = { layers, mods };
 	const p = presets.find((x) => x.key === tplKey);
@@ -147,12 +147,12 @@ let fail = 0;
 const check = (cond, msg) => { if (!cond) { console.error('✗', msg); fail++; } };
 for (const [slug, opts] of Object.entries(optionsBySlug)) for (const o of opts) {
 	if (o.lang || !(o.cs || o.py)) continue;
-	for (const l of ['ts', 'java', 'go']) if (!o[l]) console.warn(`  (提示)${slug}/${o.id} 缺 ${l} 接入说明`);
+	for (const l of ['ts', 'rs', 'go']) if (!o[l]) console.warn(`  (提示)${slug}/${o.id} 缺 ${l} 接入说明`);
 }
 const out = process.argv[2];
 const cases = [];
 for (const l of languages) for (const t of presets) cases.push([t.key, l.id, {}]);
-cases.push(['webapp', 'py', { fw: 'django' }], ['admin', 'ts', { fw: 'nextjs-fullstack' }], ['webapp', 'ts', { fw: 'nuxt-fullstack' }], ['api', 'ts', { ui: 'api-only' }], ['admin', 'java', {}], ['admin', 'go', {}]);
+cases.push(['webapp', 'py', { fw: 'django' }], ['admin', 'ts', { fw: 'nextjs-fullstack' }], ['webapp', 'ts', { fw: 'nuxt-fullstack' }], ['api', 'ts', { ui: 'api-only' }], ['admin', 'rs', {}], ['admin', 'go', {}]);
 
 for (const [tpl, lang, o] of cases) {
 	const { files, state } = run(tpl, lang, o);
@@ -185,6 +185,16 @@ for (const [tpl, lang, o] of cases) {
 }
 const s1 = run('shop', 'cs', { tool: 'codex' }).files;
 check(!s1.some((f) => f.path === 'CLAUDE.md' || f.path.startsWith('.claude')), 'codex 模式不应含 Claude 文件');
+check(!s1.some((f) => f.path.startsWith('.cursor/')), 'codex 模式不应含 Cursor rules');
+const sCursor = run('shop', 'cs', { tool: 'cursor' }).files;
+check(!sCursor.some((f) => f.path === 'CLAUDE.md' || f.path.startsWith('.claude')), 'cursor 模式不应含 Claude 文件');
+check(sCursor.some((f) => f.path.startsWith('.agents/skills/')), 'cursor 模式应含 .agents/skills');
+check(sCursor.some((f) => f.path === '.cursor/rules/architecture.mdc'), 'cursor 模式应含 architecture.mdc');
+const archMdc = sCursor.find((f) => f.path === '.cursor/rules/architecture.mdc');
+check(archMdc && /^---\nalwaysApply: true\n---\n/.test(archMdc.text.replace(/^---\ndescription: .+\n/, '---\n')), 'architecture.mdc 应为 alwaysApply');
+check(sCursor.filter((f) => f.path.startsWith('.cursor/rules/') && f.path.endsWith('.mdc')).length >= 2, 'cursor 模式应含多条 .mdc 规则');
+const skillMdc = sCursor.find((f) => f.path === '.cursor/rules/definition-of-done.mdc');
+check(skillMdc && /alwaysApply: false/.test(skillMdc.text) && /description: /.test(skillMdc.text) && !/^---\nname: /.test(skillMdc.text), 'skill 规则应为 Cursor .mdc frontmatter');
 
 // ───── 英文输出:除用户自由文本(desc)与尚未翻译的数据外,不得出现中日韩字符 ─────
 // 做法:收集"允许出现的语料"(英文版语言数据 + 传入的 mods/组件 + desc),英文文件中的每一段汉字都必须来自语料;

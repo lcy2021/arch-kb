@@ -1,4 +1,4 @@
-// 各语言专属的组件(TypeScript / Java / Go)。这些功能位的"与语言无关"选项定义在其他文件里,
+// 各语言专属的组件(TypeScript / Rust / Go)。这些功能位的"与语言无关"选项定义在其他文件里,
 // 这里只追加该语言特有的库,由 index.ts 合并到同一个 slug。
 // 内容为 AI 辅助整理,关键决定前请对照官方文档确认。
 import type { LangId } from '../languages';
@@ -20,11 +20,11 @@ export const extensions: Slot[] = [
 				bestFor: '所有 TypeScript 后端的请求、环境变量和第三方响应校验。', avoidWhen: '团队已统一使用 class-validator(NestJS 默认)且不想引入第二套。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
-			mk('java', 'jakarta.validation(Hibernate Validator)', {
-				id: 'bean-validation', name: 'Bean Validation', summary: 'Java 标准的校验注解(@NotNull、@Size 等),Spring Boot 与 Quarkus 均内置支持。',
-				pros: ['标准规范,框架通用', '注解声明式,请求对象一目了然', '可自定义约束,支持分组校验'],
-				cons: ['复杂的跨字段规则要写自定义校验器', '默认错误结构需要自行转换为统一错误格式', '校验只在被标注 @Valid 的入口生效,漏标就失效'],
-				bestFor: '所有 Java 接口的请求体与参数校验。', avoidWhen: '规则高度动态、需要配置化时(考虑规则引擎)。',
+			mk('rs', 'validator', {
+				id: 'validator-rs', name: 'validator', summary: '用结构体字段属性声明校验规则,配合 Axum / Actix 提取器在入口拒绝脏数据。',
+				pros: ['声明式,请求结构一目了然', '与 serde 反序列化配合,类型和校验在同一处', '可自定义校验函数'],
+				cons: ['复杂跨字段规则要写自定义函数', '错误信息需要自行转成统一错误响应', '属性写错要到运行时才发现'],
+				bestFor: '所有 Rust 接口的请求体与参数校验。', avoidWhen: '规则高度动态、需要配置化时(考虑规则引擎)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 			mk('go', 'go-playground/validator', {
@@ -46,11 +46,11 @@ export const extensions: Slot[] = [
 				bestFor: '多实例部署、需要按用户或接口限流的 Node 服务。', avoidWhen: '只有单个实例且限流要求很简单(用框架自带插件)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
-			mk('java', 'Bucket4j', {
-				id: 'bucket4j', name: 'Bucket4j', summary: '基于令牌桶算法的 Java 限流库,支持本地与分布式(Redis 等)存储。',
-				pros: ['令牌桶实现成熟,支持分布式后端', '与 Spring Boot 有现成的 starter', '可按 key 细粒度限流'],
-				cons: ['分布式模式要额外引入后端与配置', '规则散落在代码里时难以统一管理', '被限流后的响应格式要自己统一'],
-				bestFor: '需要按用户 / IP / 接口限流的 Java 服务。', avoidWhen: '限流已在网关层统一实现。',
+			mk('rs', 'governor', {
+				id: 'governor', name: 'governor', summary: '基于 GCRA 的 Rust 限流库,适合单进程内按 key 限流。',
+				pros: ['实现成熟,性能好', '可按 key 做细粒度限流', '不绑定具体 Web 框架'],
+				cons: ['默认是进程内计数,多实例不共享', '分布式要自己接存储或放到网关', '被限流后的响应格式要自己统一'],
+				bestFor: '需要按用户 / IP / 接口限流的 Rust 服务。', avoidWhen: '限流已在网关层统一实现。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 			mk('go', 'golang.org/x/time/rate', {
@@ -65,11 +65,11 @@ export const extensions: Slot[] = [
 	{
 		slug: 'api/timeouts-retries',
 		options: [
-			mk('java', 'Resilience4j', {
-				id: 'resilience4j', name: 'Resilience4j', summary: 'Java 的容错库:重试、熔断、限流、舱壁隔离,与 Spring Boot 集成良好。',
-				pros: ['重试、熔断、舱壁等模式齐全', '与 Spring Boot / Micrometer 集成,指标现成', '函数式风格,易于组合'],
-				cons: ['配置项多,默认值不一定适合你的场景', '过度组合会让调用链难以理解', '必须只对幂等操作启用重试'],
-				bestFor: '调用多个下游服务的 Java 后端。', avoidWhen: '只有一两个稳定下游,简单超时即可。',
+			mk('rs', 'tower', {
+				id: 'tower-retry', name: 'tower (超时/重试)', fw: ['axum'], summary: '用 Tower 的超时与重试中间件包住对外 HTTP 调用,失败按策略重试。',
+				pros: ['超时、重试以中间件组合,不散落在业务里', '与 Axum、reqwest 同属 Tower 生态', '可按调用分别配置'],
+				cons: ['熔断、舱壁需要另选组件', '默认参数不一定适合你的下游', '只应对幂等操作启用重试'],
+				bestFor: '调用多个下游服务的 Rust 后端。', avoidWhen: '只有一两个稳定下游,简单超时即可。',
 				recommendedFor: ['api', 'shop'], defaultFor: ['api', 'shop'],
 			}),
 		],
@@ -84,10 +84,10 @@ export const extensions: Slot[] = [
 				bestFor: '发邮件、导出、第三方调用等异步任务。', avoidWhen: '只有极少量定时任务(用系统 cron 或平台定时器更简单)。',
 				recommendedFor: ['api', 'shop'], defaultFor: ['api', 'shop'],
 			}),
-			mk('java', 'Spring @Scheduled + Quartz', {
-				id: 'spring-scheduling-quartz', name: 'Spring Scheduling + Quartz', fw: ['spring-boot'], summary: '简单定时用 @Scheduled,需要持久化、集群、动态调度时用 Quartz。',
-				pros: ['@Scheduled 零额外依赖', 'Quartz 支持持久化与集群调度', '与 Spring 事务、依赖注入集成'],
-				cons: ['@Scheduled 在多实例下会重复执行,需配合 ShedLock 等分布式锁', 'Quartz 配置与表结构较重', '不是消息队列,不适合高吞吐异步任务'],
+			mk('rs', 'tokio-cron-scheduler', {
+				id: 'tokio-cron', name: 'tokio-cron-scheduler', summary: '在 Tokio 运行时里按 cron 表达式跑定时任务。',
+				pros: ['与 Tokio 同一运行时,无需另起调度器', 'cron 表达式直观', '适合报表、过期清理等轻量定时'],
+				cons: ['多实例会重复执行,需要分布式锁或单实例调度', '进程重启会丢掉内存中的任务状态', '不是消息队列,不适合高吞吐异步任务'],
 				bestFor: '定时任务、报表生成、过期清理。', avoidWhen: '需要大量异步任务削峰(用消息队列)。',
 				recommendedFor: ['api', 'admin', 'shop'], defaultFor: ['api', 'admin', 'shop'],
 			}),
@@ -117,18 +117,18 @@ export const extensions: Slot[] = [
 				bestFor: '熟悉 SQL、追求轻量与可控的项目。', avoidWhen: '团队希望高度封装、少写 SQL。',
 				recommendedFor: [],
 			}),
-			mk('java', 'spring-boot-starter-data-jpa', {
-				id: 'spring-data-jpa', name: 'Spring Data JPA(Hibernate)', fw: ['spring-boot'], summary: 'Spring 的标准数据访问方案:Repository 接口加 Hibernate,声明式查询。',
-				pros: ['Repository 接口几乎不用写实现', '事务、分页、审计集成完整', '资料与经验最丰富'],
-				cons: ['懒加载与 N+1 是常见性能坑', '复杂查询要用 JPQL 或原生 SQL', 'Hibernate 的缓存与会话模型有学习成本'],
-				bestFor: '以 CRUD 与领域模型为主的 Spring Boot 项目。', avoidWhen: '大量复杂报表查询(考虑 MyBatis 或 jOOQ)。',
+			mk('rs', 'sqlx', {
+				id: 'sqlx', name: 'SQLx', summary: '编译期可检查 SQL 的异步数据库库,没有传统 ORM 的隐式加载。',
+				pros: ['SQL 可控,可选编译期校验', '异步与连接池内置', '与 Axum 的社区搭配最常见'],
+				cons: ['动态条件查询要自己拼', '关系加载要手写', '编译期校验需要能连上数据库或使用离线数据'],
+				bestFor: '以显式 SQL 为主的 Rust 服务。', avoidWhen: '希望少写 SQL、用实体关系自动加载。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
-			mk('java', 'mybatis-spring-boot-starter', {
-				id: 'mybatis', name: 'MyBatis', summary: '自己写 SQL、由框架负责映射结果的持久层框架,国内企业使用广泛。',
-				pros: ['SQL 完全可控,复杂查询方便优化', '国内资料、团队经验多', '学习成本低'],
-				cons: ['样板(Mapper + XML)较多', '缺少内置的领域模型与关系管理', 'SQL 分散在 XML 中,需要纪律保持一致'],
-				bestFor: '复杂查询多、团队熟悉 SQL 的项目。', avoidWhen: '希望少写 SQL、以领域模型驱动。',
+			mk('rs', 'sea-orm', {
+				id: 'sea-orm', name: 'SeaORM', summary: '异步 ORM:实体、关联和迁移一体,适合 CRUD 为主的 Rust 项目。',
+				pros: ['实体与关联写法接近常见 ORM', '自带迁移工具', '异步,可配合 Axum / Actix'],
+				cons: ['复杂 SQL 仍要退回原生查询', '生成代码与宏有学习成本', '社区体量小于 SQLx'],
+				bestFor: 'CRUD 为主、希望少手写 SQL 的项目。', avoidWhen: '对 SQL 可控性和编译期检查要求很高。',
 				recommendedFor: [],
 			}),
 			mk('go', 'sqlc', {
@@ -183,11 +183,11 @@ export const extensions: Slot[] = [
 				bestFor: '所有 Node.js 后端的应用日志。', avoidWhen: '框架已强制使用其他日志体系。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
-			mk('java', 'SLF4J + Logback', {
-				id: 'logback', name: 'SLF4J + Logback(结构化)', summary: 'Java 事实标准的日志门面与实现,配合 JSON 编码输出结构化日志。',
-				pros: ['Spring Boot 默认,零配置可用', 'MDC 可携带请求 ID 与用户标识', '可切换为 JSON 格式对接日志平台'],
-				cons: ['结构化输出需要额外编码器依赖', '配置文件较繁琐', '日志级别误配会拖慢性能'],
-				bestFor: '所有 Java 后端的应用日志。', avoidWhen: '已统一使用 Log4j2 的既有体系。',
+			mk('rs', 'tracing + tracing-subscriber', {
+				id: 'tracing', name: 'tracing + tracing-subscriber', summary: 'Rust 事实标准的结构化日志与 span,可输出 JSON。',
+				pros: ['span 可携带请求 ID 贯穿调用链', 'JSON 输出便于对接日志平台', '与 Tokio、Axum 集成成熟'],
+				cons: ['订阅器与过滤器配置需要自己约定', '日志级别过细会拖慢性能', '旧代码里的 log crate 要做桥接'],
+				bestFor: '所有 Rust 后端的应用日志。', avoidWhen: '已统一使用其他日志门面且短期不迁移。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 			mk('go', 'log/slog', {
@@ -209,11 +209,11 @@ export const extensions: Slot[] = [
 				bestFor: '所有 TypeScript 后端的配置管理。', avoidWhen: '已有统一的配置中心且由它注入类型化配置。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
-			mk('java', 'Spring Boot 外部化配置', {
-				id: 'spring-config', name: 'Spring Boot 外部化配置', fw: ['spring-boot'], summary: 'application.yml 加环境变量覆盖,用 @ConfigurationProperties 绑定为类型化配置。',
-				pros: ['内置,多 profile 支持成熟', '@ConfigurationProperties 可做校验', '环境变量可覆盖任意配置'],
-				cons: ['配置来源多,优先级需要理解', '敏感配置仍需配合密钥管理', 'yaml 缩进错误难以察觉'],
-				bestFor: '所有 Spring Boot 项目。', avoidWhen: '非 Spring 项目。',
+			mk('rs', 'figment 或 envy', {
+				id: 'figment-config', name: 'figment / 环境变量', summary: '用 figment 或 envy 把环境变量和配置文件绑定为类型化配置,启动时校验。',
+				pros: ['缺失或格式错误在启动时失败', '得到带类型的配置结构', '环境变量可覆盖文件配置'],
+				cons: ['来源优先级要自己理清', '敏感配置仍需配合密钥管理', '不提供配置中心'],
+				bestFor: '所有 Rust 项目的配置管理。', avoidWhen: '已有统一配置中心注入类型化配置。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 			mk('go', 'caarlos0/env', {
@@ -228,11 +228,11 @@ export const extensions: Slot[] = [
 	{
 		slug: 'security/authn-authz',
 		options: [
-			mk('java', 'spring-boot-starter-security', {
-				id: 'spring-security', name: 'Spring Security', fw: ['spring-boot'], summary: 'Spring 的安全框架:认证、授权、会话、CSRF、OAuth2 一整套。',
-				pros: ['功能最完整,覆盖 OAuth2 / OIDC、方法级授权', 'CSRF、会话固定防护等默认开启', '与 Spring MVC 深度集成'],
-				cons: ['配置与过滤器链概念复杂,初次上手门槛高', '版本升级中配置写法变化较大', '默认行为多,容易"能跑但不安全"地误配'],
-				bestFor: '所有 Spring Boot 项目的登录与权限。', avoidWhen: '认证已完全交给外部身份服务且网关统一鉴权(仍建议保留资源服务器校验)。',
+			mk('rs', 'axum extractors + tower-sessions / jsonwebtoken', {
+				id: 'axum-auth', name: 'Axum 提取器鉴权', fw: ['axum'], summary: '用 Axum 提取器读取会话或 JWT,在进入业务前完成认证与授权。',
+				pros: ['鉴权失败在提取器阶段直接返回,路由保持干净', '会话可用 tower-sessions,无状态可用 jsonwebtoken', '可与 Tower 中间件组合'],
+				cons: ['账号、CSRF、登录流程要自己组装', '提取器漏挂就会放过某个路由', '多实例会话必须用共享存储'],
+				bestFor: '所有 Axum 项目的登录与权限。', avoidWhen: '认证已完全交给外部身份服务且网关统一鉴权(仍建议校验令牌)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 		],
@@ -240,11 +240,11 @@ export const extensions: Slot[] = [
 	{
 		slug: 'api/error-handling',
 		options: [
-			mk('java', 'ProblemDetail + @RestControllerAdvice', {
-				id: 'spring-problemdetail', name: 'ProblemDetail(RFC 9457)', fw: ['spring-boot'], summary: 'Spring 内置的标准错误响应格式,配合全局异常处理器统一输出。',
-				pros: ['标准格式,客户端易于解析', '@RestControllerAdvice 集中处理异常', '内置对常见框架异常的映射'],
-				cons: ['业务错误码需要自己扩展字段', '需要约定哪些异常对外暴露信息', '与既有自定义格式并存时要迁移'],
-				bestFor: '所有 Spring Boot 接口的统一错误响应。', avoidWhen: '客户端已强依赖其他错误结构。',
+			mk('rs', 'thiserror + axum IntoResponse', {
+				id: 'axum-error', name: 'thiserror + IntoResponse', fw: ['axum'], summary: '用 thiserror 定义错误类型,并为它实现 IntoResponse,全站统一错误响应。',
+				pros: ['错误类型集中,路由直接返回 Result', '可映射为统一的 JSON 结构', '保留错误来源,便于记日志'],
+				cons: ['业务错误码要自己扩展字段', '要约定哪些信息可以对外', '漏掉 IntoResponse 会变成文本 500'],
+				bestFor: '所有 Axum 接口的统一错误响应。', avoidWhen: '客户端已强依赖其他错误结构。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 		],
@@ -316,19 +316,12 @@ export const extensions: Slot[] = [
 	{
 		slug: 'ops/health-check',
 		options: [
-			mk('java', 'Spring Boot Actuator', {
-				id: 'spring-actuator', name: 'Spring Boot Actuator', fw: ['spring-boot'], summary: 'Spring Boot 内置的运维端点,提供 health、liveness / readiness 探针和指标。',
-				pros: ['引入依赖即有 /actuator/health,含 liveness / readiness 分组', '数据库、Redis 等依赖的健康检查自动接入', '与 Micrometer 指标、Kubernetes 探针天然配合'],
-				cons: ['默认暴露的端点要手动收紧,避免泄露内部信息', '健康检查过重会拖慢探针响应', '自定义检查需要实现 HealthIndicator'],
-				bestFor: '所有 Spring Boot 项目的健康检查与探针。', avoidWhen: '非 Spring Boot 项目。',
+			mk('rs', 'axum 路由', {
+				id: 'axum-health', name: '/healthz 手写探针', fw: ['axum'], summary: '在 Axum 上提供 /healthz,就绪探针里检查数据库等依赖。',
+				pros: ['没有额外框架,路径和检查项完全可控', '可拆成存活与就绪两个路由', '与 Kubernetes httpGet 探针直接对应'],
+				cons: ['数据库、Redis 等检查要自己写', '检查过重会拖慢探针', '指标端点需要另接 prometheus exporter'],
+				bestFor: '所有 Axum 项目的健康检查与探针。', avoidWhen: '探针已由服务网格统一提供且不需要应用级检查。',
 				recommendedFor: ALL, defaultFor: ALL,
-			}),
-			mk('java', 'SmallRye Health', {
-				id: 'quarkus-health', name: 'SmallRye Health', fw: ['quarkus'], summary: 'Quarkus 内置的 MicroProfile Health 实现,提供 live / ready / started 端点。',
-				pros: ['引入扩展即有 /q/health 端点', '标准的 MicroProfile Health 规范', '与 Kubernetes 探针对应清晰'],
-				cons: ['自定义检查要实现 HealthCheck 接口', '端点路径是 Quarkus 特有的(/q/health)', '就绪检查过重会影响探针'],
-				bestFor: '所有 Quarkus 项目的健康检查。', avoidWhen: '非 Quarkus 项目。',
-				recommendedFor: [], defaultFor: [],
 			}),
 			mk('ts', '@nestjs/terminus', {
 				id: 'nest-terminus', name: 'NestJS Terminus', fw: ['nestjs'], summary: 'NestJS 官方的健康检查模块,内置数据库、HTTP、内存等常用检查。',
@@ -342,11 +335,11 @@ export const extensions: Slot[] = [
 	{
 		slug: 'middleware/outbox-pattern',
 		options: [
-			mk('java', 'Spring Modulith 事件发布注册表', {
-				id: 'spring-modulith-events', name: 'Spring Modulith 事件发布', fw: ['spring-boot'], summary: '把应用事件持久化到数据库的发布注册表,事务提交后再投递,失败可重新投递,等价于一个现成的 outbox。',
-				pros: ['事件与业务数据在同一个事务里落库', '失败的事件可以重新投递', '与 Spring 事件机制一致,改动小'],
-				cons: ['需要引入 Spring Modulith 并接受其模块约定', '默认面向应用内事件,发往外部消息队列还需要外部化配置', '重复投递要求消费者幂等'],
-				bestFor: '已使用 Spring Boot、希望以最小代价获得可靠事件投递的项目。', avoidWhen: '不是 Spring Boot 项目,或需要完全自定义的投递流程。',
+			mk('rs', 'sqlx + 后台轮询', {
+				id: 'sqlx-outbox', name: 'SQLx Outbox 表', fw: ['axum'], summary: '业务事务里把待投递事件写入 outbox 表,后台任务轮询后再发出,失败可重试。',
+				pros: ['事件与业务数据在同一个事务里落库', '失败可以重新投递', '只依赖 SQLx,没有额外框架'],
+				cons: ['轮询间隔和行锁要自己写对', '重复投递要求消费者幂等', '多实例要用 FOR UPDATE SKIP LOCKED 避免抢同一行'],
+				bestFor: '已使用 SQLx、希望可靠投递事件的项目。', avoidWhen: '事件不必和数据库事务绑定,或投递流程要完全另做。',
 				recommendedFor: ['shop'], defaultFor: ['shop'],
 			}),
 		],
@@ -363,16 +356,5 @@ export const extensions: Slot[] = [
 			}),
 		],
 	},
-	{
-		slug: 'middleware/reverse-proxy-gateway',
-		options: [
-			mk('java', 'spring-cloud-starter-gateway', {
-				id: 'spring-cloud-gateway', name: 'Spring Cloud Gateway', summary: '基于 Spring 的 API 网关:路由、过滤器、限流、鉴权前置,用 Java 配置和扩展。',
-				pros: ['路由与过滤器可用 Java / 配置灵活扩展', '与 Spring Security、服务发现集成顺畅', '团队用同一套技术栈,排查方便'],
-				cons: ['自己要运维一个 Java 网关进程', '性能与资源开销不如专用代理(Nginx / Envoy)', '只适合已使用 Spring 体系的团队'],
-				bestFor: '已使用 Spring Boot / Spring Cloud 的微服务入口。', avoidWhen: '单体应用,或只需要简单的反向代理与 HTTPS(用 Nginx / Caddy)。',
-				recommendedFor: [],
-			}),
-		],
-	},
+
 ];

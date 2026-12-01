@@ -47,7 +47,7 @@ const slabs = slabDefs.map((d) => {
 		<p class="kicker"><i></i>ENGINEERING BASELINE FOR AI<b class="caret"></b></p>
 		<div class="hero-title" role="heading" aria-level="2">
 			<span class="t1">{t('让 AI 始终遵守你的', 'Make AI always follow your')}</span>
-			<span class="t2"><span class="rot" id="rot" data-words={t('架构约束,技术选型,安全底线,备份与回滚,发布流程', 'architecture rules,tech choices,security baseline,backup & rollback,release process')}>{t('架构约束', 'architecture rules')}</span></span>
+			<span class="t2"><span class="rot" id="rot" data-words={t('架构约束,技术选型,安全底线,代码红线,质量门禁', 'architecture rules,tech choices,security baseline,code red lines,quality gates')}>{t('架构约束', 'architecture rules')}</span></span>
 		</div>
 		<p class="hero-sub">
 			{locale === 'en' ? (<>AI writes fast but often skips constraints like <em>rate limiting, idempotency, backups and audit logs</em>. Settle the architecture, then generate AGENTS.md, skills and CI gates so it writes <em>stable, secure, maintainable</em> code.</>) : (<>AI 写得快,却常漏掉<em>限流、幂等、备份、审计</em>这类工程约束。
@@ -55,7 +55,7 @@ const slabs = slabDefs.map((d) => {
 		</p>
 		<div class="hero-cta">
 			<a class="cta primary" href="#studio">{t('搭建架构', 'Build your architecture')} <span>→</span></a>
-			<a class="cta" href={lp(locale, '/start/')}>{t('📖 概念教程', '📖 Guides')}</a>
+			<a class="cta" href={lp(locale, '/start/')}>{t('📖 选型指南', '📖 Guides')}</a>
 		</div>
 		<ul class="hero-stats">
 			{stats.map((s) => (

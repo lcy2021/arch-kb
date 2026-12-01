@@ -1,4 +1,4 @@
-type Lang = 'csharp' | 'python' | 'typescript' | 'java' | 'go';
+type Lang = 'csharp' | 'python' | 'typescript' | 'rust' | 'go';
 
 export const en: Record<
   string,
@@ -95,14 +95,14 @@ export const en: Record<
   // ---------- architecture ----------
   'architecture/backend-framework': {
     title: 'Backend framework',
-    description: 'Pick the backend language first, then the framework. Compares ASP.NET Core, FastAPI, Django, NestJS, Spring Boot, Go, and more, by how many parts you have to add yourself.',
+    description: 'Pick the backend language first, then the framework. Compares ASP.NET Core, FastAPI, Django, NestJS, Axum, Go, and more, by how many parts you have to add yourself.',
     oneLiner: 'A framework is the "shell" of a backend: it decides how endpoints are written, how the database is connected, and how users log in. Some come fully furnished (Django), others give only the skeleton (Flask).',
     withoutIt: 'Without a specified framework, the AI may choose a different style each time, or even assemble its own "mini framework" that nobody can maintain later and that cannot reuse proven security and performance solutions.',
     impl: {
       csharp: { note: 'Microsoft\'s official framework and the only mainstream choice for .NET' },
       python: { note: 'FastAPI for APIs first; choose Django when you need an admin back office' },
       typescript: { lib: 'Fastify / NestJS / Hono; full-stack: Next.js, Nuxt', note: 'NestJS for team collaboration, Fastify for lightweight APIs' },
-      java: { note: 'Spring Boot is the de facto enterprise standard' },
+      rust: { note: 'Axum on Tokio is the usual choice for new Rust services' },
       go: { note: 'Mostly the standard library, with few dependencies' },
     },
   },
@@ -243,7 +243,7 @@ export const en: Record<
       csharp: { lib: 'Server-side rendering: Blazor / Razor Pages; decoupled: any frontend + ASP.NET Core API', note: 'With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs' },
       python: { lib: 'Server-side rendering: Django templates / Jinja2; decoupled: any frontend + FastAPI / Django API', note: 'With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs' },
       typescript: { lib: 'Full-stack: Next.js / Nuxt; decoupled: any frontend + Fastify / NestJS / Hono API', note: 'Full-stack frameworks include a UI layer, so no separate frontend choice is needed' },
-      java: { lib: 'Server-side rendering: Thymeleaf; decoupled: any frontend + Spring Boot API', note: 'With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs' },
+      rust: { lib: 'Server-side rendering: Askama; decoupled: any frontend + Axum API', note: 'With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs' },
       go: { lib: 'Server-side rendering: templ / html/template; decoupled: any frontend + Go API', note: 'With server-side rendering, keep the default escaping on' },
     },
   },

@@ -6,13 +6,16 @@
 //  - AGENTS.md          每次对话都会加载:栈、命令、红线(架构约束),保持克制
 //  - docs/architecture  选型决策记录(理由 / 代价 / 备选)与实施分期
 //  - skills             按需加载的"怎么做"清单(新增接口、数据库迁移、安全审查、完成前检查)
+//  - .cursor/rules      仅 Cursor:常驻架构约束 + 按需 skill 的 .mdc 规则
 //  - CI / 配置          把能机器检查的约束变成门禁,而不是只靠自觉
 
 import type { LangId } from '../data/languages';
 import { getLangById } from '../i18n/data';
 import { pick, type Locale } from '../i18n/index';
 
-export type Tool = 'claude' | 'codex' | 'both';
+export type Tool = 'claude' | 'codex' | 'cursor';
+/** Codex and Cursor both consume AGENTS.md + .agents/skills; Cursor also gets .cursor/rules. */
+const isAgentsTool = (tool: Tool) => tool === 'codex' || tool === 'cursor';
 export type Lang = LangId;
 type Opt = any;
 type Mod = any;
@@ -311,7 +314,7 @@ function buildArch(c: PackCtx): string {
 }
 
 // ───────── Skills ─────────
-interface SkillDef { name: string; use: string; build: () => string }
+interface SkillDef { name: string; use: string; description: string; build: () => string }
 function slugBlock(c: PackCtx, slugs: string[], withPick = true): string[] {
 	const t = T(c);
 	const o: string[] = [];
@@ -338,11 +341,13 @@ function skillDefs(c: PackCtx): SkillDef[] {
 
 	if (sh.be) {
 		const fw = optOf(c, FW);
+		const desc = t('新增或修改后端 HTTP 接口(路由、处理函数、请求与响应模型)时使用,逐项落实校验、鉴权、错误结构、分页等项目约束。', 'Use when adding or changing a backend HTTP endpoint (route, handler, request and response models); applies the project constraints for validation, authorization, error format, pagination, and more.');
 		defs.push({
 			name: 'add-endpoint',
 			use: t('新增或修改 HTTP 接口时,按清单逐项落实', 'When adding or changing an HTTP endpoint, work through the checklist item by item'),
+			description: desc,
 			build: () => {
-				const o = fm('add-endpoint', t('新增或修改后端 HTTP 接口(路由、处理函数、请求与响应模型)时使用,逐项落实校验、鉴权、错误结构、分页等项目约束。', 'Use when adding or changing a backend HTTP endpoint (route, handler, request and response models); applies the project constraints for validation, authorization, error format, pagination, and more.'));
+				const o = fm('add-endpoint', desc);
 				o.push(t('# 新增接口', '# Add an endpoint'));
 				if (fw) o.push('', t(`按 ${stackText(fw)} 的惯用方式组织代码,不要自造结构。`, `Organize the code the idiomatic way for ${stackText(fw)}; do not invent your own structure.`));
 				o.push('', t('## 步骤', '## Steps'),
@@ -361,12 +366,14 @@ function skillDefs(c: PackCtx): SkillDef[] {
 	}
 
 	if (sh.be && (on(c, 'data/orm') || on(c, 'data/migrations') || on(c, 'data/database-choice'))) {
+		const desc = t('修改数据库表结构、索引、约束或做数据订正时使用:生成并审查迁移文件,保证可回滚、不锁表、不丢数据。', 'Use when changing database schema, indexes, or constraints, or when correcting data: generate and review a migration file that is reversible, does not lock tables, and does not lose data.');
 		defs.push({
 			name: 'db-migration',
 			use: t('修改表结构、索引或数据时,走迁移而不是手改', 'When changing schema, indexes, or data, use a migration instead of editing by hand'),
+			description: desc,
 			build: () => {
 				const mig = optOf(c, 'data/migrations');
-				const o = fm('db-migration', t('修改数据库表结构、索引、约束或做数据订正时使用:生成并审查迁移文件,保证可回滚、不锁表、不丢数据。', 'Use when changing database schema, indexes, or constraints, or when correcting data: generate and review a migration file that is reversible, does not lock tables, and does not lose data.'));
+				const o = fm('db-migration', desc);
 				o.push(t('# 数据库迁移', '# Database migration'), '');
 				const migTxt = mig ? `${mig.name}${libOf(c, mig) ? t(`(${libOf(c, mig)})`, ` (${libOf(c, mig)})`) : ''}` : t('使用项目已选定的迁移工具', 'use the migration tool already chosen for this project');
 				o.push(t(`迁移工具:${migTxt}。禁止手改线上表。`, `Migration tool: ${migTxt}. Never edit production tables by hand.`), '');
@@ -384,48 +391,128 @@ function skillDefs(c: PackCtx): SkillDef[] {
 		});
 	}
 
-	defs.push({
-		name: 'security-review',
-		use: t('改动涉及登录、权限、输入、文件、密钥或依赖时,做安全审查', 'When a change touches login, permissions, input, files, secrets, or dependencies, run a security review'),
-		build: () => {
-			const o = fm('security-review', t('审查改动的安全性:认证与授权、输入校验、注入与越权、密钥与日志泄露、依赖风险。涉及登录、权限、上传、支付或新依赖时使用。', 'Review a change for security: authentication and authorization, input validation, injection and privilege escalation, secret and log leakage, and dependency risk. Use when the change involves login, permissions, uploads, payments, or new dependencies.'));
-			o.push(t('# 安全审查', '# Security review'), '', t('只做审查并报告,除非被明确要求,不要直接改代码。', 'Review and report only; do not change code unless explicitly asked.'), '');
-			o.push(t('## 步骤', '## Steps'), t('1. 读取本次 diff 与相关调用链,不要只看被改动的行。', '1. Read this diff and the related call chains, not just the changed lines.'), t('2. 逐项核对下方清单,每项给出"通过 / 不适用 / 问题"。', '2. Check each item below and mark it "pass", "not applicable", or "issue".'), t('3. 按严重度(高/中/低)列出问题:位置、触发方式、修复建议。', '3. List issues by severity (high/medium/low) with location, how it is triggered, and a suggested fix.'), '');
-			o.push(t('## 通用检查', '## General checks'),
-				t('- 每个新接口是否默认需要登录;公开接口是否显式白名单。', '- Does every new endpoint require login by default, and are public endpoints explicitly allowlisted?'),
-				t('- 访问资源时是否校验归属,而不是只凭客户端传来的 ID(越权)。', '- Is resource ownership verified on access, rather than trusting only an ID sent by the client (privilege escalation)?'),
-				t('- 所有外部输入是否校验;是否存在字符串拼接 SQL、命令或路径。', '- Is all external input validated, and is any SQL, command, or path built by string concatenation?'),
-				t('- 日志、错误信息、响应中是否出现密码、令牌、密钥或个人敏感信息。', '- Do logs, error messages, or responses expose passwords, tokens, keys, or personal sensitive data?'),
-				t('- 新增依赖是否必要、是否在维护、是否有已知漏洞。', '- Is each new dependency necessary, maintained, and free of known vulnerabilities?'), '');
-			const items = slugBlock(c, ['security/authn-authz', 'security/password-hashing', 'security/jwt-session', 'security/oauth-sso', 'security/rbac', 'security/web-attacks', 'security/secrets-management', 'security/audit-log', 'security/https-tls', 'api/validation', 'api/rate-limiting', 'middleware/object-storage']);
-			if (items.length) o.push(t('## 本项目约束', '## Project constraints'), ...items, '');
-			return o.join('\n');
-		},
+	{
+		const desc = t('审查改动的安全性:认证与授权、输入校验、注入与越权、密钥与日志泄露、依赖风险。涉及登录、权限、上传、支付或新依赖时使用。', 'Review a change for security: authentication and authorization, input validation, injection and privilege escalation, secret and log leakage, and dependency risk. Use when the change involves login, permissions, uploads, payments, or new dependencies.');
+		defs.push({
+			name: 'security-review',
+			use: t('改动涉及登录、权限、输入、文件、密钥或依赖时,做安全审查', 'When a change touches login, permissions, input, files, secrets, or dependencies, run a security review'),
+			description: desc,
+			build: () => {
+				const o = fm('security-review', desc);
+				o.push(t('# 安全审查', '# Security review'), '', t('只做审查并报告,除非被明确要求,不要直接改代码。', 'Review and report only; do not change code unless explicitly asked.'), '');
+				o.push(t('## 步骤', '## Steps'), t('1. 读取本次 diff 与相关调用链,不要只看被改动的行。', '1. Read this diff and the related call chains, not just the changed lines.'), t('2. 逐项核对下方清单,每项给出"通过 / 不适用 / 问题"。', '2. Check each item below and mark it "pass", "not applicable", or "issue".'), t('3. 按严重度(高/中/低)列出问题:位置、触发方式、修复建议。', '3. List issues by severity (high/medium/low) with location, how it is triggered, and a suggested fix.'), '');
+				o.push(t('## 通用检查', '## General checks'),
+					t('- 每个新接口是否默认需要登录;公开接口是否显式白名单。', '- Does every new endpoint require login by default, and are public endpoints explicitly allowlisted?'),
+					t('- 访问资源时是否校验归属,而不是只凭客户端传来的 ID(越权)。', '- Is resource ownership verified on access, rather than trusting only an ID sent by the client (privilege escalation)?'),
+					t('- 所有外部输入是否校验;是否存在字符串拼接 SQL、命令或路径。', '- Is all external input validated, and is any SQL, command, or path built by string concatenation?'),
+					t('- 日志、错误信息、响应中是否出现密码、令牌、密钥或个人敏感信息。', '- Do logs, error messages, or responses expose passwords, tokens, keys, or personal sensitive data?'),
+					t('- 新增依赖是否必要、是否在维护、是否有已知漏洞。', '- Is each new dependency necessary, maintained, and free of known vulnerabilities?'), '');
+				const items = slugBlock(c, ['security/authn-authz', 'security/password-hashing', 'security/jwt-session', 'security/oauth-sso', 'security/rbac', 'security/web-attacks', 'security/secrets-management', 'security/audit-log', 'security/https-tls', 'api/validation', 'api/rate-limiting', 'middleware/object-storage']);
+				if (items.length) o.push(t('## 本项目约束', '## Project constraints'), ...items, '');
+				return o.join('\n');
+			},
+		});
+	}
+
+	{
+		const desc = t('在宣布任务完成、提交代码或创建 PR 之前使用。逐项运行验证命令并核对本项目的架构约束,如实汇报结果。', 'Use before declaring a task done, committing code, or creating a PR. Run each verification command, check the project architecture constraints, and report the results honestly.');
+		defs.push({
+			name: 'definition-of-done',
+			use: t('宣布完成、提交或开 PR 之前的最后检查', 'Final check before declaring work done, committing, or opening a PR'),
+			description: desc,
+			build: () => {
+				const col = t(':', ': ');
+				const o = fm('definition-of-done', desc);
+				o.push(t('# 完成前检查', '# Definition of done'), '');
+				o.push(t('## 1. 运行验证(必须实际执行,贴出输出)', '## 1. Run verification (must actually execute; paste the output)'));
+				const gs = gates(c);
+				if (gs.length) for (const g of gs) o.push(`- \`${inDir(g.dir, g.cmd)}\`${col}${g.name}`);
+				else o.push(t('- 运行项目的测试与构建命令(见 AGENTS.md)。', '- Run the project test and build commands (see AGENTS.md).'));
+				o.push('', t('## 2. 核对约束', '## 2. Check constraints'),
+					t('- 本次改动涉及的模块,逐条对照 AGENTS.md「架构约束」与「语言规范」。', '- For each module touched by this change, check every rule in the "Architecture constraints" and "Language conventions" sections of AGENTS.md.'),
+					t('- 是否新增了清单之外的依赖、服务或模块?有则停下来请示。', '- Did you add any dependency, service, or module outside the list? If so, stop and ask first.'),
+					t('- 选型发生变化时,docs/architecture.md 已同步更新。', '- If a technology choice changed, docs/architecture.md has been updated.'),
+					t('- 新增配置项已写入 `.env.example`,且没有提交任何真实密钥。', '- New configuration keys are added to `.env.example`, and no real secret is committed.'), '',
+					t('## 3. 汇报', '## 3. Report'),
+					t('- 改了什么、验证命令的真实输出、未完成或有风险的地方。', '- State what changed, the real output of the verification commands, and anything unfinished or risky.'),
+					t('- 没有运行的检查要明说原因,不要用"应该可以"代替。', '- Explain why any check was not run; never substitute "it should work".'), '');
+				return o.join('\n');
+			},
+		});
+	}
+	return defs;
+}
+
+// ───────── Cursor project rules (.mdc) ─────────
+function mdcFm(fields: { description?: string; alwaysApply: boolean }): string[] {
+	const o = ['---'];
+	if (fields.description) o.push(`description: ${JSON.stringify(fields.description)}`);
+	o.push(`alwaysApply: ${fields.alwaysApply}`, '---', '');
+	return o;
+}
+/** Strip Agent Skills YAML frontmatter so the body can be wrapped as a Cursor .mdc rule. */
+function skillBody(text: string): string {
+	return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '');
+}
+function buildCursorRules(c: PackCtx): PackFile[] {
+	const t = T(c);
+	const sep = t('、', ', ');
+	const sel = selected(c);
+	const files: PackFile[] = [];
+	const where = t('放在 .cursor/rules/。Cursor 按 alwaysApply / description 自动纳入对话。', 'Place in .cursor/rules/. Cursor includes them in chat based on alwaysApply / description.');
+
+	const arch: string[] = [
+		...mdcFm({
+			description: t('项目架构硬性约束、语言规范与工作约定,每次对话都适用', 'Hard architecture constraints, language conventions, and working agreements for this project; apply to every chat'),
+			alwaysApply: true,
+		}),
+		t('# 架构约束', '# Architecture constraints'),
+		t('技术栈与命令以根目录 AGENTS.md 为准;选型理由与分期见 docs/architecture.md。违反下列硬性规则前先确认,并同步更新 docs/architecture.md。', 'Tech stack and commands follow AGENTS.md in the repository root; selection rationale and phases are in docs/architecture.md. Get confirmation before breaking any hard rule below, and update docs/architecture.md accordingly.'),
+		'',
+	];
+	const cr = codeRules(c);
+	if (cr.length) {
+		arch.push(t('## 语言规范', '## Language conventions'));
+		for (const x of cr) {
+			if (cr.length > 1) arch.push(`### ${x.title}`);
+			for (const r of x.rules) arch.push(`- ${r}`);
+		}
+		arch.push('');
+	}
+	let n = 0;
+	for (const l of c.data.layers) {
+		const items = sel.filter((x) => x.layer === l.key && ruleItems(c, x).length);
+		if (!items.length) continue;
+		arch.push(`### ${l.name}`);
+		for (const x of items) for (const r of ruleItems(c, x)) { arch.push(`- ${r}`); n++; }
+		arch.push('');
+	}
+	if (!n) arch.push(t('当前没有选中带约束的模块', 'No selected module carries constraints.'), '');
+	arch.push(t('## 工作约定', '## Working agreements'),
+		t('- 清单之外的新模块、新依赖、新服务,先说明理由并等我同意。', '- For any new module, dependency, or service outside the list, explain why and wait for my approval.'),
+		t('- 改变架构选型时,同步更新 docs/architecture.md。', '- When an architecture choice changes, update docs/architecture.md in the same change.'),
+		t('- 完成前必须实际运行验证命令并贴出输出;不要写"应该可以"。', '- Before finishing, run the verification commands and paste their real output; never write "it should work".'),
+		t('- 不确定就问,不要猜。', '- If unsure, ask; do not guess.'));
+	if (c.missing.length) arch.push(t(`- 以下通常必须的模块未采纳:${c.missing.map((s) => c.data.mods[s].title).join('、')}。涉及它们时先说明风险。`, `- These normally required modules were not adopted: ${c.missing.map((s) => c.data.mods[s].title).join(sep)}. State the risk before touching anything related to them.`));
+	arch.push('');
+	files.push({
+		path: '.cursor/rules/architecture.mdc',
+		kind: 'doc',
+		note: t('常驻:架构红线与工作约定', 'Always on: architecture hard limits and working agreements'),
+		where,
+		text: arch.join('\n'),
 	});
 
-	defs.push({
-		name: 'definition-of-done',
-		use: t('宣布完成、提交或开 PR 之前的最后检查', 'Final check before declaring work done, committing, or opening a PR'),
-		build: () => {
-			const col = t(':', ': ');
-			const o = fm('definition-of-done', t('在宣布任务完成、提交代码或创建 PR 之前使用。逐项运行验证命令并核对本项目的架构约束,如实汇报结果。', 'Use before declaring a task done, committing code, or creating a PR. Run each verification command, check the project architecture constraints, and report the results honestly.'));
-			o.push(t('# 完成前检查', '# Definition of done'), '');
-			o.push(t('## 1. 运行验证(必须实际执行,贴出输出)', '## 1. Run verification (must actually execute; paste the output)'));
-			const gs = gates(c);
-			if (gs.length) for (const g of gs) o.push(`- \`${inDir(g.dir, g.cmd)}\`${col}${g.name}`);
-			else o.push(t('- 运行项目的测试与构建命令(见 AGENTS.md)。', '- Run the project test and build commands (see AGENTS.md).'));
-			o.push('', t('## 2. 核对约束', '## 2. Check constraints'),
-				t('- 本次改动涉及的模块,逐条对照 AGENTS.md「架构约束」与「语言规范」。', '- For each module touched by this change, check every rule in the "Architecture constraints" and "Language conventions" sections of AGENTS.md.'),
-				t('- 是否新增了清单之外的依赖、服务或模块?有则停下来请示。', '- Did you add any dependency, service, or module outside the list? If so, stop and ask first.'),
-				t('- 选型发生变化时,docs/architecture.md 已同步更新。', '- If a technology choice changed, docs/architecture.md has been updated.'),
-				t('- 新增配置项已写入 `.env.example`,且没有提交任何真实密钥。', '- New configuration keys are added to `.env.example`, and no real secret is committed.'), '',
-				t('## 3. 汇报', '## 3. Report'),
-				t('- 改了什么、验证命令的真实输出、未完成或有风险的地方。', '- State what changed, the real output of the verification commands, and anything unfinished or risky.'),
-				t('- 没有运行的检查要明说原因,不要用"应该可以"代替。', '- Explain why any check was not run; never substitute "it should work".'), '');
-			return o.join('\n');
-		},
-	});
-	return defs;
+	for (const s of skillDefs(c)) {
+		files.push({
+			path: `.cursor/rules/${s.name}.mdc`,
+			kind: 'doc',
+			note: s.use,
+			where,
+			text: [...mdcFm({ description: s.description, alwaysApply: false }), skillBody(s.build())].join('\n').replace(/\n+$/, '\n'),
+		});
+	}
+	return files;
 }
 
 // ───────── CI 与配置文件 ─────────
@@ -470,7 +557,9 @@ function buildBootstrap(c: PackCtx): string {
 	const o: string[] = [
 		t('你是一名资深软件工程师,请按这套约束为我搭建或整改项目。', 'You are a senior software engineer. Build or retrofit my project according to this set of constraints.'),
 		'',
-		t('先阅读根目录的 AGENTS.md、docs/architecture.md,以及 skills 目录下的各项 skill。缺少任何一个,先告诉我,不要自行发挥。', 'First read AGENTS.md and docs/architecture.md in the repository root, plus every skill in the skills directories. If any of them is missing, tell me before doing anything else; do not improvise.'),
+		c.tool === 'cursor'
+			? t('先阅读根目录的 AGENTS.md、docs/architecture.md、.cursor/rules/ 下的规则,以及 .agents/skills 目录下的各项 skill。缺少任何一个,先告诉我,不要自行发挥。', 'First read AGENTS.md and docs/architecture.md in the repository root, the rules under .cursor/rules/, and every skill in .agents/skills. If any of them is missing, tell me before doing anything else; do not improvise.')
+			: t('先阅读根目录的 AGENTS.md、docs/architecture.md,以及 skills 目录下的各项 skill。缺少任何一个,先告诉我,不要自行发挥。', 'First read AGENTS.md and docs/architecture.md in the repository root, plus every skill in the skills directories. If any of them is missing, tell me before doing anything else; do not improvise.'),
 		'',
 		t('# 项目', '# Project'), c.desc || t('请先向我确认业务需求', 'Ask me to confirm the business requirements first'), '',
 		t('# 工作方式', '# How to work'),
@@ -496,15 +585,16 @@ export function buildPack(c: PackCtx): PackFile[] {
 	const files: PackFile[] = [];
 	const pre = (d: string) => (d === '.' ? '' : d + '/');
 	files.push({ path: 'AGENTS.md', kind: 'doc', note: t('长期规则:栈、命令、红线', 'Long-term rules: stack, commands, hard limits'), where: t('放在项目根目录。Codex、Cursor 等工具会自动读取。', 'Place in the project root. Tools such as Codex and Cursor read it automatically.'), text: buildAgents(c) });
-	if (c.tool !== 'codex') files.push({ path: 'CLAUDE.md', kind: 'doc', note: t('Claude Code 入口', 'Claude Code entry point'), where: t('Claude Code 读取 CLAUDE.md,这里引用 AGENTS.md,避免两份规则不一致。', 'Claude Code reads CLAUDE.md; it references AGENTS.md here so the two never drift apart.'), text: '@AGENTS.md\n' });
+	if (!isAgentsTool(c.tool)) files.push({ path: 'CLAUDE.md', kind: 'doc', note: t('Claude Code 入口', 'Claude Code entry point'), where: t('Claude Code 读取 CLAUDE.md,这里引用 AGENTS.md,避免两份规则不一致。', 'Claude Code reads CLAUDE.md; it references AGENTS.md here so the two never drift apart.'), text: '@AGENTS.md\n' });
 	files.push({ path: 'docs/architecture.md', kind: 'doc', note: t('选型决策与实施分期', 'Selection decisions and phased plan'), where: t('放在项目的 docs/ 目录下。选型变化时必须同步更新。', 'Place in the docs/ directory of the project. Update it whenever a selection changes.'), text: buildArch(c) });
 
-	const dirs = c.tool === 'claude' ? ['.claude/skills'] : c.tool === 'codex' ? ['.agents/skills'] : ['.claude/skills', '.agents/skills'];
+	const dirs = isAgentsTool(c.tool) ? ['.agents/skills'] : ['.claude/skills'];
 	for (const d of dirs) {
 		for (const s of skillDefs(c)) {
 			files.push({ path: `${d}/${s.name}/SKILL.md`, kind: 'skill', note: s.use, where: t(`放在 ${d}/${s.name}/。仅在任务相关时加载,不占用常驻上下文。`, `Place in ${d}/${s.name}/. Loaded only when the task is relevant, so it does not use permanent context.`), text: s.build() });
 		}
 	}
+	if (c.tool === 'cursor') files.push(...buildCursorRules(c));
 
 	const ci = c.state['ops/ci-cd'];
 	// 用户明确选了其他 CI 工具才不生成;没选 CI 模块时也给出骨架,门禁不应该是可选项

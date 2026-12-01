@@ -23,15 +23,15 @@ for (const f of Object.values(files)) {
 	}
 }
 
-// 语言无关组件在各语言下的接入说明(ext-libs.ts):键为 "slug/组件 id",值为 [ts, java, go]
+// 语言无关组件在各语言下的接入说明(ext-libs.ts):键为 "slug/组件 id",值为 [ts, rs, go]
 for (const f of Object.values(files) as { integrations?: Record<string, [string, string, string]> }[]) {
-	for (const [key, [ts, java, go]] of Object.entries(f.integrations ?? {})) {
+	for (const [key, [ts, rs, go]] of Object.entries(f.integrations ?? {})) {
 		const at = key.lastIndexOf('/');
 		const o = optionsBySlug[key.slice(0, at)]?.find((x) => x.id === key.slice(at + 1));
 		if (!o) throw new Error(`接入说明指向不存在的组件: ${key}`);
 		if (o.lang) throw new Error(`语言专属组件不需要补接入说明: ${key}`);
 		if (ts && !o.ts) o.ts = ts;
-		if (java && !o.java) o.java = java;
+		if (rs && !o.rs) o.rs = rs;
 		if (go && !o.go) o.go = go;
 	}
 }

@@ -34,7 +34,7 @@ export interface OptBase {
 	ui?: 'builtin';
 	/** 写进提示词的技术栈描述(仅后端框架、前端方案使用) */
 	stackPrompt?: string;
-	/** 各语言如何接入(键为语言 id,如 cs / py / ts / java / go);不确定就不写 */
+	/** 各语言如何接入(键为语言 id,如 py / cs / rs / go / ts);不确定就不写 */
 	/** 选中该组件后追加到 AGENTS.md 的约束(祈使句,可在 review 中检查;只写该组件特有的、AI 容易违反的) */
 	rules?: string[];
 	/** 官方资料链接(由 docs-links.ts 按组件名自动补上,不必手填) */

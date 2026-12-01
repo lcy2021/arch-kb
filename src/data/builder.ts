@@ -1,7 +1,7 @@
 // 架构图的分层与场景预设。标题、一句话、阶段、推荐库都从词条 frontmatter 读取,
 // 这里只管"放哪一层"和"哪个场景选哪些"。
 export const layers = [
-	{ key: 'stack', name: '语言与框架', desc: '后端语言、框架,以及界面怎么做(服务端渲染 / 独立前端)', color: '#ec4899',
+	{ key: 'stack', name: '框架', desc: '后端语言、框架,以及界面怎么做(服务端渲染 / 独立前端)', color: '#ec4899',
 		slugs: ['architecture/backend-framework', 'frontend/frontend-framework'] },
 	{ key: 'entry', name: '入口', desc: '用户的请求最先到达这里', color: '#7c5cff',
 		slugs: ['performance/cdn', 'middleware/reverse-proxy-gateway', 'security/https-tls', 'performance/load-balancing', 'api/rate-limiting'] },
@@ -21,14 +21,14 @@ export const layers = [
 
 // base: 'required' = 在所有"必须"项的基础上叠加;'none' = 只用 slugs
 export const presets = [
-	{ key: 'blog', name: '个人网站 / 作品集', icon: '🖼️', desc: '纯展示,没有用户登录', base: 'none',
+	{ key: 'blog', name: '个人网站 / 作品集', icon: '🖼️', desc: '纯展示', base: 'none',
 		slugs: ['frontend/frontend-framework', 'security/https-tls', 'performance/cdn', 'ops/ci-cd'] },
-	{ key: 'webapp', name: '带登录的 Web 应用', icon: '🔐', desc: '注册登录 + 数据存储', base: 'required',
+	{ key: 'webapp', name: '带登录的 Web 应用', icon: '🔐', desc: '登录 + 存数据', base: 'required',
 		slugs: ['architecture/backend-framework', 'frontend/frontend-framework', 'data/orm', 'architecture/layered-architecture', 'performance/caching', 'middleware/redis', 'ops/containers', 'security/audit-log', 'data/database-choice', 'ops/config-environments', 'ops/testing-strategy', 'api/error-handling'] },
-	{ key: 'api', name: '小程序 / App 后端', icon: '📱', desc: '给手机端提供接口', base: 'required',
+	{ key: 'api', name: '小程序 / App 后端', icon: '📱', desc: '给客户端接口', base: 'required',
 		slugs: ['architecture/backend-framework', 'frontend/frontend-framework', 'api/idempotency', 'data/orm', 'api/versioning', 'middleware/redis', 'middleware/background-jobs', 'middleware/object-storage', 'performance/caching', 'ops/containers', 'architecture/layered-architecture', 'data/database-choice', 'ops/config-environments', 'ops/testing-strategy', 'api/error-handling'] },
-	{ key: 'admin', name: '内部管理系统', icon: '🗂️', desc: '员工使用,权限和审计重要', base: 'required',
+	{ key: 'admin', name: '内部管理系统', icon: '🗂️', desc: '权限 + 审计', base: 'required',
 		slugs: ['architecture/backend-framework', 'frontend/frontend-framework', 'security/rbac', 'security/audit-log', 'data/orm', 'architecture/layered-architecture', 'ops/containers', 'data/database-choice', 'ops/config-environments', 'ops/testing-strategy', 'api/error-handling'] },
-	{ key: 'shop', name: '电商 / 订单支付', icon: '🛒', desc: '涉及钱,不能丢单、不能重复扣款', base: 'required',
+	{ key: 'shop', name: '电商 / 订单支付', icon: '🛒', desc: '订单与支付', base: 'required',
 		slugs: ['architecture/backend-framework', 'frontend/frontend-framework', 'api/idempotency', 'api/timeouts-retries', 'data/indexing', 'api/versioning', 'security/rbac', 'security/audit-log', 'middleware/message-queue', 'middleware/redis', 'middleware/background-jobs', 'middleware/object-storage', 'performance/caching', 'data/orm', 'architecture/layered-architecture', 'ops/containers', 'ops/deployment-strategies', 'data/database-choice', 'ops/config-environments', 'ops/testing-strategy', 'api/error-handling'] },
 ];

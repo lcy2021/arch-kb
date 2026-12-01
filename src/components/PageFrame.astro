@@ -54,7 +54,7 @@ const firstTutorial = lp(locale, '/start/');
 								<a href={lp(locale, '/#studio')} aria-current={isHome ? 'page' : undefined} data-close-menu>{t('搭建架构', 'Builder')}</a>
 							</li>
 							<li>
-								<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined} data-close-menu>{t('概念教程', 'Guides')}</a>
+								<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined} data-close-menu>{t('选型指南', 'Guides')}</a>
 							</li>
 							<li>
 								<a href={lp(locale, '/#faq')} data-close-menu>{t('常见问题', 'FAQ')}</a>
@@ -77,6 +77,22 @@ const firstTutorial = lp(locale, '/start/');
 			if (pane && 'hidePopover' in pane) (pane as HTMLElement & { hidePopover: () => void }).hidePopover();
 		});
 	});
+</script>
+
+<script>
+	// 火箭滚动条:全站所有可滚动容器统一启用,实现见 src/lib/rocket-scrollbar.ts
+	import { initRocketScrollbars } from '../lib/rocket-scrollbar';
+	initRocketScrollbars();
+
+	// 右侧目录是 position:fixed + width:100%,百分比按视口算,会宽到盖住主内容区的滚动条,导致滚动条点不到、拖不动。
+	// 把它的宽度限定为所在容器的宽度。
+	const toc = document.querySelector<HTMLElement>('.right-sidebar');
+	const tocBox = toc?.parentElement;
+	if (toc && tocBox) {
+		const fit = () => { toc.style.width = tocBox.clientWidth + 'px'; };
+		new ResizeObserver(fit).observe(tocBox);
+		fit();
+	}
 </script>
 
 <style>

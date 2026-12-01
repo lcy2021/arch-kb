@@ -10,7 +10,7 @@ import type { Locale } from './index';
 type Mod = Record<string, any>;
 const load = (g: Record<string, Mod>) => Object.values(g);
 
-// ── 组件:键 "slug/组件id" → 要覆盖的字段(name/kind/summary/pros/cons/bestFor/avoidWhen/cost/rules/stackPrompt 与各语言接入 py/cs/ts/java/go)
+// ── 组件:键 "slug/组件id" → 要覆盖的字段(name/kind/summary/pros/cons/bestFor/avoidWhen/cost/rules/stackPrompt 与各语言接入 py/cs/rs/go/ts)
 const compFiles = load(import.meta.glob('./en/components-*.ts', { eager: true }) as Record<string, Mod>);
 // 同一个键可能出现在多个文件里(如 ext-libs 的接入说明与主数据文件),按键合并字段,不能整条覆盖
 const enComp: Record<string, Partial<Opt>> = {};

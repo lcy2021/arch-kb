@@ -1,6 +1,6 @@
 // English overlay for src/data/builder.ts (keyed by layer.key / preset.key).
 export const layers: Record<string, { name: string; desc: string }> = {
-	stack: { name: 'Language & framework', desc: 'Backend language and framework, and how the UI is built (server-side rendering / separate frontend)' },
+	stack: { name: 'Framework', desc: 'Backend language and framework, and how the UI is built (server-side rendering / separate frontend)' },
 	entry: { name: 'Entry', desc: 'Where user requests arrive first' },
 	api: { name: 'API', desc: 'The "window" that exposes functionality to the outside' },
 	security: { name: 'Security', desc: 'Who can get in and what they can do' },
@@ -11,9 +11,9 @@ export const layers: Record<string, { name: string; desc: string }> = {
 };
 
 export const presets: Record<string, { name: string; desc: string }> = {
-	blog: { name: 'Personal site / portfolio', desc: 'Display only, no user login' },
-	webapp: { name: 'Web app with login', desc: 'Sign-up and login + data storage' },
-	api: { name: 'Mini program / app backend', desc: 'Provides APIs for mobile clients' },
-	admin: { name: 'Internal admin system', desc: 'Used by staff; permissions and auditing matter' },
-	shop: { name: 'E-commerce / orders and payments', desc: 'Involves money: no lost orders, no duplicate charges' },
+	blog: { name: 'Personal site / portfolio', desc: 'Display only' },
+	webapp: { name: 'Web app with login', desc: 'Auth + storage' },
+	api: { name: 'Mini program / app backend', desc: 'Mobile APIs' },
+	admin: { name: 'Internal admin system', desc: 'RBAC + audit' },
+	shop: { name: 'E-commerce / orders', desc: 'Orders & payments' },
 };

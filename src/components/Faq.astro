@@ -41,11 +41,11 @@ const faqsZh = [
 	},
 	{
 		q: '后端为什么是这几种语言?',
-		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)、Java(Spring Boot / Quarkus)和 Go(chi / Gin)。流程是先选语言,框架和组件再按语言过滤。Python 与 C# 的组件数据最全;TypeScript、Java、Go 已覆盖框架及校验、ORM、迁移、任务队列、日志、配置等关键环节,个别模块暂无该语言的组件数据时,会提示选「暂不决定」由 AI 推荐。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
+		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、Rust(Axum / Actix Web)、Go(chi / Gin)和 TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)。流程是先选语言,框架和组件再按语言过滤。Python 与 C# 的组件数据最全;Rust、Go、TypeScript 已覆盖框架及校验、ORM、迁移、任务队列、日志、配置等关键环节,个别模块暂无该语言的组件数据时,会提示选「暂不决定」由 AI 推荐。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
 	},
 	{
 		q: '界面需要单独做前端吗?',
-		a: '不一定。有三种方式:后端直接渲染页面(Django 模板、Razor Pages、Thymeleaf 等),不需要单独的前端项目;TypeScript 全栈框架(Next.js、Nuxt)界面与接口一体;或者做成独立前端,与后端通过接口配合。选了前两种,生成的文件里就不会出现独立的前端目录和命令。',
+		a: '不一定。有三种方式:后端直接渲染页面(Django 模板、Razor Pages、Askama 等),不需要单独的前端项目;TypeScript 全栈框架(Next.js、Nuxt)界面与接口一体;或者做成独立前端,与后端通过接口配合。选了前两种,生成的文件里就不会出现独立的前端目录和命令。',
 	},
 	{
 		q: '"暂不决定,让 AI 推荐"是什么意思?',
@@ -103,11 +103,11 @@ const faqsEn = [
 	},
 	{
 		q: 'Why these backend languages?',
-		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt), Java (Spring Boot / Quarkus) and Go (chi / Gin). You pick a language first, then frameworks and components are filtered by it. Python and C# have the most complete component data; TypeScript, Java and Go cover frameworks plus the key areas (validation, ORM, migrations, task queues, logging, config). Where a module has no component data for a language, the page suggests choosing "Decide later" and letting AI recommend. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
+		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), Rust (Axum / Actix Web), Go (chi / Gin) and TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt). You pick a language first, then frameworks and components are filtered by it. Python and C# have the most complete component data; Rust, Go and TypeScript cover frameworks plus the key areas (validation, ORM, migrations, task queues, logging, config). Where a module has no component data for a language, the page suggests choosing "Decide later" and letting AI recommend. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
 	},
 	{
 		q: 'Do I need a separate frontend?',
-		a: 'Not necessarily. There are three options: server-rendered pages from the backend (Django templates, Razor Pages, Thymeleaf and so on), which need no separate frontend project; a TypeScript full-stack framework (Next.js, Nuxt) where UI and API are one; or a standalone frontend talking to the backend over an API. With the first two, the generated files will not include a separate frontend directory or commands.',
+		a: 'Not necessarily. There are three options: server-rendered pages from the backend (Django templates, Razor Pages, Askama and so on), which need no separate frontend project; a TypeScript full-stack framework (Next.js, Nuxt) where UI and API are one; or a standalone frontend talking to the backend over an API. With the first two, the generated files will not include a separate frontend directory or commands.',
 	},
 	{
 		q: 'What does "Decide later, let AI recommend" mean?',

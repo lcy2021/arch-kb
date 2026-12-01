@@ -1,11 +1,11 @@
 // 后端语言注册表:新增语言只需在这里加一项(并在 components/ 里补该语言的框架与组件),
 // 生成逻辑(pack.ts)、页面(Builder.astro)、词条表格都从这里读取,不再硬编码语言分支。
-// 版本核对:2026-12-01(来源 endoflife.date)
+// 版本核对:2026-12-01(来源 endoflife.date / blog.rust-lang.org)
 //   .NET 10 为 LTS,.NET 11 非 LTS;Python 3.14 稳定,3.15 于 2026-10 发布;
-//   Node.js 24 与 26 均为 LTS(26 自 2026-10-28 起);Java 25 为 LTS(21 仍受支持);
-//   Go 1.27(2026-08)与 1.26 受支持;Spring Boot 4.1 为当前稳定线。
+//   Node.js 24 与 26 均为 LTS(26 自 2026-10-28 起);Rust 1.100 为当前稳定版(1.99 仍常用);
+//   Go 1.27(2026-08)与 1.26 受支持。
 
-export type LangId = 'py' | 'cs' | 'ts' | 'java' | 'go';
+export type LangId = 'py' | 'cs' | 'rs' | 'go' | 'ts';
 
 export interface VersionChoice {
 	id: string;
@@ -37,7 +37,7 @@ export interface Language {
 	/** 卡片图标里的 2 字符标记 */
 	glyph: string;
 	/** 词条 frontmatter.impl 里对应的键 */
-	implKey: 'csharp' | 'python' | 'typescript' | 'java' | 'go';
+	implKey: 'csharp' | 'python' | 'typescript' | 'rust' | 'go';
 	/** 一句话取舍说明,显示在语言选择卡片上 */
 	blurb: string;
 	versions: { items: VersionChoice[]; default: string };
@@ -70,7 +70,7 @@ export const languages: Language[] = [
 		short: 'Python',
 		glyph: 'Py',
 		implKey: 'python',
-		blurb: '生态广、开发快,AI 与数据场景首选;类型靠 mypy 补齐,CPU 密集场景要另想办法。',
+		blurb: '开发快、生态广,AI 与数据场景首选;类型靠工具补齐。',
 		versions: {
 			default: 'py314',
 			items: [
@@ -116,7 +116,7 @@ export const languages: Language[] = [
 		short: 'C#',
 		glyph: 'C#',
 		implKey: 'csharp',
-		blurb: '强类型、性能好、工具链完整;企业与 Windows 生态强,Linux 部署同样成熟。',
+		blurb: '强类型、工具链完整;企业场景强,Linux 部署也成熟。',
 		versions: {
 			default: 'net10',
 			items: [
@@ -143,12 +143,87 @@ export const languages: Language[] = [
 		],
 	},
 	{
+		id: 'rs',
+		name: 'Rust',
+		short: 'Rust',
+		glyph: 'Rs',
+		implKey: 'rust',
+		blurb: '内存安全与高性能;编译期约束强,适合基础设施与高并发服务。',
+		versions: {
+			default: 'rust1100',
+			items: [
+				{ id: 'rust1100', name: 'Rust 1.100(默认)', note: '当前稳定版', prompt: 'Rust 1.100(stable)' },
+				{ id: 'rust199', name: 'Rust 1.99', note: '上一版,部分依赖 MSRV 仍停在此', prompt: 'Rust 1.99(stable)' },
+			],
+		},
+		toolchain: 'rustup(stable)、cargo、rustfmt、clippy、cargo test、cargo audit(需先 cargo install cargo-audit --locked)',
+		install: 'cargo fetch',
+		run: 'cargo run',
+		gates: [
+			{ name: '格式', cmd: 'cargo fmt --check' },
+			{ name: 'lint', cmd: 'cargo clippy --all-targets -- -D warnings' },
+			{ name: '测试', cmd: 'cargo test' },
+			{ name: '构建', cmd: 'cargo build --locked' },
+			{ name: '依赖漏洞', cmd: 'cargo audit' },
+		],
+		archNote: '分层规则用 crate / 模块可见性(pub(crate))固化,禁止业务层依赖 HTTP 类型;可在 CI 用 cargo-modules 或自定义脚本检查 import 方向。',
+		layering: { default: '后端分层目录:`src/http`(路由/提取器)→ `src/services`(业务)→ `src/store`(数据访问),依赖只能自上而下;入口在 `src/main.rs` 或 `src/bin`。' },
+		ci: {
+			setup: ['      - uses: dtolnay/rust-toolchain@stable', '        with:', '          components: rustfmt, clippy'],
+			install: 'cargo fetch --locked',
+			extra: ['      - run: cargo install cargo-audit --locked'],
+		},
+		rules: [
+			'请求路径与库代码禁止 unwrap / expect;用 Result 与 ? 传递错误,对外错误类型实现 IntoResponse 或等价映射。',
+			'跨 await 的持锁要短;共享状态用 Arc + 合适同步原语,避免在持锁时做 I/O。',
+			'所有对外 I/O(HTTP、数据库、消息队列)必须设置超时与取消;不要在异步代码里阻塞标准库同步锁过久。',
+		],
+	},
+	{
+		id: 'go',
+		name: 'Go',
+		short: 'Go',
+		glyph: 'Go',
+		implKey: 'go',
+		blurb: '单二进制部署、并发友好;生态偏自己组装。',
+		versions: {
+			default: 'go127',
+			items: [
+				{ id: 'go127', name: 'Go 1.27(默认)', note: '当前最新稳定版', prompt: 'Go 1.27' },
+				{ id: 'go126', name: 'Go 1.26', note: '上一版,仍受支持', prompt: 'Go 1.26' },
+			],
+		},
+		toolchain: 'go 工具链(modules)、gofmt、golangci-lint、go test(带 -race)、govulncheck',
+		install: 'go mod download',
+		run: 'go run ./cmd/server',
+		gates: [
+			{ name: '格式', cmd: 'test -z "$(gofmt -l .)"' },
+			{ name: 'vet', cmd: 'go vet ./...' },
+			{ name: 'lint', cmd: 'golangci-lint run' },
+			{ name: '测试(含竞态检测)', cmd: 'go test -race ./...' },
+			{ name: '构建', cmd: 'go build ./...' },
+			{ name: '依赖漏洞', cmd: 'govulncheck ./...' },
+		],
+		archNote: '分层规则用 internal/ 包可见性加 golangci-lint 的 depguard 规则固化,并纳入 CI。',
+		layering: { default: '后端分层目录:`internal/httpapi`(handler)→ `internal/service`(业务)→ `internal/store`(数据访问),依赖只能自上而下;入口在 `cmd/server`。' },
+		ci: {
+			setup: ['      - uses: actions/setup-go@v5', '        with:', '          go-version: stable'],
+			install: 'go mod download',
+			extra: ['      - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest', '      - run: go install golang.org/x/vuln/cmd/govulncheck@latest'],
+		},
+		rules: [
+			'所有可能失败的调用必须检查 error,并用 %w 包装上下文;禁止用 _ 丢弃 error。',
+			'涉及 I/O 的函数第一个参数是 context.Context,并向下传递取消与超时;不要在请求链路里使用 context.Background()。',
+			'启动的 goroutine 必须有明确的退出方式与错误回传;共享状态用锁或 channel,测试开启 -race。',
+		],
+	},
+	{
 		id: 'ts',
 		name: 'TypeScript',
 		short: 'TypeScript',
 		glyph: 'TS',
 		implKey: 'typescript',
-		blurb: '前后端同一门语言,Next.js 等可全栈;类型要靠 strict 与运行时校验兜底,依赖生态变化快。',
+		blurb: '前后端同一门语言,可全栈;需 strict 与运行时校验。',
 		versions: {
 			default: 'node24',
 			items: [
@@ -179,75 +254,6 @@ export const languages: Language[] = [
 			'tsconfig 启用 strict;禁止用 any 与 @ts-ignore 绕过类型,确需时用 unknown 加类型收窄,或写明原因的 @ts-expect-error。',
 			'所有外部输入(请求、环境变量、第三方响应)在边界处用运行时 schema(如 zod)校验,不能只靠类型断言。',
 			'Promise 必须被 await 或显式处理,开启 no-floating-promises;锁文件(package-lock.json)必须提交。',
-		],
-	},
-	{
-		id: 'java',
-		name: 'Java',
-		short: 'Java',
-		glyph: 'Jv',
-		implKey: 'java',
-		blurb: '企业级后端的事实标准,生态与人才最丰富;样板多、启动与内存开销较大。',
-		versions: {
-			default: 'java25',
-			items: [
-				{ id: 'java25', name: 'Java 25(LTS,默认)', note: '当前 LTS,推荐用于新项目', prompt: 'Java 25(LTS)' },
-				{ id: 'java21', name: 'Java 21(LTS)', note: '上一代 LTS,更保守,框架兼容性最稳', prompt: 'Java 21(LTS)' },
-			],
-		},
-		toolchain: 'Maven Wrapper(./mvnw)、JUnit 5、Spotless(格式)',
-		install: './mvnw -q -DskipTests compile',
-		run: './mvnw spring-boot:run',
-		runByFw: { 'spring-boot': './mvnw spring-boot:run', quarkus: './mvnw quarkus:dev' },
-		gates: [
-			{ name: '格式', cmd: './mvnw -q spotless:check' },
-			{ name: '构建与测试', cmd: './mvnw -q verify' },
-		],
-		archNote: '分层规则用 ArchUnit 写成测试,纳入 `./mvnw verify`。依赖漏洞用 Dependabot 或在 CI 加 OWASP Dependency-Check(需配置 NVD API key)。',
-		layering: { default: '后端分层包:`web`(Controller)→ `service`(业务)→ `repository`(数据访问),依赖只能自上而下。' },
-		ci: { setup: ['      - uses: actions/setup-java@v4', '        with:', '          distribution: temurin', "          java-version: '25'"] },
-		rules: [
-			'使用构造器注入,禁止字段注入(@Autowired 字段);对象尽量不可变。',
-			'事务边界放在业务层(@Transactional),不要放在 Controller;循环里禁止触发懒加载(N+1),用 fetch join 或批量查询。',
-			'不要把实体直接暴露为接口响应,使用 DTO;禁止捕获 Exception/Throwable 后吞掉。',
-		],
-	},
-	{
-		id: 'go',
-		name: 'Go',
-		short: 'Go',
-		glyph: 'Go',
-		implKey: 'go',
-		blurb: '部署简单(单个二进制)、并发友好、标准库强;生态偏"自己组装",业务建模表达力一般。',
-		versions: {
-			default: 'go127',
-			items: [
-				{ id: 'go127', name: 'Go 1.27(默认)', note: '当前最新稳定版', prompt: 'Go 1.27' },
-				{ id: 'go126', name: 'Go 1.26', note: '上一版,仍受支持', prompt: 'Go 1.26' },
-			],
-		},
-		toolchain: 'go 工具链(modules)、gofmt、golangci-lint、go test(带 -race)、govulncheck',
-		install: 'go mod download',
-		run: 'go run ./cmd/server',
-		gates: [
-			{ name: '格式', cmd: 'test -z "$(gofmt -l .)"' },
-			{ name: 'vet', cmd: 'go vet ./...' },
-			{ name: 'lint', cmd: 'golangci-lint run' },
-			{ name: '测试(含竞态检测)', cmd: 'go test -race ./...' },
-			{ name: '构建', cmd: 'go build ./...' },
-			{ name: '依赖漏洞', cmd: 'govulncheck ./...' },
-		],
-		archNote: '分层规则用 internal/ 包可见性加 golangci-lint 的 depguard 规则固化,并纳入 CI。',
-		layering: { default: '后端分层目录:`internal/httpapi`(handler)→ `internal/service`(业务)→ `internal/store`(数据访问),依赖只能自上而下;入口在 `cmd/server`。' },
-		ci: {
-			setup: ['      - uses: actions/setup-go@v5', '        with:', '          go-version: stable'],
-			install: 'go mod download',
-			extra: ['      - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest', '      - run: go install golang.org/x/vuln/cmd/govulncheck@latest'],
-		},
-		rules: [
-			'所有可能失败的调用必须检查 error,并用 %w 包装上下文;禁止用 _ 丢弃 error。',
-			'涉及 I/O 的函数第一个参数是 context.Context,并向下传递取消与超时;不要在请求链路里使用 context.Background()。',
-			'启动的 goroutine 必须有明确的退出方式与错误回传;共享状态用锁或 channel,测试开启 -race。',
 		],
 	},
 ];

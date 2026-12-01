@@ -23,7 +23,7 @@ export const collections = {
 				stage: z.enum(['必须', '建议', '规模大了再做']).optional(),
 				// 各语言推荐实现
 				// 键与 src/data/languages.ts 的 implKey 一一对应
-				impl: z.object({ csharp: impl.optional(), python: impl.optional(), typescript: impl.optional(), java: impl.optional(), go: impl.optional() }).optional(),
+				impl: z.object({ csharp: impl.optional(), python: impl.optional(), typescript: impl.optional(), rust: impl.optional(), go: impl.optional() }).optional(),
 			}),
 		}),
 	}),

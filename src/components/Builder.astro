@@ -59,7 +59,7 @@ const payload = {
 			<span class="tb-label">{t('选择后端语言', 'Choose a backend language')}<em class="tb-hint">{t('(再次点击已选项 = 不需要后端,如纯静态站)', '(click the selected one again = no backend, e.g. a static site)')}</em></span>
 			<div class="seg" id="langSeg">
 				{languages.map((l) => (
-					<button class="seg-btn tpl-card" data-lang={l.id}><span class="tpl-ico">{l.glyph}</span><strong>{l.name}</strong><small>{l.blurb}</small><i class="tpl-tick">✓</i></button>
+					<button class="seg-btn tpl-card lang-card" data-lang={l.id}><span class="tpl-ico">{l.name}</span><small>{l.blurb}</small><i class="tpl-tick">✓</i></button>
 				))}
 			</div>
 		</div>
@@ -68,14 +68,18 @@ const payload = {
 	<div class="stage-area">
 		<div class="canvas">
 			<nav class="layer-nav" id="layerNav" aria-label={t('分层导航', 'Layer navigation')}>
-				{layers.map((l) => (
-					<button class="ln" data-layer={l.key} style={`--c:${l.color}`}><i class="ln-dot"></i><span>{l.name.replace(/\(.*\)$/, '')}</span><em class="ln-n"></em></button>
-				))}
-				<button class="ln-fold" id="foldAll" title={t('全部折叠 / 展开', 'Collapse / expand all')}>{t('全部折叠', 'Collapse all')}</button>
+				<div class="layer-nav-tabs">
+					{layers.map((l) => (
+						<button class="ln" data-layer={l.key} style={`--c:${l.color}`}><i class="ln-dot"></i><span>{l.name.replace(/\(.*\)$/, '')}</span><em class="ln-n"></em></button>
+					))}
+				</div>
+				<div class="layer-nav-meta">
+					<div class="legend">
+						<span><i class="dot must"></i>{stageLabel(locale, '必须')}</span><span><i class="dot sug"></i>{stageLabel(locale, '建议')}</span><span><i class="dot later"></i>{stageLabel(locale, '规模大了再做')}</span>
+					</div>
+					<button type="button" class="ln-fold" id="foldAll" title={t('全部折叠 / 展开', 'Collapse / expand all')}>{t('全部折叠', 'Collapse all')}</button>
+				</div>
 			</nav>
-			<div class="legend">
-				<span><i class="dot must"></i>{stageLabel(locale, '必须')}</span><span><i class="dot sug"></i>{stageLabel(locale, '建议')}</span><span><i class="dot later"></i>{stageLabel(locale, '规模大了再做')}</span>
-			</div>
 			<div class="diagram">
 				{layers.map((l, i) => (
 					<>
@@ -112,14 +116,13 @@ const payload = {
 		<p class="out-hint">{locale === 'en'
 			? (<>This generates a set of engineering files for your repo, not a one-off prompt: <b>AGENTS.md</b> carries long-lived constraints, <b>docs/architecture.md</b> records decisions and phasing, <b>skills</b> are on-demand how-to checklists, <b>CI and config</b> turn constraints into machine checks, and a kickoff prompt gets AI started.</>)
 			: (<>生成的是一套放进仓库的工程文件,而不是一段一次性提示词:<b>AGENTS.md</b> 承载长期约束,<b>docs/architecture.md</b> 记录选型决策与分期,<b>skills</b> 提供按需加载的做法清单,<b>CI 与配置</b>把约束变成机器检查,最后用启动提示词让 AI 开工。</>)}</p>
-		<div class="out-opts">
-			<label class="out-tool">{t('AI 工具', 'AI tool')}
-				<select id="tool">
-					<option value="both">{t('Claude Code + Codex / Cursor 等', 'Claude Code + Codex / Cursor, etc.')}</option>
-					<option value="claude">{t('仅 Claude Code', 'Claude Code only')}</option>
-					<option value="codex">{t('仅 Codex / Cursor 等(读取 AGENTS.md)', 'Codex / Cursor, etc. only (reads AGENTS.md)')}</option>
-				</select>
-			</label>
+		<div class="out-opts tb-group tb-tpl">
+			<span class="tb-label">{t('选择 AI 工具', 'Choose an AI tool')}</span>
+			<div class="seg" id="toolSeg">
+				<button type="button" class="seg-btn tpl-card" data-tool="claude"><span class="tpl-ico"><img src="/tools/claude.svg" alt="" width="22" height="22" /></span><strong>Claude Code</strong><small>{t('CLAUDE.md + .claude/skills', 'CLAUDE.md + .claude/skills')}</small><i class="tpl-tick">✓</i></button>
+				<button type="button" class="seg-btn tpl-card" data-tool="codex"><span class="tpl-ico"><img src="/tools/codex.svg" alt="" width="22" height="22" /></span><strong>Codex</strong><small>{t('AGENTS.md + .agents/skills', 'AGENTS.md + .agents/skills')}</small><i class="tpl-tick">✓</i></button>
+				<button type="button" class="seg-btn tpl-card" data-tool="cursor"><span class="tpl-ico"><img src="/tools/cursor.svg" alt="" width="22" height="22" /></span><strong>Cursor</strong><small>{t('AGENTS.md + .agents/skills + .cursor/rules', 'AGENTS.md + .agents/skills + .cursor/rules')}</small><i class="tpl-tick">✓</i></button>
+			</div>
 		</div>
 		<textarea id="desc" rows="2" placeholder={t('项目描述与关键业务约束,例如:社区团购小程序后端;订单不可超卖;需对接微信支付', 'Project description and key business constraints, e.g. a group-buying mini-app backend; orders must never oversell; must integrate with a payment provider')}></textarea>
 		<div id="warn" class="warn" hidden></div>
@@ -163,7 +166,7 @@ const payload = {
 	const FW_SLUG = 'architecture/backend-framework';
 	const FE_SLUG = 'frontend/frontend-framework';
 	let tpl = 'blog';
-	let tool: Tool = 'both';
+	let tool: Tool = 'claude';
 	let current = '';
 	const state: Record<string, { on: boolean; opt: string | null }> = {};
 
@@ -208,7 +211,6 @@ const payload = {
 		// 语言保持不变(它是用户的约束,不随模板变);先定后端框架,再定其余模块
 		const order = [FW_SLUG, ...Object.keys(data.mods).filter((k) => k !== FW_SLUG)];
 		for (const s of order) state[s] = { on: on.has(s), opt: on.has(s) ? defaultOpt(s, key) : null };
-		notes = [];
 		render();
 	}
 
@@ -217,27 +219,19 @@ const payload = {
 		const backendOn = !!state[FW_SLUG]?.on;
 		if (backendOn && id === lang) {
 			state[FW_SLUG] = { on: false, opt: null };
-			pending = [t('已取消后端语言:项目按"无后端"处理(如纯静态站);再选一种语言即可重新启用后端', 'Backend language cleared: the project is treated as "no backend" (e.g. a static site). Pick a language again to re-enable the backend.')];
 			render();
 			return;
 		}
-		const from = langName();
-		const fwWas = backendOn ? optName(FW_SLUG) : '';
 		lang = id;
 		state[FW_SLUG] = { on: true, opt: defaultOpt(FW_SLUG, tpl) };
-		const fwNow = optName(FW_SLUG);
-		pending = backendOn && fwWas && fwNow ? [t(`后端语言由 ${from} 改为 ${langName()},框架改为 ${fwNow}(原 ${fwWas})`, `Backend language changed from ${from} to ${langName()}; framework changed to ${fwNow} (was ${fwWas})`)] : [];
 		render();
 	}
 	// 取消模板:保留当前所有勾选,进入"自定义"状态
 	function clearTemplate() {
 		tpl = '';
-		pending = [];
 		render();
 	}
-	let pending: string[] = [];
 
-	let notes: string[] = [];
 	function fixOptionsForLang() {
 		// 先处理后端框架:其他组件是否兼容取决于它
 		const order = [FW_SLUG, ...Object.keys(state).filter((k) => k !== FW_SLUG)];
@@ -245,10 +239,7 @@ const payload = {
 			if (!state[s]) continue;
 			const cur = state[s].opt;
 			if (cur && !optsOf(s).some((o: Opt) => o.id === cur)) {
-				const from = data.mods[s].opts.find((o: Opt) => o.id === cur)?.name ?? cur;
 				state[s].opt = state[s].on ? defaultOpt(s, tpl) : null;
-				const to = state[s].opt ? optName(s) : t('待定', 'TBD');
-				notes.push(t(`「${data.mods[s].title}」的 ${from} 与当前语言 / 框架不兼容,已改为 ${to}`, `${from} for "${data.mods[s].title}" is incompatible with the current language / framework; switched to ${to}`));
 			}
 		}
 		// 全栈框架自带界面层:界面方案固定为框架内置
@@ -301,23 +292,22 @@ const payload = {
 			const li = h('li'); li.setAttribute('role', 'none');
 			const b = h('button', 'tree-file' + (x.path === outPath ? ' on' : '')) as HTMLButtonElement;
 			b.type = 'button'; b.setAttribute('role', 'treeitem'); b.setAttribute('aria-selected', x.path === outPath ? 'true' : 'false');
-			const meta = h('span', 'tree-meta');
-			meta.append(h('strong', '', label), h('small', '', x.note));
-			b.append(h('span', 'tree-branch', prefix), h('span', 'tree-ico' + (x.kind === 'prompt' ? ' prompt' : ''), ICO[x.kind]), meta);
+			b.title = x.note;
+			b.append(h('span', 'tree-branch', prefix), h('span', 'tree-ico' + (x.kind === 'prompt' ? ' prompt' : ''), ICO[x.kind]), h('strong', 'tree-name', label));
 			b.addEventListener('click', () => { outPath = x.path; renderOut(); });
 			li.append(b); list.append(li);
 		};
 		const walk = (n: TNode, indent: string) => {
 			n.kids.forEach((k, i) => {
 				const last = i === n.kids.length - 1;
-				const prefix = indent + (last ? '└── ' : '├── ');
+				const prefix = indent + (last ? '└─ ' : '├─ ');
 				if (k.file) addFile(k.file, prefix, k.name);
 				else {
 					const li = h('li'); li.setAttribute('role', 'none');
 					const d = h('div', 'tree-folder');
 					d.append(h('span', 'tree-branch', prefix), h('strong', '', k.name + '/'));
 					li.append(d); list.append(li);
-					walk(k, indent + (last ? '    ' : '│   '));
+					walk(k, indent + (last ? '   ' : '│  '));
 				}
 			});
 		};
@@ -427,8 +417,6 @@ const payload = {
 	}
 
 	function render() {
-		notes = pending;
-		pending = [];
 		fixOptionsForLang();
 		const missing = missingRequired();
 		$$('.node').forEach((n) => {
@@ -459,11 +447,15 @@ const payload = {
 		});
 		$$('#tpl .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.key === tpl));
 		$$('#langSeg .seg-btn').forEach((b) => b.classList.toggle('on', !!state[FW_SLUG]?.on && b.dataset.lang === lang));
+		$$('#toolSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.tool === tool));
 		const w = $('#warn');
-		const msgs = [...notes];
-		if (missing.length) msgs.push(t(`有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。AGENTS.md 与启动提示词里会要求 AI 说明风险。`, `${missing.length} "Required" module(s) not selected: ${missing.map((s) => data.mods[s].title).join(', ')}. AGENTS.md and the kickoff prompt will ask AI to explain the risk.`));
-		w.hidden = msgs.length === 0;
-		w.textContent = msgs.map((m) => '⚠ ' + m).join('\n');
+		if (missing.length) {
+			w.hidden = false;
+			w.textContent = '⚠ ' + t(`有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。AGENTS.md 与启动提示词里会要求 AI 说明风险。`, `${missing.length} "Required" module(s) not selected: ${missing.map((s) => data.mods[s].title).join(', ')}. AGENTS.md and the kickoff prompt will ask AI to explain the risk.`);
+		} else {
+			w.hidden = true;
+			w.textContent = '';
+		}
 		renderOut();
 		renderInspector();
 		saveState();
@@ -474,12 +466,11 @@ const payload = {
 	function snapshot() {
 		const sel: Record<string, string> = {};
 		for (const s of Object.keys(state)) if (state[s].on) sel[s] = state[s].opt ?? '';
-		return { sv: 2, t: tpl, l: lang, s: sel, d: ($('#desc') as HTMLTextAreaElement).value, k: tool };
+		return { sv: 2, t: tpl, l: lang, s: sel, k: tool };
 	}
-	function applyPayload(p: { sv?: number; t: string; l: string; s: Record<string, string>; d?: string; k?: string }) {
+	function applyPayload(p: { sv?: number; t: string; l: string; s: Record<string, string>; k?: string }) {
 		tpl = p.t;
-		tool = p.k === 'claude' || p.k === 'codex' ? p.k : 'both';
-		($('#tool') as HTMLSelectElement).value = tool;
+		tool = p.k === 'codex' || p.k === 'cursor' ? p.k : 'claude';
 		lang = data.langs.some((x: any) => x.id === p.l) ? p.l : 'py';
 		for (const s of Object.keys(data.mods)) state[s] = { on: s in p.s, opt: p.s[s] || null };
 		// 旧存档(sv < 2)里没有「前端框架 / 后端框架」两个模块:按当前模板补上默认选择
@@ -489,7 +480,8 @@ const payload = {
 				if (preset?.slugs.includes(slug)) state[slug] = { on: true, opt: defaultOpt(slug, tpl) };
 			}
 		}
-		($('#desc') as HTMLTextAreaElement).value = String(p.d ?? '');
+		// Project description is session-only; never restore from cache
+		($('#desc') as HTMLTextAreaElement).value = '';
 	}
 	function saveState() {
 		try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); } catch { /* private mode / quota */ }
@@ -543,6 +535,7 @@ const payload = {
 	}
 	$$('#tpl .seg-btn').forEach((b) => b.addEventListener('click', () => (b.dataset.key === tpl ? clearTemplate() : applyTemplate(b.dataset.key!))));
 	$$('#langSeg .seg-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang!)));
+	$$('#toolSeg .seg-btn').forEach((b) => b.addEventListener('click', () => { tool = b.dataset.tool as Tool; render(); }));
 	$$('.node').forEach((n) => {
 		const open = () => {
 			current = n.dataset.slug!;
@@ -560,7 +553,6 @@ const payload = {
 	});
 	$('#desc').addEventListener('input', render);
 
-	$('#tool').addEventListener('change', (e) => { tool = (e.target as HTMLSelectElement).value as Tool; render(); });
 	const currentFile = () => { const fs = pack(); return fs.find((x) => x.path === outPath) ?? fs[0]; };
 	$('#dl').addEventListener('click', () => {
 		const f = currentFile();
