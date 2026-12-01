@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { layers, presets } from '../data/builder';
 import { optionsBySlug } from '../data/components/index';
 import { versions } from '../data/stack';
+import { rules } from '../data/rules';
 
 const docs = await getCollection('docs');
 const byId = new Map(docs.map((e) => [e.id, e]));
@@ -19,6 +20,7 @@ for (const l of layers) {
 			stage: d.stage ?? '建议',
 			cs: d.impl?.csharp?.lib ?? '',
 			py: d.impl?.python?.lib ?? '',
+			rules: rules[s] ?? [],
 			layer: l.key,
 			opts: optionsBySlug[s] ?? [],
 		};
@@ -95,13 +97,21 @@ const payload = {
 	</div>
 
 	<section class="output">
-		<h2>复制给 AI</h2>
+		<h2>交给 AI</h2>
+		<p class="out-hint">不是一段一次性提示词,而是一套放进项目的文件:<b>AGENTS.md</b> 让 AI 每次改代码都遵守约束,<b>docs/architecture.md</b> 记录为什么这样选,最后用一段启动提示词让 AI 开工。</p>
 		<textarea id="desc" rows="2" placeholder="可选:用一两句话描述你的项目,例如「一个给社区团购用的小程序后端」"></textarea>
 		<div id="warn" class="warn" hidden></div>
-		<textarea id="out" rows="14" readonly></textarea>
+		<div class="out-tabs" id="outTabs" role="tablist">
+			<button class="out-tab on" data-k="agents" role="tab">AGENTS.md</button>
+			<button class="out-tab" data-k="arch" role="tab">docs/architecture.md</button>
+			<button class="out-tab" data-k="boot" role="tab">启动提示词</button>
+		</div>
+		<p class="out-where" id="outWhere"></p>
+		<textarea id="out" rows="16" readonly></textarea>
 		<div class="actions">
-			<button id="copy" class="btn primary">复制提示词</button>
-			<button id="dl" class="btn">下载为 CLAUDE.md</button>
+			<button id="copy" class="btn primary">复制当前文件</button>
+			<button id="dl" class="btn">下载当前文件</button>
+			<button id="dlzip" class="btn">下载全部(zip)</button>
 			<button id="share" class="btn">复制页面链接</button>
 		</div>
 	</section>
@@ -165,56 +175,161 @@ const payload = {
 		return id ? (data.mods[s].opts.find((o: Opt) => o.id === id)?.name ?? '') : '';
 	}
 
-	function buildPrompt(): string {
-		const desc = ($('#desc') as HTMLTextAreaElement).value.trim();
+	// ───────── 产物生成:AGENTS.md / docs/architecture.md / 启动提示词 ─────────
+	type Sel = { layer: string; slug: string; m: any; opt: Opt | null };
+	const pickText = (slug: string) => {
+		const o = data.mods[slug]?.opts.find((x: Opt) => x.id === state[slug]?.opt);
+		return o ? (o.stackPrompt ?? o.name) : '';
+	};
+	function stackLines(): string[] {
 		const out: string[] = [];
-		out.push('你是一名资深软件工程师。请以下面的架构清单为准,为我初始化这个项目。', '');
-		out.push('# 项目', desc || '(请先向我确认业务需求)', '');
 		const vs = data.stack.versions[lang];
 		const verC = vs.items.find((x: any) => x.id === vs.default) ?? vs.items[0];
-		const pickText = (slug: string) => {
-			const o = data.mods[slug]?.opts.find((x: Opt) => x.id === state[slug]?.opt);
-			return o ? (o.stackPrompt ?? o.name) : '';
-		};
-		const feText = state[FE_SLUG]?.on ? pickText(FE_SLUG) : '';
-		out.push('# 技术栈');
 		if (state[FW_SLUG]?.on) out.push(`- 后端语言与运行时:${vs.label},${verC.prompt}`); // 纯静态站没有后端,不写语言
 		const fwText = state[FW_SLUG]?.on ? pickText(FW_SLUG) : '';
 		if (fwText) out.push(`- 后端框架:${fwText}`);
+		const feText = state[FE_SLUG]?.on ? pickText(FE_SLUG) : '';
 		if (feText) out.push(`- 前端:${feText}`);
-		out.push('- 依赖版本:除上述已指定的版本外,其余框架和库使用当前最新稳定版,不要用已停止维护的旧版本;如需偏离请说明理由', '');
-		out.push('# 必须落实的架构模块', '每个模块请在方案中说明"具体怎么实现"。已指定组件的必须使用该组件;未指定的由你推荐并说明理由与备选。', '');
+		out.push('- 依赖版本:除上述已指定外,使用当前最新稳定版,不用已停止维护的版本;偏离需说明理由');
+		return out;
+	}
+	function selected(): Sel[] {
+		const res: Sel[] = [];
 		for (const l of data.layers) {
-			if (l.key === 'stack') continue; // 前后端框架已在「技术栈」中写明,不重复
-			const items = Object.keys(data.mods).filter((s) => data.mods[s].layer === l.key && state[s]?.on);
-			if (!items.length) continue;
-			out.push(`## ${l.name}`);
-			for (const s of items) {
-				const m = data.mods[s];
-				out.push(`- **${m.title}**:${m.one}`);
-				const o = m.opts.find((x: Opt) => x.id === state[s].opt);
-				if (o) {
-					const lib = lang === 'cs' ? o.cs : o.py;
-					out.push(`  - 选用组件:${o.name}${lib ? `(接入:${lib})` : ''}`);
-				} else if (m.opts.length) {
-					out.push('  - 组件:请根据项目推荐一种,说明理由和备选');
-				} else {
-					const lib = lang === 'cs' ? m.cs : m.py;
-					if (lib) out.push(`  - 推荐实现:${lib}`);
-				}
-				if (data.site) out.push(`  - 参考:${data.site}/${s}/`);
+			for (const s of Object.keys(data.mods)) {
+				if (data.mods[s].layer !== l.key || !state[s]?.on) continue;
+				res.push({ layer: l.key, slug: s, m: data.mods[s], opt: data.mods[s].opts.find((x: Opt) => x.id === state[s].opt) ?? null });
 			}
-			out.push('');
 		}
-		out.push(
+		return res;
+	}
+	const projectDesc = () => ($('#desc') as HTMLTextAreaElement).value.trim();
+	const libOf = (x: any) => (lang === 'cs' ? x.cs : x.py);
+
+	function buildAgents(): string {
+		const sel = selected();
+		const o: string[] = ['# AGENTS.md', '', '本文件是项目的长期规则,每次改代码前先读。架构选型的理由见 docs/architecture.md。', ''];
+		o.push('## 项目', projectDesc() || '(待补充:一两句话说明这个项目做什么、给谁用)', '');
+		o.push('## 技术栈', ...stackLines(), '');
+		o.push('## 常用命令', '(项目初始化完成后,由 AI 补全以下命令,并保证它们真实可用)', '- 安装依赖:', '- 本地启动:', '- 运行测试:', '- 构建:', '');
+		o.push('## 架构约束', '下面是已选定模块的硬性规则。违反前必须先和我确认,并同步更新 docs/architecture.md。', '');
+		let n = 0;
+		for (const l of data.layers) {
+			const items = sel.filter((x) => x.layer === l.key && x.m.rules.length);
+			if (!items.length) continue;
+			o.push(`### ${l.name}`);
+			for (const x of items) for (const r of x.m.rules) { o.push(`- ${r}`); n++; }
+			o.push('');
+		}
+		if (!n) o.push('(当前没有选中带约束的模块)', '');
+		const missing = missingRequired();
+		o.push('## 工作约定',
+			'- 清单之外的新模块、新依赖、新服务,先说明理由并等我同意,不要擅自引入。',
+			'- 改变任何架构选型(换数据库、换框架、加队列等),同步更新 docs/architecture.md 的"决策记录"。',
+			'- 完成前必须实际运行测试与构建,贴出结果;不要在没有验证的情况下声称完成。',
+			'- 不确定就问,不要猜。');
+		if (missing.length) o.push(`- 以下通常必须的模块目前未采纳:${missing.map((s) => data.mods[s].title).join('、')}。涉及它们的功能先说明风险再实现。`);
+		return o.join('\n') + '\n';
+	}
+
+	function buildArch(): string {
+		const sel = selected();
+		const o: string[] = ['# 架构说明', '', '本文件记录"选了什么、为什么选、放弃了什么"。改变选型时在这里追加决策记录,不要悄悄改代码。', ''];
+		o.push('## 项目背景', projectDesc() || '(待补充)', '', `模板:${TPL_NAMES[tpl] ?? tpl}`, '');
+		o.push('## 技术栈', ...stackLines(), '');
+		o.push('## 分层总览', '请求自上而下经过各层。这里只列已纳入的模块,具体取舍见"决策记录"。', '');
+		for (const l of data.layers) {
+			const items = sel.filter((x) => x.layer === l.key);
+			if (!items.length) continue;
+			o.push(`- **${l.name}**(${l.desc}):${items.map((x) => x.m.title + (x.opt ? `〔${x.opt.name}〕` : '')).join('、')}`);
+		}
+		o.push('', '## 目录结构与数据流', '(初始化完成后由 AI 补全:顶层目录各放什么;一次典型请求从入口到数据库再返回的路径。)', '');
+		o.push('## 决策记录');
+		for (const x of sel) {
+			o.push('', `### ${x.m.title}`, `- 作用:${x.m.one}`, `- 不做的后果:${x.m.without}`);
+			if (x.opt) {
+				const lib = libOf(x.opt);
+				o.push(`- 选择:${x.opt.name}${lib ? `(接入:${lib})` : ''}`, `- 理由:${x.opt.summary} 适合:${x.opt.bestFor}`);
+				if (x.opt.cons?.length) o.push(`- 代价:${x.opt.cons.join(';')}`);
+				if (x.opt.avoidWhen) o.push(`- 不适用时重新评估:${x.opt.avoidWhen}`);
+			} else if (x.m.opts.length) {
+				o.push('- 选择:未指定,由 AI 推荐一种并在此补全理由与备选');
+			} else if (libOf(x.m)) {
+				o.push(`- 推荐实现:${libOf(x.m)}`);
+			}
+			if (data.site) o.push(`- 参考教程:${data.site}/${x.slug}/`);
+		}
+		const off = Object.keys(data.mods).filter((s) => !state[s]?.on && data.mods[s].stage !== '规模大了再做');
+		if (off.length) {
+			o.push('', '## 暂未采纳的模块', '下列模块当前不做;出现对应需求时先回来评估,不要默默绕过。', '');
+			for (const s of off) o.push(`- ${data.mods[s].title}${data.mods[s].stage === '必须' ? '(通常必须,需说明风险)' : ''}:${data.mods[s].without}`);
+		}
+		return o.join('\n') + '\n';
+	}
+
+	function buildBootstrap(): string {
+		const missing = missingRequired();
+		const o: string[] = [
+			'你是一名资深软件工程师,请为我初始化一个新项目。',
+			'',
+			'请先阅读项目根目录下的 AGENTS.md 和 docs/architecture.md,它们是本项目的规则和架构依据。如果这两个文件不存在,请先告诉我,不要自行发挥。',
+			'',
+			'# 项目', projectDesc() || '(请先向我确认业务需求)', '',
 			'# 工作方式',
 			'1. 先输出架构方案(模块如何组合、目录结构、数据流向),等我确认后再写代码。',
-			'2. 清单之外你认为必需的模块,只指出并说明理由,不要擅自实现。',
-			'3. 确认后完成项目初始化:目录结构、依赖与配置、各模块的最小可运行接入。',
+			'2. 确认后完成初始化:目录结构、依赖与配置、各模块的最小可运行接入。',
+			'3. 补全 AGENTS.md 里的"常用命令"和 docs/architecture.md 里的"目录结构与数据流"。',
 			'4. 交付前实际运行(启动/构建/测试),确保项目能跑通,并给出启动命令。',
-			'5. 不确定的地方先问我,不要猜测。',
-		);
-		return out.join('\n');
+			'5. 清单之外你认为必需的模块,只指出并说明理由,不要擅自实现;不确定的地方先问我。',
+		];
+		if (missing.length) o.push('', `注意:这些通常必须的模块我没有选:${missing.map((s) => data.mods[s].title).join('、')}。请说明不做的风险。`);
+		return o.join('\n') + '\n';
+	}
+
+	type FileKey = 'agents' | 'arch' | 'boot';
+	const FILES: Record<FileKey, { name: string; where: string; build: () => string }> = {
+		agents: { name: 'AGENTS.md', where: '放在项目根目录。Codex、Cursor 等工具会自动读取;Claude Code 请再建一个只含一行 @AGENTS.md 的 CLAUDE.md。', build: buildAgents },
+		arch: { name: 'architecture.md', where: '放在项目的 docs/ 目录下,供 AI 和后来的人了解为什么这样选。', build: buildArch },
+		boot: { name: 'bootstrap-prompt.md', where: '不用保存:把前两个文件放进项目后,把这段粘贴给 AI 开始工作。', build: buildBootstrap },
+	};
+	let outTab: FileKey = 'agents';
+	function renderOut() {
+		($('#out') as HTMLTextAreaElement).value = FILES[outTab].build();
+		$('#outWhere').textContent = FILES[outTab].where;
+		$$('.out-tab').forEach((t) => t.classList.toggle('on', t.dataset.k === outTab));
+	}
+
+	// 最小 zip(仅存储不压缩),避免为了打包再引入依赖
+	function makeZip(files: { path: string; text: string }[]): Blob {
+		const enc = new TextEncoder();
+		const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+		const crc = (b: Uint8Array) => { let c = 0xffffffff; for (const x of b) c = table[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+		const u16 = (v: number) => [v & 255, (v >>> 8) & 255];
+		const u32 = (v: number) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+		const parts: Uint8Array[] = [];
+		const central: Uint8Array[] = [];
+		let offset = 0;
+		for (const f of files) {
+			const name = enc.encode(f.path);
+			const body = enc.encode(f.text);
+			const c = crc(body);
+			// version, flags(UTF-8 名), method(store), time, date, crc, 压缩/原始大小, 文件名长度, extra 长度
+			const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(body.length), ...u32(body.length), ...u16(name.length), ...u16(0)];
+			const local = new Uint8Array([0x50, 0x4b, 3, 4, ...common, ...name]);
+			central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...name]));
+			parts.push(local, body);
+			offset += local.length + body.length;
+		}
+		const cdSize = central.reduce((n, x) => n + x.length, 0);
+		const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), 0, 0]);
+		return new Blob([...parts, ...central, end] as BlobPart[], { type: 'application/zip' });
+	}
+	function download(blob: Blob, name: string) {
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = name;
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 	}
 
 	function renderInspector() {
@@ -312,8 +427,8 @@ const payload = {
 		$('#progress').classList.toggle('bad', missing.length > 0);
 		const w = $('#warn');
 		w.hidden = missing.length === 0;
-		if (missing.length) w.textContent = `⚠ 有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。提示词里会要求 AI 说明风险。`;
-		($('#out') as HTMLTextAreaElement).value = buildPrompt();
+		if (missing.length) w.textContent = `⚠ 有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。AGENTS.md 与启动提示词里会要求 AI 说明风险。`;
+		renderOut();
 		renderInspector();
 		saveState();
 	}
@@ -407,18 +522,20 @@ const payload = {
 	$('#desc').addEventListener('input', render);
 
 	const flash = (el: HTMLElement, text: string, back: string) => { el.textContent = text; setTimeout(() => (el.textContent = back), 1500); };
-	$('#copy').addEventListener('click', async () => { await navigator.clipboard.writeText(($('#out') as HTMLTextAreaElement).value); flash($('#copy'), '已复制 ✓', '复制提示词'); });
+	$('#copy').addEventListener('click', async () => { await navigator.clipboard.writeText(($('#out') as HTMLTextAreaElement).value); flash($('#copy'), '已复制 ✓', '复制当前文件'); });
+	$('.out-tab').forEach((t) => t.addEventListener('click', () => { outTab = t.dataset.k as FileKey; renderOut(); }));
 	$('#share').addEventListener('click', async () => {
 		const url = location.origin + location.pathname + '#studio';
 		await navigator.clipboard.writeText(url);
 		flash($('#share'), '链接已复制 ✓', '复制页面链接');
 	});
 	$('#dl').addEventListener('click', () => {
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([($('#out') as HTMLTextAreaElement).value], { type: 'text/markdown' }));
-		a.download = 'CLAUDE.md';
-		a.click();
+		download(new Blob([($('#out') as HTMLTextAreaElement).value], { type: 'text/markdown' }), FILES[outTab].name);
 	});
+	$('#dlzip').addEventListener('click', () => {
+		download(makeZip([{ path: 'AGENTS.md', text: buildAgents() }, { path: 'docs/architecture.md', text: buildArch() }]), 'arch-kb-project-docs.zip');
+	});
+
 
 	if (loadState()) render(); else applyTemplate('blog');
 </script>

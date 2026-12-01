@@ -17,4 +17,4 @@ Allow: /
 User-agent: Baiduspider
 Allow: /
 
-Sitemap: https://cycontent.top/sitemap-index.xml
+Sitemap: https://www.cycontent.top/sitemap-index.xml

@@ -16,7 +16,7 @@ ${logo}
 	<text x="380" y="250" font-size="76" font-weight="700" fill="#ffffff">AI 项目架构清单</text>
 	<text x="380" y="330" font-size="34" fill="#a5b4d4">开工前先定好架构,再让 AI 动手</text>
 	<text x="380" y="410" font-size="28" fill="#22d3ee">选模板 · 对比组件优缺点 · 一键生成提示词</text>
-	<text x="380" y="520" font-size="26" fill="#7b8bb2">cycontent.top</text>
+	<text x="380" y="520" font-size="26" fill="#7b8bb2">www.cycontent.top</text>
 </g>
 </svg>`;
 await sharp(Buffer.from(svg)).png().toFile(new URL('../public/og.png', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));

@@ -6,7 +6,7 @@ import starlight from '@astrojs/starlight';
 // 改成你的 GitHub 仓库地址
 const GITHUB_URL = process.env.GITHUB_URL ?? 'https://github.com/lcy2021/arch-kb';
 
-const SITE = process.env.SITE_URL ?? 'https://cycontent.top';
+const SITE = process.env.SITE_URL ?? 'https://www.cycontent.top';
 
 export default defineConfig({
 	site: SITE,

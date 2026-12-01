@@ -1,5 +1,6 @@
 import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
+import { rules } from '../data/rules';
 
 const clean = (s: string) =>
 	s
@@ -28,6 +29,7 @@ export const GET: APIRoute = async ({ site }) => {
 			d.withoutIt && `不做会怎样: ${d.withoutIt}`,
 			d.stage && `何时需要: ${d.stage}`,
 			impl && `推荐实现:\n${impl}`,
+			rules[e.id]?.length && `架构约束(可写入项目 AGENTS.md 的规则):\n${rules[e.id].map((r) => `- ${r}`).join('\n')}`,
 			'',
 			clean(e.body ?? ''),
 		].filter((x) => x !== undefined && x !== false).join('\n');

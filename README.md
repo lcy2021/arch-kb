@@ -2,11 +2,11 @@
 
 不懂技术也能让 AI 做出更稳定的项目：选模板、编辑架构图、对比组件优缺点，一键生成不漏项的提示词。
 
-站点：https://cycontent.top
+站点：https://www.cycontent.top
 
 ## 功能
 
-- 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件、生成提示词
+- 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件,生成一套项目文件(AGENTS.md 架构约束 + docs/architecture.md 决策记录 + 启动提示词,可打包 zip)
 - 前后端框架模块：按模板提供默认值、官方文档链接和教程
 - 9 个文档主题：架构、API、数据、中间件、安全、性能、运维、前端、蓝图
 - SEO：sitemap、`og:image`、`llms.txt` / `llms-full.txt`
@@ -30,6 +30,7 @@ npm install
 | `npm run build` | 生产构建，输出到 `./dist/` |
 | `npm run preview` | 本地预览生产构建 |
 | `node scripts/check-links.mjs` | 检查链接 |
+| `node scripts/check-rules.mjs` | 校验 `src/data/rules.ts` 与架构图模块一一对应 |
 | `node scripts/make-og.mjs` | 重新生成 `public/og.png` |
 
 搜索仅在 `build` / `preview`（或已部署的站点）中可用，`dev` 下不可用。
@@ -38,14 +39,14 @@ npm install
 
 ```bash
 # Windows PowerShell
-$env:SITE_URL="https://cycontent.top"; npm run build
+$env:SITE_URL="https://www.cycontent.top"; npm run build
 ```
 
 ## 部署
 
 1. 运行 `npm run build`
 2. 把 `dist/` 下的所有文件上传到静态主机 / Nginx 网站根目录
-3. 将域名指向该主机；确保根域名和 `www`（如使用）都指向同一站点，且页脚的备案链接可见
+3. 将域名指向该主机；主站使用 `www.cycontent.top`，裸域建议 301 跳转到 www，且页脚的备案链接可见
 
 打包后也可使用现成的压缩包：`arch-kb-dist.zip`（内容为 `dist/`）。
 
@@ -54,12 +55,33 @@ Nginx 配置示例：
 ```nginx
 server {
   listen 80;
-  server_name cycontent.top;
+  server_name www.cycontent.top;
   root /var/www/arch-kb;
   index index.html;
   location / {
     try_files $uri $uri/ $uri.html /404.html;
   }
+}
+
+# 裸域跳转到 www
+server {
+  listen 80;
+  server_name cycontent.top;
+  return 301 https://www.cycontent.top$request_uri;
+}
+```
+
+Caddy 配置示例：
+
+```caddy
+cycontent.top {
+  redir https://www.cycontent.top{uri} permanent
+}
+
+www.cycontent.top {
+  root * /var/www/arch-kb
+  file_server
+  try_files {path} {path}/ {path}.html /404.html
 }
 ```
 
