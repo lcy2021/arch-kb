@@ -1,0 +1,131 @@
+---
+title: "Real-time communication: WebSocket, SSE, long polling"
+description: Let the server push new messages to the browser (WebSocket, SSE) instead of the frontend polling an endpoint repeatedly, reducing wasted resources and notification delay.
+oneLiner: Go from "asking every few seconds whether there is a new message" to "the server tells you directly when there is one".
+withoutIt: The frontend can only refresh an endpoint frequently and hope for the best, which wastes server resources and still delays notifications.
+stage: 规模大了再做
+impl:
+  csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "Automatically falls back among WebSocket, SSE, and long polling" }
+  python: { lib: "FastAPI built-in WebSocket / sse-starlette / python-socketio", maturity: stable, note: "Broadcasting across multiple instances requires extra setup such as Redis" }
+sidebar: { order: 8 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+Chat, order-status updates, collaborative editing, live dashboards, and AI token-by-token output all need the server to "push". HTTP is request-response by nature, so you need one of these techniques.
+
+## How to do it
+
+| Technique | Direction | Traits | Best for |
+|---|---|---|---|
+| Short polling | Client asks repeatedly | Simplest, most wasteful | Low frequency, delay-tolerant |
+| Long polling | Client asks; server answers only when there is a message | Best compatibility | Fallback when nothing else works |
+| SSE | Server pushes one way | Plain HTTP; browsers reconnect automatically | Notifications, progress, AI streaming |
+| WebSocket | Bidirectional | Low latency, full-featured | Chat, games, collaborative editing |
+
+Rule of thumb: **server push only → prefer SSE first**; high-frequency bidirectional interaction → WebSocket.
+
+<Pipeline
+  title="Which real-time technique to pick"
+  steps={[
+    { text: "Do you need the server to push?", kind: "decision", branch: { label: "No", text: "Timed refresh (short polling) is enough", tone: "good" } },
+    { text: "Server → client only?", kind: "decision", branch: { label: "Yes", text: "Use SSE", tone: "good" } },
+    { text: "Need high-frequency bidirectional interaction", sub: "Chat, games, collaborative editing" },
+    { text: "Use WebSocket", kind: "end", tone: "good" },
+  ]}
+/>
+
+<Sequence
+  title="Multiple servers: forward messages over a Redis backplane"
+  actors={["User A", "Server 1", "Redis", "Server 2", "User B"]}
+  messages={[
+    { from: 0, to: 1, text: "Send a message" },
+    { from: 1, to: 2, text: "Publish to the backplane" },
+    { from: 2, to: 3, text: "Broadcast to every machine", dashed: true },
+    { from: 3, to: 4, text: "Push to B", tone: "good" },
+  ]}
+/>
+
+<Aside type="caution">
+**Long-lived connections consume resources**: every online user holds a connection, so the server must handle the concurrency. **Across multiple servers**, user A on server 1 and user B on server 2 means A's message is invisible to server 2 unless you forward via a [Redis](/en/middleware/redis/) (or similar) "backplane". The reverse proxy must allow long-lived connections and raise idle timeouts — see [Reverse proxy](/en/middleware/reverse-proxy-gateway/) and [Load balancing](/en/performance/load-balancing/).
+</Aside>
+
+<Aside type="caution">
+Authenticate when the connection is established; do not trust by default — see [Authentication and authorization](/en/security/authn-authz/). Disconnects are normal: clients should reconnect automatically, and servers must tolerate duplicate messages.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// SignalR: a Hub is a "chat room"
+public class ChatHub : Hub
+{
+    public async Task Send(string user, string message) =>
+        await Clients.All.SendAsync("ReceiveMessage", user, message);
+}
+
+// Program.cs
+builder.Services.AddSignalR();
+app.MapHub<ChatHub>("/chat");
+
+// Push from other code: inject IHubContext<ChatHub>
+// await hub.Clients.All.SendAsync("ReceiveMessage", "system", "Order shipped");
+```
+For multi-machine deploy, plug in a Redis backplane (`AddStackExchangeRedis`).
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import StreamingResponse
+import asyncio
+
+app = FastAPI()
+
+@app.websocket("/ws")
+async def ws_endpoint(ws: WebSocket):
+    await ws.accept()
+    try:
+        while True:
+            text = await ws.receive_text()
+            await ws.send_text(f"received:{text}")
+    except WebSocketDisconnect:
+        pass
+
+# SSE: server → client only
+async def ticker():
+    for i in range(5):
+        yield f"data: update {i}\n\n"
+        await asyncio.sleep(1)
+
+@app.get("/events")
+async def events():
+    return StreamingResponse(ticker(), media_type="text/event-stream")
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Confirm you really need "push"; timed refresh is fine for simple cases
+- [ ] Prefer SSE when one-way push is enough; do not jump to WebSocket by default
+- [ ] Authenticate identity and permissions when the connection is established
+- [ ] Clients reconnect automatically; messages can be duplicated or backfilled (for example with a last-seen message ID)
+- [ ] Multi-instance setups have a cross-machine broadcast plan
+- [ ] The proxy layer allows long-lived connections; load-test concurrent connection counts

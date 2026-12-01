@@ -1,0 +1,128 @@
+---
+title: Testing strategy
+description: Use three layers of tests (unit, integration, end-to-end) to make sure code changes do not break things, at a reasonable cost.
+oneLiner: "Write code that checks code automatically: after a change, run it and know within minutes whether you broke anything that used to work."
+withoutIt: Every change is nerve-racking and you can only click through by hand; old features quietly break and are only noticed when users report them, so nobody dares to refactor.
+stage: 建议
+sidebar:
+  order: 10
+impl:
+  csharp: { lib: "xUnit + Testcontainers for .NET", maturity: stable, note: "Integration tests can start the whole app with WebApplicationFactory" }
+  python: { lib: "pytest + testcontainers-python", maturity: stable, note: "testcontainers-python is slightly less mature than the .NET version" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import BarChart from '../../../../components/BarChart.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Dare to change code**: tests back you up, so refactors and dependency upgrades are less scary.
+- **Catch early**: run automatically in [CI](/en/ops/ci-cd/) so problems are blocked before merge.
+- **Serve as documentation**: tests show how the code is expected to be used.
+
+## The testing pyramid
+
+Shaped like a pyramid: many at the bottom, few at the top.
+
+| Layer | What it tests | Speed | Count |
+|---|---|---|---|
+| **Unit tests** | A single function or class; no database or network | Milliseconds | Most |
+| **Integration tests** | Several parts together, such as an API + a real database | Seconds | Moderate |
+| **End-to-end (E2E) tests** | Full flows like a user, from the UI or entry point | Slow and often flaky | Fewest; cover only core flows |
+
+Turning it upside down (lots of E2E, almost no unit tests) is the "ice-cream cone"—slow and brittle—and many teams abandon testing because of it.
+
+
+<BarChart
+  title="A healthy test-count ratio (the pyramid)"
+  unit=" tests"
+  items={[
+    { label: "Unit tests", value: 70, tone: "good", sub: "Fast and cheap" },
+    { label: "Integration tests", value: 20, tone: "warn" },
+    { label: "End-to-end tests", value: 10, tone: "bad", sub: "Slow and expensive" },
+  ]}
+  note="Illustrative data for magnitude/trend, not measured results, and not a hard ratio."
+/>
+
+## How to do it
+
+1. **Unit-test business rules**: price calculations and permission checks are most worth testing and easiest to test.
+2. **Integration-test anything that talks to the outside**: SQL, caches, message queues. Do not fake them with an in-memory database—SQL dialect differences let tests pass while production fails.
+3. **Use Testcontainers for real dependencies**: it starts a real database container with Docker for the test and tears it down afterward, keeping environments clean and consistent (see [Containers](/en/ops/containers/)).
+4. **Keep only a few critical E2E flows**, such as "register → order → pay".
+5. **Make tests independent of each other**: no reliance on run order; each test prepares its own data.
+6. **Wire into CI**; failures must block merges.
+
+<Aside type="caution" title="Common pitfalls">
+- **Chasing 100% coverage**: coverage is a signal, not a goal. Test quality matters more than the number.
+- **Depending on wall-clock time, randomness, or the public internet**: leads to flaky failures. Turn them into replaceable inputs.
+- **Testing internal implementation details**: a refactor breaks every test. Assert "given this input, get this output".
+- **Leaving flaky tests alone**: people get used to ignoring red builds.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Unit test: xUnit
+public class PriceTests
+{
+    [Theory]
+    [InlineData(100, 0.1, 90)]
+    [InlineData(200, 0.0, 200)]
+    public void ApplyDiscount_ReturnsExpected(decimal price, decimal rate, decimal expected)
+    {
+        Assert.Equal(expected, PriceCalculator.ApplyDiscount(price, rate));
+    }
+}
+
+// Integration test: start real PostgreSQL with Testcontainers (requires Testcontainers.PostgreSql)
+// var db = new PostgreSqlBuilder().Build();
+// await db.StartAsync();
+// var connStr = db.GetConnectionString();
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import pytest
+from testcontainers.postgres import PostgresContainer
+
+# Unit test: pytest
+@pytest.mark.parametrize("price,rate,expected", [(100, 0.1, 90), (200, 0.0, 200)])
+def test_apply_discount(price, rate, expected):
+    assert apply_discount(price, rate) == expected
+
+# Integration test: start real PostgreSQL with Testcontainers
+@pytest.fixture(scope="session")
+def db_url():
+    with PostgresContainer("postgres:16") as pg:
+        yield pg.get_connection_url()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Testcontainers needs Docker on the machine that runs tests (including CI). Class and package names in the .NET and Python editions shift slightly across versions; follow each project's official docs.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Core business rules have unit tests
+- [ ] External dependencies such as databases and caches use real components in integration tests (for example Testcontainers)
+- [ ] E2E covers only a few critical flows
+- [ ] Tests are independent and can run in any order
+- [ ] Tests run automatically in CI and failures block merges
+- [ ] Flaky tests are fixed or quarantined promptly
+- [ ] Every bug fix adds a test that reproduces it

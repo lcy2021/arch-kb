@@ -1,0 +1,147 @@
+---
+title: Containerization (Docker and docker compose)
+description: Package a program and the runtime environment it needs into one standard bundle that runs the same everywhere.
+oneLiner: Pack a program together with the runtime environment it depends on into a "shipping container" that runs the same way on any machine.
+withoutIt: '"It works on my machine" becomes a catchphrase: small differences between development, test, and production cause strange problems, and new teammates spend a whole day setting up their environment.'
+stage: 建议
+sidebar:
+  order: 5
+impl:
+  csharp: { lib: "Docker + official Microsoft .NET images (mcr.microsoft.com/dotnet/*)", maturity: stable, note: "Use the SDK image to build and the aspnet image to run" }
+  python: { lib: "Docker + official python images (python:3.12-slim, etc.)", maturity: stable, note: "With many dependencies, pin versions with uv or pip" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Same environment**: local, test, and production run the same image.
+- **Simple deploys**: releasing means "swap in a new image"; rolling back means swapping the old one back (see [CI/CD](/en/ops/ci-cd/)).
+- **Isolation**: each service keeps its own dependencies, with no conflicts.
+- **Run the whole stack locally**: one command starts the app, database, and cache.
+
+## A few terms
+
+- **Image**: the finished read-only package, like an "install disc".
+- **Container**: a running instance of an image.
+- **Dockerfile**: the recipe that describes how to build the image.
+- **docker compose**: start multiple containers from one YAML file; good for local development and small deployments.
+
+## How to do it
+
+1. **Multi-stage builds**: stage one compiles with the full toolchain; stage two copies only the output into a slim runtime image. The final image is smaller and safer.
+2. **Do not run as root**: containers default to the most privileged user; if the process is compromised, the damage is worse. Create and run as a regular user.
+3. **Write a `.dockerignore`**: exclude `.git`, `node_modules`, `bin/obj`, `.env`, and similar, so builds stay fast and secrets never enter the image.
+4. **Pin base image versions**; do not write only `latest`.
+5. **Do not bake config or secrets into the image**; inject them at runtime via environment variables (see [Configuration management](/en/ops/config-environments/) and [Secrets management](/en/security/secrets-management/)).
+6. **Write logs to standard output** (see [Logging](/en/ops/logging/)).
+
+<Pipeline
+  title="Multi-stage builds: take only the output"
+  steps={[
+    { text: "Stage one: full toolchain", sub: "Compile and install dependencies", icon: "🔧" },
+    { text: "Copy only the build output", sub: "Tools and source stay here" },
+    { text: "Stage two: slim runtime image", icon: "📦" },
+    { text: "Final image: small and safe", kind: "end", tone: "good" },
+  ]}
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- Files inside a container disappear when the container is deleted; put database data on a **volume** or use a managed database.
+- Copying `.env` or secrets into the image means anyone with the image has the secrets.
+- Copy the dependency manifest and install dependencies first, then copy source, so you reuse the build cache; reversing the order reinstalls dependencies every time.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY *.csproj .
+RUN dotnet restore
+COPY . .
+RUN dotnet publish -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "MyApi.dll"]
+```
+</TabItem>
+<TabItem label="Python">
+```dockerfile
+FROM python:3.12-slim AS build
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.12-slim
+RUN useradd --create-home appuser
+WORKDIR /app
+COPY --from=build /install /usr/local
+COPY . .
+USER appuser
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+The official .NET 8 aspnet image ships a non-root user referenced by the `APP_UID` environment variable, and listens on port 8080 by default (not 80).
+</Aside>
+
+Start the app and database together locally with docker compose:
+
+```yaml
+services:
+  api:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      DB_HOST: db
+    depends_on: [db]
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: dev-only-password
+    volumes: ["dbdata:/var/lib/postgresql/data"]
+volumes:
+  dbdata:
+```
+
+Sample `.dockerignore`:
+
+```text
+.git
+.env
+bin/
+obj/
+__pycache__/
+.venv/
+```
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Use multi-stage builds with a slim runtime image
+- [ ] Containers run as a non-root user
+- [ ] A `.dockerignore` exists; secrets never enter the image
+- [ ] Base images are pinned to a version
+- [ ] Data lives on volumes or an external database, not inside the container
+- [ ] [Health checks](/en/ops/health-check/) are configured and graceful shutdown is supported

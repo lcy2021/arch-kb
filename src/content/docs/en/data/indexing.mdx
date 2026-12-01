@@ -1,0 +1,101 @@
+---
+title: Indexes
+description: "Create indexes on commonly queried columns (the database's \"table of contents\") so queries go from scanning the whole table to locating rows directly, and do not get slower as data grows."
+oneLiner: An index is a "table of contents" the database builds for a column, so a lookup jumps straight to the position instead of scanning row by row.
+withoutIt: Everything works fine while data is small, but once it grows to hundreds of thousands or millions of rows, the same query goes from milliseconds to seconds, pages freeze, and database CPU maxes out.
+stage: 建议
+impl:
+  csharp: { lib: "EF Core (HasIndex / [Index] attribute)", maturity: stable, note: "Indexes are created through migrations" }
+  python: { lib: "SQLAlchemy (Index / index=True); Django (db_index / Meta.indexes)", maturity: stable }
+sidebar:
+  order: 3
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import BarChart from '../../../../components/BarChart.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- Faster queries: from "slower as data grows" to "barely affected by data size".
+- A **unique index** also prevents duplicates (e.g. email, [idempotency keys](/en/api/idempotency/)).
+- Sorting and [pagination](/en/api/pagination/) also rely on indexes.
+
+## How to do it
+
+1. Index columns that often appear in **WHERE, JOIN, and ORDER BY**.
+2. When several filters are used together, create a **composite index**. Column order matters: put equality filters first.
+3. Use the database's `EXPLAIN` to confirm the query plan actually uses the index.
+4. Do not index every column.
+
+<BarChart
+  title="Find one row among 1,000,000: roughly how many rows scanned?"
+  unit=" rows"
+  items={[
+    {label:"No index", sub:"Full table scan", value:1000000, text:"Up to ~1M", tone:"bad"},
+    {label:"With index", sub:"Tree lookup", value:20, text:"~20", tone:"good"}
+  ]}
+  note="Illustrative numbers for scale/trend, not a benchmark. With an index, cost grows roughly with the log of the data size — doubling the data adds only a row or two of lookups."
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- More indexes are not always better: every insert/update must maintain them, so writes slow down and disk use grows.
+- Wrapping a column in a function (e.g. `WHERE LOWER(email) = ...`) can prevent a normal index from being used.
+- Low-cardinality columns (e.g. "gender") rarely benefit from an index.
+- Foreign-key columns are often forgotten, even though they are used in joins constantly.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// EF Core: configure in OnModelCreating, then generate a migration
+modelBuilder.Entity<User>()
+    .HasIndex(u => u.Email)
+    .IsUnique();
+
+modelBuilder.Entity<Order>()
+    .HasIndex(o => new { o.UserId, o.CreatedAt });  // composite index
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# SQLAlchemy 2.0 style
+from datetime import datetime
+from sqlalchemy import Index, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)  # unique index
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int]
+    created_at: Mapped[datetime]
+    __table_args__ = (Index("ix_orders_user_created", "user_id", "created_at"),)
+```
+In Django, set `db_index=True` on fields or declare indexes in `Meta.indexes`.
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Common filter columns and foreign keys are indexed
+- [ ] Fields that must be unique have unique indexes
+- [ ] Slow queries have been checked with `EXPLAIN`
+- [ ] Unused indexes are cleaned up periodically
+- [ ] Index changes go through [migrations](/en/data/migrations/); large-table changes ship in off-peak windows

@@ -1,0 +1,96 @@
+---
+title: Caching
+description: "Temporarily store computed or queried results in a faster place and fetch them directly next time; covers choosing between single-machine caching and multi-machine Redis caching, and how to handle cache invalidation."
+oneLiner: Temporarily keep results that are "expensive to compute or slow to change" in a faster place and fetch them directly next time, instead of recomputing.
+withoutIt: Every request queries the database, so with more users the database collapses first and pages slow down too.
+stage: 建议
+impl:
+  csharp: { lib: "IMemoryCache (single machine) / IDistributedCache + Redis (multiple machines)", maturity: stable, note: "HybridCache is available since .NET 9" }
+  python: { lib: "cachetools (single machine) / redis-py (multiple machines)", maturity: stable, note: "Django has a built-in caching framework" }
+sidebar: { order: 1 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../../components/Flow.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["1,000 users view the same product", "*1,000 database queries", "Heavy database load", "Pages slow down or crash"]} after={["1,000 users view the same product", "*1st request hits the DB and fills the cache", "*The other 999 read the cache", "Millisecond responses; the database stays calm"]} />
+
+## Why use it
+
+- **Faster**: memory reads are usually one or two orders of magnitude faster than database queries.
+- **Cheaper**: less database pressure means the same servers can serve more users.
+
+<Pipeline
+  title="How caching works on a read"
+  steps={[
+    { text: "Query request arrives", kind: "start", icon: "📥" },
+    { text: "In the cache?", kind: "decision", branch: { label: "Yes", text: "Return immediately, in milliseconds", tone: "good" } },
+    { text: "Query the database" },
+    { text: "Write to the cache with a TTL", sub: "Next time it hits" },
+    { text: "Return the result", kind: "end", tone: "good" },
+  ]}
+/>
+
+## New problems it brings
+
+Caching is not free. The hardest part is: **when the data changes, how do you update the cache?**
+
+| Problem | Plain explanation | Mitigation |
+|---|---|---|
+| Cache expiry / invalidation | The database changed, but the cache still has the old value | Set a TTL; actively delete the cache on write |
+| Cache penetration | Always looking up data that does not exist, so every miss hits the database | Cache "empty results" for a short time |
+| Cache breakdown | A hot key expires and many requests hit the database at once | Lock so only one request rebuilds it |
+| Cache avalanche | Many keys expire at the same time | Add random jitter to TTLs |
+
+<Aside type="caution">
+Do not rush to add a cache. **First confirm where it is slow** (missing indexes? a bad query?). Optimizing the query is often more effective than adding a cache.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+public async Task<Product?> GetProduct(int id)
+{
+    return await _cache.GetOrCreateAsync($"product:{id}", async entry =>
+    {
+        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+        return await _db.Products.FindAsync(id);
+    });
+}
+// _cache is an injected IMemoryCache
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from cachetools import TTLCache, cached
+
+product_cache = TTLCache(maxsize=1000, ttl=300)   # up to 1,000 entries, 5-minute TTL
+
+@cached(product_cache)
+def get_product(product_id: int):
+    return db.query(Product).get(product_id)
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Confirmed the bottleneck is repeated reads, not the query itself
+- [ ] Every cache entry has a TTL
+- [ ] There is an invalidation strategy when data changes
+- [ ] Multi-instance deploys use a shared cache (Redis), not per-process memory
+- [ ] TTLs include random jitter to prevent avalanches

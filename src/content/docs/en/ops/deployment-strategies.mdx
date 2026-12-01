@@ -1,0 +1,117 @@
+---
+title: Deployment strategies
+description: "Use rolling, blue-green, and canary releases, feature flags, and rollback to ship new versions safely in batches that are observable and reversible."
+oneLiner: Instead of swapping in the new version for everyone at once, release it in batches that are observable and reversible.
+withoutIt: "Every release is a gamble: when the new version has a problem, all users suffer at the same time, and rolling back to the old version takes a long time."
+stage: 建议
+sidebar:
+  order: 7
+impl:
+  csharp: { lib: "Kubernetes / cloud platform deployment + Microsoft.FeatureManagement", maturity: stable, note: "The platform provides deployment strategies; feature flags can use the official library" }
+  python: { lib: "Kubernetes / cloud platform deployment + hand-written flags or Unleash / OpenFeature clients", maturity: growing, note: "Python has no unified mainstream feature flag library yet" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Lower risk**: problems affect only a small share of users.
+- **No downtime**: users do not notice.
+- **Fast rollback**: recover in minutes when something goes wrong, not hours.
+
+## Four common approaches
+
+| Strategy | How it works | Pros | Cost |
+|---|---|---|---|
+| **Rolling deploy** | Replace old instances with new ones one by one (or batch by batch) | Simple, no extra machines, the default on most platforms | Old and new versions briefly coexist |
+| **Blue-green deploy** | Prepare "blue (old)" and "green (new)" side by side, then switch traffic at once after validation | Switch and rollback are both very fast | Needs double the resources |
+| **Canary deploy** | Send 1%–5% of traffic to the new version first; grow gradually if metrics look healthy | Lowest risk; validated with real traffic | Needs traffic splitting and monitoring |
+| **Feature flags** | Ship the new feature code off by default, then open it gradually for some users | Separates deploy from feature launch; turning the flag off is a rollback | Too many flags complicate code; clean them up promptly |
+
+"Canary" comes from miners taking canaries underground so the birds' reaction would warn of toxic gas.
+
+
+<Pipeline
+  title="A typical canary release"
+  steps={[
+    { text: "Ship the new version to 5% of traffic", kind: "start", icon: "🐤" },
+    { text: "Error rate and latency OK?", kind: "decision", branch: { label: "Not OK", text: "Roll back to the old version immediately", tone: "bad" } },
+    { text: "Grow to 25% and watch again" },
+    { text: "Still OK?", kind: "decision", branch: { label: "Not OK", text: "Roll back", tone: "bad" } },
+    { text: "Full release", kind: "end", tone: "good" },
+  ]}
+  note="The percentages are examples; adjust them for your team."
+/>
+
+## How to do it
+
+1. **Automate releases** (see [CI/CD](/en/ops/ci-cd/)).
+2. **Old and new versions must coexist**: change the database with "add first, delete later" steps (see [Database migrations](/en/data/migrations/)), and keep APIs backward compatible.
+3. **Watch metrics after release**: error rate and response time (see [Metrics and monitoring](/en/ops/metrics-monitoring/)). You can set thresholds for automatic rollback.
+4. **Rehearse rollback ahead of time**: rollback means redeploying the previous artifact.
+5. **Use [health checks](/en/ops/health-check/) to decide when new instances take traffic**.
+
+<Aside type="caution" title="Common pitfalls">
+- **Database changes that cannot roll back**: the new version already changed the schema and the old version cannot run. Keep two adjacent versions compatible with the current schema.
+- **Feature-flag pile-up**: once a feature is stable, delete the flag and the old code.
+- **Only checking that the process is up**, not business metrics: if the process is fine but the order-failure rate doubles, you should still roll back.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+Rolling, blue-green, and canary are mostly handled by the **deployment platform** (Kubernetes, cloud services, and so on) and have little to do with language. In code, what you mainly implement is **feature flags**:
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Requires the Microsoft.FeatureManagement.AspNetCore package
+// In appsettings.json: "FeatureManagement": { "NewCheckout": false }
+builder.Services.AddFeatureManagement();
+
+app.MapGet("/checkout", async (IFeatureManager features) =>
+    await features.IsEnabledAsync("NewCheckout")
+        ? "New checkout flow"
+        : "Old checkout flow");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import os
+
+def is_enabled(flag: str) -> bool:
+    # Simplest approach: read an environment variable; introduce a dedicated flag service when you need per-user rollout
+    return os.getenv(f"FEATURE_{flag.upper()}", "false").lower() == "true"
+
+@app.get("/checkout")
+def checkout():
+    if is_enabled("new_checkout"):
+        return "New checkout flow"
+    return "Old checkout flow"
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Environment-variable flags usually need a restart to take effect. When you need instant toggles without restart, or percentage rollout per user, use a dedicated flag service (such as Unleash, or via the OpenFeature standard).
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Releases have no downtime; users do not notice
+- [ ] You know which strategy you currently use
+- [ ] One-click (or one-command) rollback exists and has been rehearsed
+- [ ] Database changes are backward compatible
+- [ ] Post-release metrics are visible, with anomaly thresholds
+- [ ] Risky new features are gated by feature flags; clean flags up once stable

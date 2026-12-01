@@ -1,0 +1,116 @@
+---
+title: Logging
+description: "Have the program record what is happening in a consistent, searchable, structured format, so when production breaks you can look back and see exactly what happened."
+oneLiner: Have the program write down "what happened" in a consistent, searchable format, so you can look back when something goes wrong.
+withoutIt: When production fails, nobody knows what happened and you can only guess and try to reproduce it; if the problem is intermittent, there is basically no way to investigate.
+stage: 必须
+sidebar:
+  order: 1
+impl:
+  csharp: { lib: "ILogger (built in) + Serilog", maturity: stable, note: "ILogger is .NET's built-in abstraction, and Serilog is a popular structured logging implementation" }
+  python: { lib: "logging (standard library) / structlog", maturity: stable, note: "structlog makes structured log output easier" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Investigate issues**: when a user says "my order failed", you can find the record by time and user.
+- **Spot early warning signs**: warning-level logs can signal trouble before a major outage.
+- **Postmortems**: know when the failure started and who was affected.
+
+## How to do it
+
+1. **Use structured logs**: do not write only a sentence; write a set of "fields" (usually JSON), such as `user_id`, `order_id`, and `duration`. Structured logs can be searched and aggregated by field; plain text can only be scanned by eye.
+2. **Use clear levels**:
+   - `Debug`: development detail; off by default in production
+   - `Information`: important normal events (order created)
+   - `Warning`: abnormal but recoverable (retried once)
+   - `Error`: the operation failed and needs attention
+   - `Critical`/`Fatal`: the service is about to become unavailable
+3. **Carry a correlation id**: give every request a unique id and attach it to every log that request produces. Then one id can stitch together records across modules and services.
+4. **Write to standard output** and let the platform (Docker, K8s) collect it; do not manage log-file rotation yourself.
+5. **Centralize storage**: aggregate logs from many machines into one place to query (such as Loki or ELK).
+
+<Sequence
+  title="How a correlation id stitches one request's logs"
+  actors={["Gateway", "Order service", "Payment service"]}
+  messages={[
+    { from: 0, to: 0, text: "Generate request_id=abc123", tone: "warn" },
+    { from: 0, to: 1, text: "Request with abc123" },
+    { from: 1, to: 1, text: "Log: order created abc123" },
+    { from: 1, to: 2, text: "Request with abc123" },
+    { from: 2, to: 2, text: "Log: charge failed abc123", tone: "bad" },
+  ]}
+  note="Search once for abc123 and you see every record for that request across services."
+/>
+
+<Aside type="caution" title="The most common pitfall: logging sensitive data">
+Do not write passwords, tokens, bank card numbers, or national ID numbers into logs. Logs often have loose access and long retention—they are a prime leak surface. When needed, keep only the last four digits or redact.
+</Aside>
+
+Another common pitfall: logging on every loop iteration and blowing up disk and cost; or marking every exception as `Error`, so real problems are drowned out.
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Program.cs: use Serilog to write JSON to the console
+builder.Host.UseSerilog((ctx, cfg) => cfg
+    .ReadFrom.Configuration(ctx.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter()));
+
+// Business code: inject ILogger and use message templates instead of string concatenation
+public class OrderService(ILogger<OrderService> logger)
+{
+    public void Create(int orderId, int userId)
+    {
+        logger.LogInformation("Order created {OrderId} for user {UserId}", orderId, userId);
+    }
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import structlog
+
+structlog.configure(processors=[
+    structlog.contextvars.merge_contextvars,   # merge request-scoped context (e.g. correlation id)
+    structlog.processors.add_log_level,
+    structlog.processors.TimeStamper(fmt="iso"),
+    structlog.processors.JSONRenderer(),
+])
+log = structlog.get_logger()
+
+structlog.contextvars.bind_contextvars(request_id="abc123")
+log.info("order_created", order_id=42, user_id=7)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+In C#, `{OrderId}` is a named placeholder that Serilog stores as a separate field, not as dead concatenated text. Serilog's JSON formatter comes from the separate `Serilog.Formatting.Compact` package, and console output from `Serilog.Sinks.Console`.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Use structured logs (JSON), not arbitrarily concatenated sentences
+- [ ] Every request carries a correlation id through all of its logs
+- [ ] Production defaults to Information and can be adjusted without restart
+- [ ] Logs contain no passwords, tokens, ID numbers, or similar sensitive data
+- [ ] Logs go to standard output and are collected centrally
+- [ ] Logs can be correlated with [tracing](/en/ops/tracing/) and [error tracking](/en/ops/error-tracking/) via the same id

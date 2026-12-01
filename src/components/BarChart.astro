@@ -5,8 +5,10 @@ interface Item { label: string; value: number; text?: string; tone?: 'good' | 'b
 interface Props { title?: string; unit?: string; items: Item[]; note?: string; max?: number }
 const { title, unit = '', items, note, max } = Astro.props;
 const top = max ?? Math.max(...items.map((i) => i.value), 1);
+import { localeOf, pick } from '../i18n/index';
+const t = pick(localeOf(Astro.url.pathname));
 ---
-<figure class="viz bar" role="img" aria-label={title ?? '柱状图'}>
+<figure class="viz bar" role="img" aria-label={title ?? t('柱状图', 'Bar chart')}>
 	{title && <figcaption class="viz-title">📊 {title}</figcaption>}
 	<div class="bar-rows">
 		{items.map((it) => (

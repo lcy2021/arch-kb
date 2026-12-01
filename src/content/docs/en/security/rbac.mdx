@@ -1,0 +1,109 @@
+---
+title: Role-based access control (RBAC)
+description: "Role-based access control: bundle permissions into roles and assign roles to users, so adding a position or moving an employee needs no code change and permissions are easy to explain."
+oneLiner: 'RBAC (role-based access control): user, then role, then permission, so an administrator only needs to decide "what role this person has".'
+withoutIt: Permissions are scattered through if-statements in code, so adding a position means changing code in several places; after employees change roles a pile of leftover permissions remains, and nobody can say who can do what.
+stage: 建议
+sidebar: { order: 5 }
+impl:
+  csharp: { lib: "ASP.NET Core authorization (Roles / Policy)", maturity: stable, note: "Use Policy and Requirement for complex rules" }
+  python: { lib: "Django Groups & Permissions / FastAPI dependencies / Casbin", maturity: stable, note: "Built into Django; Casbin suits a standalone permission engine" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Easier to manage**: permission changes update the role, not every person one by one.
+- **Easier to audit**: you can clearly answer "who has which permissions, and why".
+- **Least privilege**: each person gets only what the job needs; even if an account is stolen, damage is limited.
+
+## Core structure
+
+```
+User ──(many-to-many)── Role ──(many-to-many)── Permission
+Alice     →   Order admin   →   order:read, order:update
+Bob       →   Support       →   order:read
+```
+
+A **permission** is the finest-grained "action + resource", such as `order:read` or `order:refund`. Code should check **permissions**, not role names, so adjusting role composition later does not require changing business code.
+
+## How to do it
+
+1. List permissions first, then design roles; do not invent roles up front.
+2. **Deny by default**: anything not explicitly granted is forbidden.
+3. Checks must happen **on the backend**. Hiding a button in the frontend is UX, not security.
+4. RBAC only answers "can this person do this kind of thing", not "can they act on this one row". For example, support can view orders, but whether they may view only their own customers needs an extra **data-level** check (see the broken-access-control discussion in [Authentication and authorization](/en/security/authn-authz/)).
+5. Log important permission changes and sensitive operations; see [Audit log](/en/security/audit-log/).
+
+<Aside type="caution">
+Do not let roles proliferate. When you start needing "role A without one permission, plus one exception", simple RBAC is no longer enough; consider attribute-based access control (ABAC, deciding by department, resource state, and so on) or a policy engine.
+</Aside>
+
+<Pipeline
+  title="How the backend checks a permission"
+  steps={[
+    {kind:"start", text:"User starts an action, such as a refund"},
+    {text:"Load the user's roles"},
+    {text:"Aggregate every permission under those roles"},
+    {kind:"decision", text:"Has order:refund?", branch:{label:"No", text:"Deny by default", tone:"bad"}},
+    {kind:"end", text:"Allow and record", tone:"good"}
+  ]}
+/>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("CanRefund", p => p.RequireRole("OrderAdmin", "Finance"));
+
+app.MapPost("/orders/{id}/refund", (int id) => Results.Ok())
+   .RequireAuthorization("CanRefund");
+```
+
+A Policy can also use custom Claim requirements, for example `p.RequireClaim("permission", "order:refund")`, so the code depends on permissions rather than role names.
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import Depends, HTTPException
+
+def require_permission(perm: str):
+    def checker(user: User = Depends(get_current_user)):
+        if perm not in user.permissions:      # permission set expanded from roles
+            raise HTTPException(status_code=403)
+        return user
+    return checker
+
+@app.post("/orders/{order_id}/refund")
+def refund(order_id: int, user: User = Depends(require_permission("order:refund"))):
+    return {"ok": True}
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+Django ships with Groups and Permissions; views can use decorators such as `@permission_required("app.refund_order")`, so you do not need to reinvent this.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] There is a clear permission inventory and role mapping
+- [ ] Code checks permissions, not hard-coded role names
+- [ ] Deny by default; permissions are enforced on the backend
+- [ ] Data-level ownership checks coexist with role checks
+- [ ] Follow least privilege; admin roles are few
+- [ ] Permission changes and sensitive operations are audited

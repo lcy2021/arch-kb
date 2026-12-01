@@ -1,8 +1,8 @@
 // 架构图的分层与场景预设。标题、一句话、阶段、推荐库都从词条 frontmatter 读取,
 // 这里只管"放哪一层"和"哪个场景选哪些"。
 export const layers = [
-	{ key: 'stack', name: '前后端框架', desc: '界面和服务端分别用什么技术搭建', color: '#ec4899',
-		slugs: ['frontend/frontend-framework', 'architecture/backend-framework'] },
+	{ key: 'stack', name: '语言与框架', desc: '后端语言、框架,以及界面怎么做(服务端渲染 / 独立前端)', color: '#ec4899',
+		slugs: ['architecture/backend-framework', 'frontend/frontend-framework'] },
 	{ key: 'entry', name: '入口', desc: '用户的请求最先到达这里', color: '#7c5cff',
 		slugs: ['performance/cdn', 'middleware/reverse-proxy-gateway', 'security/https-tls', 'performance/load-balancing', 'api/rate-limiting'] },
 	{ key: 'api', name: '接口', desc: '对外提供功能的"窗口"', color: '#0a7c8f',

@@ -1,0 +1,138 @@
+---
+title: "Common attacks: SQL injection, XSS, CSRF, CORS"
+description: Explains how the four most common web attacks, injection, XSS, CSRF, and CORS, work, what they cause, and how to defend against them.
+oneLiner: "These four terms are essential introductory material for web security: do not execute user input as code (injection, XSS), do not let others forge requests as the user (CSRF), and do not casually open up cross-site access (CORS)."
+withoutIt: The entire database is dumped or deleted, user accounts are hijacked, and users are made to transfer money or change passwords without knowing it.
+stage: 必须
+sidebar: { order: 6 }
+impl:
+  csharp: { lib: "EF Core parameterization / Razor auto-encoding / Antiforgery / CORS middleware", maturity: stable, note: "Framework defaults block most of it; the key is not to bypass them" }
+  python: { lib: "Django ORM / template auto-escaping / CSRF middleware / CORSMiddleware", maturity: stable, note: "Likewise, do not bypass the framework's default protections" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## 1. SQL injection
+
+**How it works**: user input is concatenated into a SQL statement, and special characters in the input change the statement's meaning.
+
+**Defense**: **parameterized queries** (pass data and the statement separately). ORMs are parameterized by default; see [ORM](/en/data/orm/). Giving the database account only the permissions it needs also limits damage.
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Dangerous: string concatenation
+// db.Database.ExecuteSqlRaw($"SELECT * FROM Users WHERE Name = '{name}'");
+
+// Safe: EF Core FromSql turns the interpolation into a parameter
+var users = await db.Users
+    .FromSql($"SELECT * FROM Users WHERE Name = {name}")
+    .ToListAsync();
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# Dangerous: cursor.execute(f"SELECT * FROM users WHERE name = '{name}'")
+
+# Safe: placeholders; the driver handles parameters
+cursor.execute("SELECT * FROM users WHERE name = %s", [name])
+# Note: placeholders differ by driver (%s, ?, :name); follow the driver docs
+```
+</TabItem>
+</Tabs>
+
+## 2. XSS (cross-site scripting)
+
+**How it works**: content submitted by a user contains a script; the page echoes it as-is, it runs in other users' browsers, and login credentials can be stolen.
+
+**Defense**:
+- **Escape on output**: turn `<` into `&lt;`. Razor, Django templates, and React/Vue escape by default—**do not** casually use `@Html.Raw`, `|safe`, `dangerouslySetInnerHTML`, or `v-html`.
+- When rich text is required, sanitize with an allowlist library.
+- Set Cookie `HttpOnly`, and configure a `Content-Security-Policy` response header as a second line of defense.
+
+## 3. CSRF (cross-site request forgery)
+
+**How it works**: browsers automatically attach cookies, so a malicious site can make your browser send requests to the target site.
+
+**Defense**:
+- Set Cookie `SameSite=Lax` or `Strict`.
+- For requests that change data, use a **CSRF token** (the server issues a random value that must be sent back on submit).
+- Never use GET for data-changing operations.
+- If an API uses only a Bearer token in the request header (and does not rely on cookies), CSRF risk is lower; see the trade-offs in [JWT and sessions](/en/security/jwt-session/).
+
+Django enables `CsrfViewMiddleware` by default; ASP.NET Core has Antiforgery, wired into Razor Pages/MVC forms by default, while Minimal APIs need the matching middleware enabled yourself.
+
+<Sequence
+  title={'CSRF: using your browser to "click the button" for you'}
+  actors={["Your browser","Bank site","Malicious site"]}
+  messages={[
+    {from:0,to:1,text:"You are signed in; the browser holds a Cookie"},
+    {from:0,to:2,text:"You also open a malicious page",tone:"warn"},
+    {from:2,to:0,text:"The page silently makes the browser send a transfer request",dashed:true,tone:"bad"},
+    {from:0,to:1,text:"The request automatically includes the Cookie",tone:"bad"},
+    {from:1,to:0,text:"Missing CSRF token or SameSite: reject",dashed:true,tone:"good"}
+  ]}
+  note="Defense: set SameSite on cookies, and require a CSRF token on mutating requests."
+/>
+
+## 4. CORS (cross-origin resource sharing)
+
+**To be clear**: CORS is not an attack; it is a browser protection. By default, page scripts cannot read responses from APIs on a **different origin**. The server declares "which origins are allowed" via response headers; a misconfigured CORS policy is what becomes a vulnerability.
+
+**Defense**:
+- List only **explicit** frontend origin allowlists.
+- **Do not** use `*` (wildcard) or reflect the request Origin as-is on cookie-bearing endpoints.
+- CORS constrains browsers only; it **does not replace authentication and authorization**. Scripts and curl can still call your API directly.
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddCors(o => o.AddPolicy("web", p =>
+    p.WithOrigins("https://app.example.com")
+     .WithMethods("GET", "POST")
+     .AllowAnyHeader()));
+
+app.UseCors("web");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://app.example.com"],   # do not use "*"
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="caution">
+The overarching rule against attacks: **treat all external input as untrusted** (see [Input validation](/en/api/validation/)), **use the framework's security defaults**, and do not bypass them for convenience.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] All database queries are parameterized; no string-concatenated SQL
+- [ ] Page output escapes by default; no casual use of "raw output" switches
+- [ ] A CSP response header is present
+- [ ] Cookies set HttpOnly, Secure, and SameSite
+- [ ] Mutating requests have CSRF protection and do not use GET
+- [ ] CORS uses an explicit allowlist; no `*` paired with credentials
+- [ ] Database accounts follow least privilege

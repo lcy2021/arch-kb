@@ -1,0 +1,89 @@
+---
+title: Web app with login
+description: A complete pre-launch architecture checklist covering data, APIs, supporting services, security, performance, and operations.
+sidebar:
+  order: 1
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+For apps with user signup and login, data in a database, and a public web UI or API. Check layer by layer; each item links to the matching topic.
+
+<Aside type="tip" title="Scale tip">
+Anything marked **Required** must be covered; simplify **Recommended** items when it makes sense; ignore **When you scale** until traffic grows, but know they exist.
+</Aside>
+
+## 1. Architecture foundations
+
+- [ ] **Recommended** Choose the architecture shape; small teams start with a monolith → [Monolith vs. microservices](/en/architecture/monolith-vs-microservices/)
+- [ ] **Recommended** Clear layering and dependency injection → [Layered architecture](/en/architecture/layered-architecture/)
+- [ ] **Recommended** Follow the twelve-factor practices → [Twelve-factor app](/en/architecture/twelve-factor/)
+
+## 2. Data
+
+- [ ] **Recommended** Pick the right database → [Relational vs. NoSQL](/en/data/database-choice/)
+- [ ] **Required** Schema changes go through migrations → [Database migrations](/en/data/migrations/)
+- [ ] **Recommended** Common queries have indexes → [Indexes](/en/data/indexing/)
+- [ ] **Required** Multi-step writes use transactions → [Transactions](/en/data/transactions/)
+- [ ] **Recommended** Use a connection pool → [Connection pooling](/en/data/connection-pool/)
+- [ ] **Recommended** Use ORM and raw SQL where each fits → [ORM](/en/data/orm/)
+- [ ] **Required** Back up regularly and rehearse restores → [Backup and recovery](/en/data/backup-recovery/)
+- [ ] **When you scale** Read/write splitting → [Read/write splitting](/en/data/read-write-split/)
+- [ ] **When you scale** Sharding → [Sharding](/en/data/sharding/)
+
+## 3. APIs
+
+- [ ] **Recommended** Consistent API design → [REST API design](/en/api/rest-design/)
+- [ ] **Required** Validate all input → [Input validation](/en/api/validation/)
+- [ ] **Recommended** Unified error format → [Error handling](/en/api/error-handling/)
+- [ ] **Recommended** Idempotent create/payment endpoints → [Idempotency](/en/api/idempotency/)
+- [ ] **Required** Rate limiting → [Rate limiting](/en/api/rate-limiting/)
+- [ ] **Recommended** Paginate list endpoints → [Pagination](/en/api/pagination/)
+- [ ] **Recommended** API versioning → [API versioning](/en/api/versioning/)
+- [ ] **Recommended** External calls have timeouts, retries, and circuit breakers → [Timeouts, retries, and circuit breakers](/en/api/timeouts-retries/)
+
+## 4. Supporting services
+
+- [ ] **Recommended** Slow work and cross-system notifications go through a message queue → [Message queue](/en/middleware/message-queue/)
+- [ ] **Recommended** Database writes and outbound messages stay consistent → [Transactional outbox](/en/middleware/outbox-pattern/)
+- [ ] **Recommended** Use Redis for caching, locks, and counters → [Redis](/en/middleware/redis/)
+- [ ] **Recommended** Scheduled and background jobs → [Background and scheduled jobs](/en/middleware/background-jobs/)
+- [ ] **As needed** Full-text search → [Search engine](/en/middleware/search-engine/)
+- [ ] **As needed** File uploads go to object storage → [Object storage](/en/middleware/object-storage/)
+- [ ] **Recommended** Reverse proxy / gateway → [Reverse proxy and API gateway](/en/middleware/reverse-proxy-gateway/)
+- [ ] **As needed** Real-time push → [Real-time communication](/en/middleware/realtime/)
+
+## 5. Security
+
+- [ ] **Required** Keep authentication and authorization separate → [Authentication and authorization](/en/security/authn-authz/)
+- [ ] **Required** Store password hashes → [Password hashing](/en/security/password-hashing/)
+- [ ] **Required** Pick the right session approach → [JWT and sessions](/en/security/jwt-session/)
+- [ ] **As needed** Third-party login / single sign-on → [OAuth2, OIDC, and SSO](/en/security/oauth-sso/)
+- [ ] **Recommended** Role-based permissions → [RBAC](/en/security/rbac/)
+- [ ] **Required** Defend against common attacks → [Common web attacks](/en/security/web-attacks/)
+- [ ] **Required** HTTPS everywhere → [HTTPS and certificates](/en/security/https-tls/)
+- [ ] **Required** Secrets stay out of code → [Secrets management](/en/security/secrets-management/)
+- [ ] **Recommended** Audit logs for critical actions → [Audit log](/en/security/audit-log/)
+
+## 6. Performance
+
+- [ ] **Recommended** Caching (confirm the bottleneck first) → [Caching](/en/performance/caching/)
+- [ ] **Recommended** Static assets via CDN → [CDN](/en/performance/cdn/)
+- [ ] **When you scale** Load balancing; keep the app stateless → [Load balancing](/en/performance/load-balancing/)
+
+## 7. Launch and operations
+
+- [ ] **Required** Structured logging → [Logging](/en/ops/logging/)
+- [ ] **Recommended** Metrics, monitoring, and alerting → [Metrics, monitoring, and alerting](/en/ops/metrics-monitoring/)
+- [ ] **When you scale** Distributed tracing → [Distributed tracing](/en/ops/tracing/)
+- [ ] **Recommended** Health checks and graceful shutdown → [Health checks](/en/ops/health-check/)
+- [ ] **Recommended** Containerized deploy → [Containers](/en/ops/containers/)
+- [ ] **Recommended** CI/CD automation → [CI/CD](/en/ops/ci-cd/)
+- [ ] **Recommended** Rollable releases → [Deployment strategies](/en/ops/deployment-strategies/)
+- [ ] **Recommended** Config separated by environment → [Configuration and environments](/en/ops/config-environments/)
+- [ ] **Recommended** Production errors are trackable → [Error tracking](/en/ops/error-tracking/)
+- [ ] **Recommended** Automated tests exist → [Testing strategy](/en/ops/testing-strategy/)
+
+## How to use this with AI
+
+Before generating a project, paste this checklist to the AI: "Design against the following checklist and explain how each item is implemented; for anything not implemented, state the reason clearly."

@@ -5,8 +5,10 @@ interface Branch { label: string; text: string; tone?: 'good' | 'bad' | 'warn' }
 interface Step { text: string; sub?: string; icon?: string; kind?: 'start' | 'step' | 'decision' | 'end'; tone?: 'good' | 'bad' | 'warn'; branch?: Branch }
 interface Props { title?: string; steps: Step[]; note?: string }
 const { title, steps, note } = Astro.props;
+import { localeOf, pick } from '../i18n/index';
+const t = pick(localeOf(Astro.url.pathname));
 ---
-<figure class="viz pipe" role="img" aria-label={title ?? '流程图'}>
+<figure class="viz pipe" role="img" aria-label={title ?? t('流程图', 'Flowchart')}>
 	{title && <figcaption class="viz-title">🧭 {title}</figcaption>}
 	<ol class="pipe-list">
 		{steps.map((s, i) => (

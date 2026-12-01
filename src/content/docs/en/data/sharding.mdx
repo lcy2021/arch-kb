@@ -1,0 +1,104 @@
+---
+title: Sharding
+description: "Split a huge table across multiple databases or tables by a rule (such as user ID). Explains when it is actually needed, since doing it too early only adds complexity."
+oneLiner: When a table grows too large for one database to hold or query, split the data into pieces by a rule (such as user ID) and store them separately.
+withoutIt: Once data growth hits the limit of a single machine, neither writes nor queries can be fixed by adding resources, and the system cannot scale further. But doing it while data is still small only adds needless complexity.
+stage: 规模大了再做
+impl:
+  csharp: { lib: "No unified solution: pick connections by shard key yourself, or use built-in database partitioning / a distributed database", maturity: emerging, note: "In most cases prefer the database's native partitioning" }
+  python: { lib: "No unified solution: route across multiple SQLAlchemy engines yourself, or use database partitioning / a distributed database", maturity: emerging, note: "Django can implement it with multi-database routing" }
+sidebar:
+  order: 9
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why (and why not too early)
+
+- **Table sharding**: split one large table into many smaller tables inside one database.
+- **Database sharding**: spread data across multiple database servers.
+- Benefits: break past single-machine capacity and write limits.
+- The cost is high: cross-shard joins, aggregates, and transactions ([transactions](/en/data/transactions/)) all get harder; auto-increment IDs need a redesign; changing the shard rule later means moving data.
+
+<Aside type="caution" title="Core rule: wait until you scale">
+A single modern database (with solid [indexes](/en/data/indexing/), [caching](/en/performance/caching/), and [read/write splitting](/en/data/read-write-split/)) often handles tens of millions or even hundreds of millions of rows. Sharding before you hit a real limit is classic over-engineering.
+</Aside>
+
+## How to do it
+
+Climb this "upgrade ladder" and stop as soon as you can:
+
+1. Optimize slow queries and add indexes.
+2. Add caching to cut database traffic.
+3. Split reads and writes to offload read pressure.
+4. Clean up or archive historical data (move year-old orders to an archive table).
+5. Use the database's **native partitioning** (one logical table, split internally by time or range—almost invisible to the app).
+6. Only if that is still not enough, consider real sharding, or a database that is distributed by design.
+
+<Pipeline
+  title="Upgrade ladder as the database grows"
+  steps={[
+    {text:"Optimize slow queries, add indexes", icon:"1️⃣", kind:"start"},
+    {text:"Add caching"},
+    {text:"Read/write splitting"},
+    {text:"Archive history, native partitioning"},
+    {text:"Still not enough?", kind:"decision", branch:{label:"No", text:"Stop here—do not shard", tone:"good"}},
+    {text:"Shard or use a distributed database", kind:"end", tone:"warn"}
+  ]}
+  note="Each earlier rung is far cheaper than the next; stop as soon as you can."
+/>
+
+When you do shard:
+- Pick a **shard key** (such as user ID) so most queries include it.
+- Use hashing or ranges to decide which shard holds the data.
+- Generate globally unique primary keys (UUID or a snowflake-style ID); do not let each shard auto-increment on its own.
+
+## Per-language implementation
+
+Neither language has an out-of-the-box general solution; you usually pick a connection by shard key in the application.
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Sketch: pick a shard connection string by user ID
+string ShardConn(long userId) =>
+    config.GetConnectionString($"Shard{userId % 4}")!;
+
+var options = new DbContextOptionsBuilder<AppDb>()
+    .UseNpgsql(ShardConn(userId)).Options;
+await using var db = new AppDb(options);
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# Sketch: build one engine per shard at startup, then pick by user ID
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+engines = [create_engine(url) for url in SHARD_URLS]  # 4 shards
+
+def session_for(user_id: int) -> Session:
+    return Session(engines[user_id % len(engines)])
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Confirmed indexes, caching, read/write splitting, archiving, and partitioning are not enough
+- [ ] Real capacity numbers show the single database is near its limit
+- [ ] The shard key is clear, and main queries always include it
+- [ ] Primary keys are globally unique
+- [ ] Cross-shard queries and transactions have a plan

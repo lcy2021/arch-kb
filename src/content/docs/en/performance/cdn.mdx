@@ -1,0 +1,122 @@
+---
+title: CDN and static asset caching
+description: "Distribute rarely changing files such as images and scripts to the node closest to the user, so distant users load faster and origin bandwidth is relieved."
+oneLiner: Open many "branches" across the country or even the world, so users fetch goods from the nearest branch instead of going to the central warehouse every time.
+withoutIt: All users download images and scripts from your single server, so distant users load slowly, and heavy traffic saturates the server bandwidth.
+stage: 建议
+impl:
+  csharp: { lib: "UseStaticFiles + Cache-Control headers; the CDN is a cloud service", maturity: stable, note: "The CDN itself is language-agnostic; the app only needs to emit correct cache headers" }
+  python: { lib: "FastAPI StaticFiles / manually set response headers; the CDN is a cloud service", maturity: stable, note: "Same as above; serving static files from Nginx or object storage is preferred" }
+sidebar: { order: 2 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Faster**: shorter physical distance means lower latency.
+- **Saves the origin**: most static requests are stopped at the CDN and never reach your server.
+- **Handles spikes**: bursts are absorbed by the CDN; some CDNs also offer attack protection.
+- Paired with [object storage](/en/middleware/object-storage/), this is the standard way to distribute images and video.
+
+## How to do it
+
+Whether and how long a CDN caches mainly depends on the **`Cache-Control` header** your server returns:
+
+| Asset | Recommendation |
+|---|---|
+| Content-hashed files (`app.3f9a2c.js`) | `public, max-age=31536000, immutable` (cache for a year) |
+| `index.html` | `no-cache` (revalidate with the origin every time) |
+| User-private data | `private, no-store`—do not put it on a CDN |
+| Public API GETs | Short cache when appropriate, such as `max-age=60` |
+
+The key trick is **hashed filenames**: when content changes, the filename changes, which is a brand-new URL—so there is no "stale cache" problem.
+
+<Sequence
+  title="The same file requested by two users in sequence"
+  actors={["User", "CDN edge", "Your server"]}
+  messages={[
+    { from: 0, to: 1, text: "Want app.3f9a2c.js" },
+    { from: 1, to: 2, text: "Not cached here; fetch from origin" },
+    { from: 2, to: 1, text: "Return the file", dashed: true },
+    { from: 1, to: 0, text: "Return it and keep a copy", dashed: true },
+    { from: 0, to: 1, text: "Another user wants the same file" },
+    { from: 1, to: 0, text: "Cached here; return immediately", dashed: true, tone: "good" },
+  ]}
+  note="The second request never bothered your server—that is how a CDN saves origin capacity."
+/>
+
+<Aside type="caution">
+- **Never cache authenticated pages**. If the CDN caches Alice's personal page and serves it to Bob, that is a serious leak. Responses with cookies or personal data must be marked `private` or `no-store`.
+- Files without a hash that were cached for a year can only be updated by manually **purging** in the CDN console—slow and unreliable.
+- For application-layer caching, see [Caching](/en/performance/caching/).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // Hashed build artifacts can be cached long-term; index.html keeps its name and must revalidate every time
+        ctx.Context.Response.Headers.CacheControl =
+            ctx.File.Name.EndsWith(".html")
+                ? "no-cache"
+                : "public, max-age=31536000, immutable";
+    }
+});
+
+// Dynamic endpoints: explicitly tell shared caches not to store them
+app.MapGet("/me", () => Results.Ok(me)).RequireAuthorization()
+   .AddEndpointFilter(async (c, next) =>
+   {
+       c.HttpContext.Response.Headers.CacheControl = "private, no-store";
+       return await next(c);
+   });
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, Response
+from fastapi.staticfiles import StaticFiles
+
+app = FastAPI()
+# In production, prefer Nginx or object storage + CDN for static files
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/me")
+def me(response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"name": "Alice"}
+
+@app.get("/rates")
+def rates(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return {"usd": 7.1}
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Frontend build artifacts use content-hashed filenames
+- [ ] Hashed files have long cache; `index.html` uses `no-cache`
+- [ ] Authenticated / personal responses are marked `private` or `no-store`
+- [ ] CDN-to-origin uses HTTPS; see [HTTPS and TLS](/en/security/https-tls/)
+- [ ] You know how to purge cache in the CDN console
+- [ ] Watch CDN hit rate; a low hit rate usually means bad cache headers or URLs

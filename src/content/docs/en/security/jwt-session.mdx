@@ -1,0 +1,130 @@
+---
+title: JWT and sessions (cookie sessions)
+description: "How the server remembers you after login: compares the trade-offs of server-side sessions and JWT tokens, and how to invalidate a stolen token."
+oneLiner: A session stores "who you are" on the server and gives the browser only an ID; a JWT signs "who you are" and puts it directly in a token the client carries around.
+withoutIt: You must re-enter your password on every request, or login state can be forged, or it cannot be revoked after being stolen.
+stage: 必须
+sidebar: { order: 3 }
+impl:
+  csharp: { lib: "Cookie authentication (built in) / Microsoft.AspNetCore.Authentication.JwtBearer", maturity: stable, note: "Both are official solutions" }
+  python: { lib: "Django Session / PyJWT / FastAPI dependencies", maturity: stable, note: "Django defaults to cookie sessions" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Comparison
+
+| | Cookie Session | JWT |
+|---|---|---|
+| Where state lives | Server (memory / Redis / database) | The token itself (stored by the client) |
+| Does the server look up storage? | Yes | No; verifying the signature is enough |
+| Log someone out immediately | Easy: delete the session | Hard: you need an extra denylist |
+| Multiple services / across systems | Need shared session storage | Convenient; each party only needs the verification key (with asymmetric signing, only the public key) |
+| Best for | Traditional websites, admin systems | Mobile APIs, microservices, third-party callers |
+
+## How to choose
+
+- **Website + browser first**: prefer Cookie Session—simple, revocable at any time, and the browser manages it for you.
+- **Mobile, open APIs, many services calling each other**: JWT fits better.
+- Do not pick JWT just because it is "fashionable"; many people mishandle its hard parts (revocation, expiry, leaks).
+
+## Using JWT safely
+
+1. A JWT has three parts; the middle payload is only Base64-encoded and **anyone can read it**, so do not put passwords, phone numbers, or other sensitive data there.
+2. The server must validate: signature, expiry (`exp`), issuer (`iss`), and audience (`aud`).
+3. **Access tokens must be short-lived** (for example 15 minutes), paired with a **refresh token** to get a new one; refresh tokens can be stored and revoked.
+4. Keep the signing key safe; see [Secrets and configuration management](/en/security/secrets-management/).
+5. Do not accept algorithm claims such as `alg: none`; the server must fix the algorithm it uses.
+
+<Sequence
+  title="Short-lived access token + refresh token"
+  actors={["Client","Server"]}
+  messages={[
+    {from:0,to:1,text:"Sign in with username and password"},
+    {from:1,to:0,text:"Access token (15 min) + refresh token",dashed:true},
+    {from:0,to:1,text:"Call an API with the access token"},
+    {from:1,to:1,text:"Verify signature and expiry"},
+    {from:1,to:0,text:"Return data",dashed:true},
+    {from:0,to:1,text:"Token expired; exchange refresh token",tone:"warn"},
+    {from:1,to:0,text:"New access token",dashed:true,tone:"good"}
+  ]}
+/>
+
+## Setting cookies safely
+
+- `HttpOnly`: frontend scripts cannot read it, which helps against XSS theft.
+- `Secure`: sent only over HTTPS; see [HTTPS and certificates](/en/security/https-tls/).
+- `SameSite=Lax` or `Strict`: reduces CSRF; see [Common attacks](/en/security/web-attacks/).
+
+<Aside type="caution">
+Storing a JWT in browser `localStorage` means that if the page has an XSS vulnerability, the token can be stolen directly. In browser scenarios, prefer an HttpOnly Cookie.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Cookie session
+builder.Services.AddAuthentication("Cookies")
+    .AddCookie("Cookies", o =>
+    {
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+
+// Or JWT: validate the critical fields
+builder.Services.AddAuthentication().AddJwtBearer(o =>
+    o.TokenValidationParameters = new()
+    {
+        ValidateIssuer = true, ValidateAudience = true,
+        ValidateLifetime = true, ValidateIssuerSigningKey = true,
+        // ValidIssuer / ValidAudience / IssuerSigningKey are read from configuration
+    });
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import datetime as dt
+import jwt  # PyJWT
+
+SECRET = load_secret()  # read from an environment variable or a secrets service
+
+def make_token(user_id: int) -> str:
+    payload = {"sub": str(user_id),
+               "exp": dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=15)}
+    return jwt.encode(payload, SECRET, algorithm="HS256")
+
+def read_token(token: str) -> dict:
+    # Explicitly allow only these algorithms; expiry raises jwt.ExpiredSignatureError
+    return jwt.decode(token, SECRET, algorithms=["HS256"])
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Django Session defaults to the database; enablement and Cookie security options (`SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, `SESSION_COOKIE_SAMESITE`) are configured in settings. When session volume is high, store them in [Redis](/en/middleware/redis/).
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] You explicitly chose session or JWT, with a clear reason
+- [ ] Cookies set HttpOnly, Secure, and SameSite
+- [ ] JWT validates signature, expiry, issuer, and audience
+- [ ] Access tokens are short-lived, with refresh and revocation
+- [ ] Tokens carry no sensitive information
+- [ ] After logout, password change, or account ban, tokens/sessions can be invalidated

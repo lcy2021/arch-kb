@@ -1,0 +1,134 @@
+---
+title: Unified error format and exception handling
+description: "Report errors from every endpoint in one consistent structure (RFC 9457 recommended) and handle exceptions in one global place, so internal details do not leak and callers can handle errors uniformly."
+oneLiner: Return errors in a consistent structure no matter where they occur (RFC 9457 Problem Details recommended), and catch exceptions globally instead of writing ad hoc handling everywhere.
+withoutIt: Some endpoints return plain strings, some return HTML stack traces, and some hide errors inside a 200 response; callers cannot handle errors uniformly, and server internals may even leak to attackers.
+stage: 建议
+sidebar: { order: 5 }
+impl:
+  csharp: { lib: "ASP.NET Core ProblemDetails + IExceptionHandler", maturity: stable, note: "IExceptionHandler is available since .NET 8" }
+  python: { lib: "FastAPI exception_handler / DRF exception handler", maturity: stable, note: "You need to shape errors into a unified structure yourself" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Easier for callers**: the frontend only needs one error-parsing path.
+- **Safer**: show users only what they should see; keep stacks, SQL, and server paths in logs (see [Logging](/en/ops/logging/)).
+- **Easier to trace**: include a trace id in the error so when a user reports it, you can find it in the logs immediately.
+
+## Standard format: Problem Details
+
+RFC 9457 (which replaces RFC 7807) is an industry standard for error response bodies. Use `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "https://example.com/errors/out-of-stock",
+  "title": "Out of stock",
+  "status": 409,
+  "detail": "Product A has only 2 left; you asked for 5.",
+  "instance": "/orders/123",
+  "traceId": "00-abc123..."
+}
+```
+
+`type` identifies the error kind, `title` is a short summary, `detail` is the concrete case, and `status` is the HTTP status code. You can add custom fields such as `traceId`.
+
+## How to do it
+
+<Pipeline
+  title="How a failed request becomes a unified error response"
+  steps={[
+    { text: "Request received", kind: "start", icon: "📥" },
+    { text: "Something went wrong", tone: "bad", icon: "💥" },
+    { text: "Expected error?", kind: "decision", branch: { label: "Yes", text: "Return 4xx + Problem Details", tone: "warn" } },
+    { text: "Global catch-all for exceptions", sub: "Write the full stack to the logs" },
+    { text: "Return 500 + trace id", sub: "Do not expose internals", kind: "end", tone: "good" },
+  ]}
+/>
+
+1. **Global catch-all**: catch every unhandled exception in one place and turn it into 500 + Problem Details.
+2. **Separate expected from unexpected**: bad parameters and missing resources are expected → 4xx; code bugs are unexpected → 500.
+3. **Vague outside, detailed inside**: a 500 tells the user only "server error, id xxx"; the full stack goes to the logs.
+4. **Keep status code and body aligned**; see [REST API design](/en/api/rest-design/) for how to choose them.
+
+<Aside type="caution">
+Do not return exception messages (`ex.Message`, `str(e)`) to the client as-is. They may contain table names, file paths, or even passwords.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+app.UseExceptionHandler();
+
+public class GlobalExceptionHandler(
+    ILogger<GlobalExceptionHandler> log, IProblemDetailsService problems) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext ctx, Exception ex, CancellationToken ct)
+    {
+        log.LogError(ex, "Unhandled exception");              // details go to logs
+        ctx.Response.StatusCode = 500;
+        // Let the ProblemDetails service write the body; Content-Type will be application/problem+json
+        return await problems.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = ctx,
+            Exception = ex,
+            ProblemDetails = new ProblemDetails
+            {
+                Status = 500, Title = "Internal server error"   // no internals exposed outward
+            }
+        });
+    }
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import logging
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+log = logging.getLogger(__name__)
+
+@app.exception_handler(Exception)
+async def global_handler(request: Request, exc: Exception):
+    log.exception("Unhandled exception")                      # details go to logs
+    return JSONResponse(
+        status_code=500,
+        media_type="application/problem+json",
+        content={"title": "Internal server error", "status": 500},
+    )
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+FastAPI's default validation errors and `HTTPException` format are not Problem Details. To unify them, register matching handlers that convert the responses.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] All error responses share one structure (Problem Details recommended)
+- [ ] A global exception handler is in place as a catch-all
+- [ ] 500 responses never leak stacks, SQL, or paths
+- [ ] Error responses carry a trace id that matches the logs
+- [ ] Status codes match the error type; never wrap errors in 200

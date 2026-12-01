@@ -1,0 +1,101 @@
+---
+title: Authentication and authorization
+description: Authentication confirms who you are, and authorization decides what you can do. They must be done separately and both are required, otherwise you get unauthorized access or forged identities.
+oneLiner: Authentication verifies identity; authorization checks permissions. The two must be done separately, and neither can be skipped.
+withoutIt: Either anyone can access other people's data (no authorization), or identities can be forged (no authentication).
+stage: 必须
+sidebar: { order: 1 }
+impl:
+  csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "The official solution; use Policy for authorization" }
+  python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "Use argon2 or bcrypt for password hashing" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../../components/Flow.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+<Flow before={["User signs in successfully", "*Change the order id in the URL to someone else's", "Server only checks login state", "See someone else's order"]} after={["User signs in successfully", "Change the order id in the URL to someone else's", "*Server also checks whether that order belongs to you", "Deny access"]} />
+
+## Why keep them separate
+
+The most common real vulnerability is not "access without logging in", but **after logging in, accessing other people's data**. For example, changing `/orders/123` in the URL to `/orders/124` and seeing someone else's order. That is called broken access control (IDOR): authentication was done, authorization was not.
+
+## How to do it
+
+**Authentication**
+1. Store passwords with **argon2 / bcrypt** salted hashes; never store plaintext, and do not use MD5/SHA1.
+2. After login, issue a session credential: a cookie session or a **JWT**.
+3. Prefer ready-made solutions (Identity, Django auth, third-party sign-in) over building your own.
+
+**Authorization**
+1. Declare explicitly on every endpoint who can access it (role / permission / resource owner).
+2. **Deny by default**: if it is not declared, do not allow it.
+3. When querying data, include a "belongs to the current user" condition.
+
+<Pipeline
+  title="A request must pass two gates"
+  steps={[
+    {kind:"start", text:"Request received"},
+    {kind:"decision", text:"Signed in? (authentication)", branch:{label:"No", text:"401 Please sign in", tone:"bad"}},
+    {kind:"decision", text:"Has this permission? (authorization)", branch:{label:"No", text:"403 Access denied", tone:"bad"}},
+    {kind:"decision", text:"Does the data belong to the current user?", branch:{label:"No", text:"Deny access", tone:"bad"}},
+    {kind:"end", text:"Run the operation and return", tone:"good"}
+  ]}
+/>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Authentication: all endpoints require login by default
+builder.Services.AddAuthentication().AddJwtBearer();
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser().Build());   // Deny anonymous by default
+
+// Authorization: can only read your own orders
+app.MapGet("/orders/{id}", async (int id, ClaimsPrincipal user, AppDb db) =>
+{
+    var uid = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.UserId == uid);
+    return order is null ? Results.NotFound() : Results.Ok(order);
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# Authentication: dependency resolves the current user (get_current_user validates the JWT)
+@app.get("/orders/{order_id}")
+def get_order(order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Authorization: include "belongs to the current user" in the query
+    order = db.query(Order).filter_by(id=order_id, user_id=user.id).first()
+    if order is None:
+        raise HTTPException(status_code=404)
+    return order
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+On an authorization failure, return 404 instead of 403 to avoid revealing that the resource exists.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Passwords are hashed with argon2/bcrypt
+- [ ] Endpoints require login by default; public ones are marked explicitly
+- [ ] Every resource accessed by id checks ownership
+- [ ] Tokens expire, and can be invalidated after logout or password change
+- [ ] The login endpoint has rate limiting (see [Rate limiting](/en/api/rate-limiting/))

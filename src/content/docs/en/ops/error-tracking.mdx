@@ -1,0 +1,120 @@
+---
+title: Error tracking
+description: "Automatically collect program exceptions, group and deduplicate them, and tell developers where the error occurred and its impact, so you do not wait for user complaints to find out."
+oneLiner: Every exception the program throws is reported to a platform automatically, identical errors are grouped, and you are told how many times it happened, who was affected, and on which line of code.
+withoutIt: You only learn of errors when users complain, and without the error context; many errors happen silently, with nobody noticing or fixing them.
+stage: 建议
+sidebar:
+  order: 9
+impl:
+  csharp: { lib: "Sentry.AspNetCore (SDK)", maturity: stable, note: "Sentry cloud or self-hosted; GlitchTip is compatible with the Sentry SDK" }
+  python: { lib: "sentry-sdk", maturity: stable, note: "Integrates automatically with FastAPI, Django, Flask, and others" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Find issues proactively**: you know about errors before users do.
+- **Have the scene**: full call stacks, request info, version, and environment are recorded—far more useful than "system error".
+- **Grouped**: thousands of identical errors collapse into one item, ranked by impact so you know what to fix first.
+- **Tied to releases**: you can see "this error started with which version".
+
+## How it differs from logs and monitoring
+
+- [Logging](/en/ops/logging/) records "what happened"—high volume, and you have to go looking.
+- [Metrics and monitoring](/en/ops/metrics-monitoring/) tell you "is the whole system abnormal", such as a rising error rate.
+- **Error tracking** tells you "which code, which exception, how many people were affected", and notifies you proactively.
+
+The three complement each other; none replaces the others.
+
+## Sentry and GlitchTip
+
+- **Sentry**: the most popular error-tracking platform; offers cloud hosting and self-hosting, with the richest feature set.
+- **GlitchTip**: a lighter open-source alternative that is **compatible with the Sentry SDK**, so your code still uses the Sentry SDK—you only change the reporting address (DSN) to GlitchTip's. Consider it when resources are limited and you want to self-host.
+
+A **DSN** is an address that tells the SDK which project to send errors to.
+
+## How to do it
+
+1. Create a project on the platform, get the DSN, and inject it via [configuration](/en/ops/config-environments/)—do not hardcode it.
+2. Initialize the SDK at app startup; it automatically captures unhandled exceptions.
+3. Label the **environment** (production/staging) and **version** (release) so you can tell sources apart.
+4. Attach useful context to events, such as a user ID (not email or phone number).
+5. Set alert rules: notify on new errors and error spikes.
+6. Exclude "handled expected errors" (such as bad user input) to keep the list clean. (Pair with [Error handling](/en/api/error-handling/).)
+
+<Sequence
+  title="How an error reaches a developer"
+  actors={["User", "Your app (with SDK)", "Error-tracking platform", "Developer"]}
+  messages={[
+    { from: 0, to: 1, text: "An action triggers an exception" },
+    { from: 1, to: 1, text: "SDK captures it with version and environment", tone: "warn" },
+    { from: 1, to: 2, text: "Report to the DSN address" },
+    { from: 2, to: 2, text: "Identical errors merge into one" },
+    { from: 2, to: 3, text: "Notify on new errors / spikes", tone: "good" },
+  ]}
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- **Reporting sensitive data**: request bodies may contain passwords or ID numbers. Do not enable sending full request data, and configure scrubbing rules.
+- **Too much noise**: 404s and cancelled requests also get reported, drowning the important ones.
+- **Nobody looks**: connecting the tool without regularly working the queue is the same as not connecting. Assign an owner and clean the list regularly.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Requires the Sentry.AspNetCore package
+builder.WebHost.UseSentry(o =>
+{
+    o.Dsn = builder.Configuration["Sentry:Dsn"];
+    o.Environment = builder.Environment.EnvironmentName;
+    o.SendDefaultPii = false;   // do not send personal data by default
+    o.TracesSampleRate = 0.1;   // 10% performance sampling, optional
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+import os
+import sentry_sdk
+
+sentry_sdk.init(
+    dsn=os.environ["SENTRY_DSN"],
+    environment=os.getenv("APP_ENV", "development"),
+    release=os.getenv("APP_VERSION"),
+    send_default_pii=False,     # do not send personal data by default
+    traces_sample_rate=0.1,     # 10% performance sampling, optional
+)
+# In FastAPI, Django, Flask, and similar, unhandled exceptions are captured automatically after init
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Each SDK's init style and option names evolve across versions; after installing, follow the official documentation.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Production and test are both connected, with environment and version labeled
+- [ ] The DSN is injected via config, not hardcoded
+- [ ] Personal data is not sent by default; sensitive-field scrubbing is configured
+- [ ] Expected errors (bad user input) are not reported
+- [ ] New errors and error spikes notify a person
+- [ ] Someone owns regularly working through the error list

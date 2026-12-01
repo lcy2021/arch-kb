@@ -1,25 +1,32 @@
 ---
 import { getCollection } from 'astro:content';
-import { layers, presets } from '../data/builder';
-import { optionsBySlug } from '../data/components/index';
-import { versions } from '../data/stack';
-import { rules } from '../data/rules';
+import { getLayers, getPresets, getOptionsBySlug, getLanguages, getRules, localizeDoc } from '../i18n/data';
+import { localeOf, pick, stageLabel } from '../i18n/index';
+
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const layers = getLayers(locale);
+const presets = getPresets(locale);
+const optionsBySlug = getOptionsBySlug(locale);
+const languages = getLanguages(locale);
+const rules = getRules(locale);
 
 const docs = await getCollection('docs');
-const byId = new Map(docs.map((e) => [e.id, e]));
+// 中文词条 id 形如 'data/orm';英文译文条目带 'en/' 前缀,这里一律按中文条目取数,再用英文元数据覆盖
+const byId = new Map(docs.filter((e) => !e.id.startsWith('en/')).map((e) => [e.id, e]));
 const mods: Record<string, any> = {};
 for (const l of layers) {
 	for (const s of l.slugs) {
 		const e = byId.get(s);
 		if (!e) throw new Error(`Builder: 找不到词条 ${s}`);
-		const d = e.data as any;
+		const d = localizeDoc(locale, s, e.data as any);
 		mods[s] = {
-			title: e.data.title,
+			title: d.title,
 			one: d.oneLiner ?? '',
 			without: d.withoutIt ?? '',
-			stage: d.stage ?? '建议',
-			cs: d.impl?.csharp?.lib ?? '',
-			py: d.impl?.python?.lib ?? '',
+			stage: d.stage ?? '建议', // 中文枚举,供逻辑判断与 CSS 类名
+			stageName: stageLabel(locale, d.stage ?? '建议'),
+			impl: Object.fromEntries(languages.map((l) => [l.id, d.impl?.[l.implKey]?.lib ?? ''])),
 			rules: rules[s] ?? [],
 			layer: l.key,
 			opts: optionsBySlug[s] ?? [],
@@ -28,11 +35,12 @@ for (const l of layers) {
 }
 const required = Object.keys(mods).filter((s) => mods[s].stage === '必须');
 const payload = {
+	locale,
 	layers: layers.map(({ key, name }) => ({ key, name })),
 	mods,
 	required,
 	presets,
-	stack: { versions },
+	langs: languages.map(({ id, name, short, glyph, blurb }) => ({ id, name, short, glyph, blurb })),
 	site: Astro.site?.origin ?? '',
 };
 ---
@@ -40,10 +48,18 @@ const payload = {
 <div class="studio" id="studio">
 	<div class="toolbar">
 		<div class="tb-group tb-tpl">
-			<span class="tb-label">选择项目模板</span>
+			<span class="tb-label">{t('选择项目模板', 'Choose a project template')}<em class="tb-hint">{t('(再次点击已选项可取消,进入自定义)', '(click the selected one again to deselect and customize)')}</em></span>
 			<div class="seg" id="tpl">
 				{presets.map((p) => (
 					<button class="seg-btn tpl-card" data-key={p.key}><span class="tpl-ico">{p.icon}</span><strong>{p.name}</strong><small>{p.desc}</small><i class="tpl-tick">✓</i></button>
+				))}
+			</div>
+		</div>
+		<div class="tb-group tb-tpl" id="langGroup">
+			<span class="tb-label">{t('选择后端语言', 'Choose a backend language')}<em class="tb-hint">{t('(再次点击已选项 = 不需要后端,如纯静态站)', '(click the selected one again = no backend, e.g. a static site)')}</em></span>
+			<div class="seg" id="langSeg">
+				{languages.map((l) => (
+					<button class="seg-btn tpl-card" data-lang={l.id}><span class="tpl-ico">{l.glyph}</span><strong>{l.name}</strong><small>{l.blurb}</small><i class="tpl-tick">✓</i></button>
 				))}
 			</div>
 		</div>
@@ -51,14 +67,14 @@ const payload = {
 
 	<div class="stage-area">
 		<div class="canvas">
-			<nav class="layer-nav" id="layerNav" aria-label="分层导航">
+			<nav class="layer-nav" id="layerNav" aria-label={t('分层导航', 'Layer navigation')}>
 				{layers.map((l) => (
 					<button class="ln" data-layer={l.key} style={`--c:${l.color}`}><i class="ln-dot"></i><span>{l.name.replace(/\(.*\)$/, '')}</span><em class="ln-n"></em></button>
 				))}
-				<button class="ln-fold" id="foldAll" title="全部折叠 / 展开">全部折叠</button>
+				<button class="ln-fold" id="foldAll" title={t('全部折叠 / 展开', 'Collapse / expand all')}>{t('全部折叠', 'Collapse all')}</button>
 			</nav>
 			<div class="legend">
-				<span><i class="dot must"></i>必须</span><span><i class="dot sug"></i>建议</span><span><i class="dot later"></i>规模大了再做</span>
+				<span><i class="dot must"></i>{stageLabel(locale, '必须')}</span><span><i class="dot sug"></i>{stageLabel(locale, '建议')}</span><span><i class="dot later"></i>{stageLabel(locale, '规模大了再做')}</span>
 			</div>
 			<div class="diagram">
 				{layers.map((l, i) => (
@@ -68,7 +84,7 @@ const payload = {
 							<div class="nodes">
 								{l.slugs.map((s) => (
 									<div class="node" data-slug={s} data-stage={mods[s].stage} tabindex="0" role="button">
-										<label class="node-check" title="加入/移除"><input type="checkbox" /></label>
+										<label class="node-check" title={t('加入/移除', 'Add / remove')}><input type="checkbox" /></label>
 										<div class="node-body">
 											<div class="node-title"><i class="dot"></i>{mods[s].title}</div>
 											<div class="node-pick"></div>
@@ -85,48 +101,32 @@ const payload = {
 
 		<aside class="inspector" id="inspector">
 			<div class="insp-empty">
-				<p><strong>👈 点击左侧任一模块</strong></p>
-				<p>这里会显示:它是什么、不做会怎样,以及每个可选组件的优缺点,你可以直接选定。</p>
+				<p><strong>{t('👈 点击左侧任一模块', '👈 Click any module on the left')}</strong></p>
+				<p>{t('这里会显示:它是什么、不做会怎样,以及每个可选组件的优缺点,你可以直接选定。', 'This panel shows what it is, what happens without it, and the pros and cons of each component, so you can pick one right here.')}</p>
 			</div>
 		</aside>
 	</div>
 
 	<section class="output">
-		<h2>交给 AI</h2>
-		<p class="out-hint">不是一段一次性提示词,而是一套放进项目的文件:<b>AGENTS.md</b> 让 AI 每次改代码都遵守约束,<b>docs/architecture.md</b> 列出已选架构,最后用一段启动提示词让 AI 开工。</p>
-		<textarea id="desc" rows="2" placeholder="可选:用一两句话描述你的项目,例如「一个给社区团购用的小程序后端」"></textarea>
+		<h2>{t('交给 AI', 'Hand it to AI')}</h2>
+		<p class="out-hint">{locale === 'en'
+			? (<>This generates a set of engineering files for your repo, not a one-off prompt: <b>AGENTS.md</b> carries long-lived constraints, <b>docs/architecture.md</b> records decisions and phasing, <b>skills</b> are on-demand how-to checklists, <b>CI and config</b> turn constraints into machine checks, and a kickoff prompt gets AI started.</>)
+			: (<>生成的是一套放进仓库的工程文件,而不是一段一次性提示词:<b>AGENTS.md</b> 承载长期约束,<b>docs/architecture.md</b> 记录选型决策与分期,<b>skills</b> 提供按需加载的做法清单,<b>CI 与配置</b>把约束变成机器检查,最后用启动提示词让 AI 开工。</>)}</p>
+		<div class="out-opts">
+			<label class="out-tool">{t('AI 工具', 'AI tool')}
+				<select id="tool">
+					<option value="both">{t('Claude Code + Codex / Cursor 等', 'Claude Code + Codex / Cursor, etc.')}</option>
+					<option value="claude">{t('仅 Claude Code', 'Claude Code only')}</option>
+					<option value="codex">{t('仅 Codex / Cursor 等(读取 AGENTS.md)', 'Codex / Cursor, etc. only (reads AGENTS.md)')}</option>
+				</select>
+			</label>
+		</div>
+		<textarea id="desc" rows="2" placeholder={t('项目描述与关键业务约束,例如:社区团购小程序后端;订单不可超卖;需对接微信支付', 'Project description and key business constraints, e.g. a group-buying mini-app backend; orders must never oversell; must integrate with a payment provider')}></textarea>
 		<div id="warn" class="warn" hidden></div>
 		<div class="out-pack">
-			<aside class="out-tree" aria-label="项目文件树">
+			<aside class="out-tree" aria-label={t('项目文件树', 'Project file tree')}>
 				<div class="tree-root"><span class="tree-label">your-project/</span></div>
-				<ul class="tree-list" role="tree">
-					<li role="none">
-						<button type="button" class="tree-file on" data-k="agents" role="treeitem" aria-selected="true">
-							<span class="tree-branch" aria-hidden="true">├──</span>
-							<span class="tree-ico" aria-hidden="true">md</span>
-							<span class="tree-meta"><strong>AGENTS.md</strong><small>根目录 · AI 长期规则</small></span>
-						</button>
-					</li>
-					<li role="none" class="tree-dir">
-						<div class="tree-folder"><span class="tree-branch" aria-hidden="true">├──</span><span class="tree-label">docs/</span></div>
-						<ul role="group">
-							<li role="none">
-								<button type="button" class="tree-file" data-k="arch" role="treeitem" aria-selected="false">
-									<span class="tree-branch nested" aria-hidden="true">│&nbsp;&nbsp;&nbsp;└──</span>
-									<span class="tree-ico" aria-hidden="true">md</span>
-									<span class="tree-meta"><strong>architecture.md</strong><small>已选架构清单</small></span>
-								</button>
-							</li>
-						</ul>
-					</li>
-					<li role="none">
-						<button type="button" class="tree-file" data-k="boot" role="treeitem" aria-selected="false">
-							<span class="tree-branch" aria-hidden="true">└──</span>
-							<span class="tree-ico prompt" aria-hidden="true">ai</span>
-							<span class="tree-meta"><strong>启动提示词</strong><small>不用保存 · 粘贴给 AI</small></span>
-						</button>
-					</li>
-				</ul>
+				<ul class="tree-list" id="treeList" role="tree"></ul>
 			</aside>
 			<div class="out-preview">
 				<div class="out-preview-bar">
@@ -137,8 +137,8 @@ const payload = {
 			</div>
 		</div>
 		<div class="actions">
-			<button id="dl" class="btn primary">下载当前文件</button>
-			<button id="dlzip" class="btn">下载全部(zip)</button>
+			<button id="dl" class="btn primary">{t('下载当前文件', 'Download current file')}</button>
+			<button id="dlzip" class="btn">{t('下载全部(zip)', 'Download all (zip)')}</button>
 		</div>
 	</section>
 
@@ -146,17 +146,24 @@ const payload = {
 </div>
 
 <script>
+	import { buildPack, type Tool, type PackFile } from '../lib/pack';
+	import type { LangId } from '../data/languages';
 	type Opt = any;
 	const data = JSON.parse(document.getElementById('builder-data')!.textContent!);
+	const L: 'zh' | 'en' = data.locale;
+	const t = (zh: string, en: string) => (L === 'en' ? en : zh);
+	const lpath = (p: string) => (L === 'en' ? '/en' + p : p);
 	const $ = (s: string) => document.querySelector(s) as HTMLElement;
 	const $$ = (s: string) => Array.from(document.querySelectorAll<HTMLElement>(s));
 
-	const OPS: Record<string, string> = { low: '运维负担:低', mid: '运维负担:中', high: '运维负担:高' };
+	const langName = () => data.langs.find((x: any) => x.id === lang)?.name ?? lang;
+	const OPS: Record<string, string> = { low: t('运维负担:低', 'Ops burden: Low'), mid: t('运维负担:中', 'Ops burden: Medium'), high: t('运维负担:高', 'Ops burden: High') };
 
-	let lang: 'cs' | 'py' = 'py'; // 由「后端框架」模块的选择决定,默认 Python
+	let lang: string = 'py'; // 后端语言:由页面上的语言选择器决定,所有模块的组件兼容性都以它为根
 	const FW_SLUG = 'architecture/backend-framework';
 	const FE_SLUG = 'frontend/frontend-framework';
 	let tpl = 'blog';
+	let tool: Tool = 'both';
 	let current = '';
 	const state: Record<string, { on: boolean; opt: string | null }> = {};
 
@@ -166,13 +173,30 @@ const payload = {
 		if (text) e.textContent = text;
 		return e;
 	};
-	const compatible = (o: Opt) => (!o.lang || o.lang === lang) && (!o.fw || lang !== 'py' || !state[FW_SLUG]?.opt || o.fw.includes(state[FW_SLUG].opt as string));
-	const optsOf = (s: string): Opt[] => (s === FW_SLUG ? data.mods[s].opts : data.mods[s].opts.filter(compatible));
+	const fwOptions = (): Opt[] => data.mods[FW_SLUG].opts;
+	const fwSel = (): Opt | null => fwOptions().find((o) => o.id === state[FW_SLUG]?.opt) ?? null;
+	// 组件是否适用于当前语言 / 框架 / 界面方式
+	const compatible = (o: Opt, slug: string) => {
+		if (o.lang && o.lang !== lang) return false;
+		const fw = fwSel();
+		if (o.fw) {
+			if (fw) { if (!o.fw.includes(fw.id)) return false; }
+			else if (!o.fw.some((f: string) => fwOptions().find((x) => x.id === f)?.lang === lang)) return false;
+		}
+		if (slug === FE_SLUG) {
+			if (fw?.ui === 'builtin') return o.group === 'builtin';
+			if (o.group === 'builtin') return false;
+			if (!state[FW_SLUG]?.on && (o.group === 'ssr' || o.group === 'none')) return false; // 没有后端就谈不上服务端渲染
+		}
+		return true;
+	};
+	const optsOf = (s: string): Opt[] => data.mods[s].opts.filter((o: Opt) => compatible(o, s));
 	const missingRequired = (): string[] => (tpl === 'blog' ? [] : data.required.filter((s: string) => !state[s]?.on));
 
 	function defaultOpt(s: string, template: string): string | null {
 		const list = optsOf(s);
-		const o = list.find((x: Opt) => (x.defaultFor ?? []).includes(template)) ?? list.find((x: Opt) => (x.recommendedFor ?? []).includes(template));
+		let o = list.find((x: Opt) => (x.defaultFor ?? []).includes(template)) ?? list.find((x: Opt) => (x.recommendedFor ?? []).includes(template));
+		if (!o && (s === FW_SLUG || list.length === 1)) o = list[0]; // 后端框架必须有结论;只剩一个选项时直接采用
 		return o ? o.id : null;
 	}
 
@@ -181,17 +205,56 @@ const payload = {
 		tpl = key;
 		const on = new Set<string>(p.base === 'required' ? data.required : []);
 		p.slugs.forEach((s: string) => on.add(s));
-		for (const s of Object.keys(data.mods)) state[s] = { on: on.has(s), opt: on.has(s) ? defaultOpt(s, key) : null };
+		// 语言保持不变(它是用户的约束,不随模板变);先定后端框架,再定其余模块
+		const order = [FW_SLUG, ...Object.keys(data.mods).filter((k) => k !== FW_SLUG)];
+		for (const s of order) state[s] = { on: on.has(s), opt: on.has(s) ? defaultOpt(s, key) : null };
+		notes = [];
 		render();
 	}
 
+	// 选择 / 取消后端语言。再次点击已选语言 = 不需要后端;没有后端时选择语言 = 启用后端
+	function setLang(id: string) {
+		const backendOn = !!state[FW_SLUG]?.on;
+		if (backendOn && id === lang) {
+			state[FW_SLUG] = { on: false, opt: null };
+			pending = [t('已取消后端语言:项目按"无后端"处理(如纯静态站);再选一种语言即可重新启用后端', 'Backend language cleared: the project is treated as "no backend" (e.g. a static site). Pick a language again to re-enable the backend.')];
+			render();
+			return;
+		}
+		const from = langName();
+		const fwWas = backendOn ? optName(FW_SLUG) : '';
+		lang = id;
+		state[FW_SLUG] = { on: true, opt: defaultOpt(FW_SLUG, tpl) };
+		const fwNow = optName(FW_SLUG);
+		pending = backendOn && fwWas && fwNow ? [t(`后端语言由 ${from} 改为 ${langName()},框架改为 ${fwNow}(原 ${fwWas})`, `Backend language changed from ${from} to ${langName()}; framework changed to ${fwNow} (was ${fwWas})`)] : [];
+		render();
+	}
+	// 取消模板:保留当前所有勾选,进入"自定义"状态
+	function clearTemplate() {
+		tpl = '';
+		pending = [];
+		render();
+	}
+	let pending: string[] = [];
+
+	let notes: string[] = [];
 	function fixOptionsForLang() {
 		// 先处理后端框架:其他组件是否兼容取决于它
 		const order = [FW_SLUG, ...Object.keys(state).filter((k) => k !== FW_SLUG)];
 		for (const s of order) {
 			if (!state[s]) continue;
 			const cur = state[s].opt;
-			if (cur && !optsOf(s).some((o: Opt) => o.id === cur)) state[s].opt = state[s].on ? defaultOpt(s, tpl) : null;
+			if (cur && !optsOf(s).some((o: Opt) => o.id === cur)) {
+				const from = data.mods[s].opts.find((o: Opt) => o.id === cur)?.name ?? cur;
+				state[s].opt = state[s].on ? defaultOpt(s, tpl) : null;
+				const to = state[s].opt ? optName(s) : t('待定', 'TBD');
+				notes.push(t(`「${data.mods[s].title}」的 ${from} 与当前语言 / 框架不兼容,已改为 ${to}`, `${from} for "${data.mods[s].title}" is incompatible with the current language / framework; switched to ${to}`));
+			}
+		}
+		// 全栈框架自带界面层:界面方案固定为框架内置
+		if (fwSel()?.ui === 'builtin' && state[FE_SLUG]) {
+			state[FE_SLUG].on = true;
+			if (!state[FE_SLUG].opt) state[FE_SLUG].opt = defaultOpt(FE_SLUG, tpl);
 		}
 	}
 
@@ -200,123 +263,72 @@ const payload = {
 		return id ? (data.mods[s].opts.find((o: Opt) => o.id === id)?.name ?? '') : '';
 	}
 
-	// ───────── 产物生成:AGENTS.md / docs/architecture.md / 启动提示词 ─────────
-	type Sel = { layer: string; slug: string; m: any; opt: Opt | null };
-	const pickText = (slug: string) => {
-		const o = data.mods[slug]?.opts.find((x: Opt) => x.id === state[slug]?.opt);
-		return o ? (o.stackPrompt ?? o.name) : '';
-	};
-	function stackLines(): string[] {
-		const out: string[] = [];
-		const vs = data.stack.versions[lang];
-		const verC = vs.items.find((x: any) => x.id === vs.default) ?? vs.items[0];
-		if (state[FW_SLUG]?.on) out.push(`- 后端语言与运行时:${vs.label},${verC.prompt}`); // 纯静态站没有后端,不写语言
-		const fwText = state[FW_SLUG]?.on ? pickText(FW_SLUG) : '';
-		if (fwText) out.push(`- 后端框架:${fwText}`);
-		const feText = state[FE_SLUG]?.on ? pickText(FE_SLUG) : '';
-		if (feText) out.push(`- 前端:${feText}`);
-		out.push('- 依赖版本:除上述已指定外,使用当前最新稳定版,不用已停止维护的版本;偏离需说明理由');
-		return out;
-	}
-	function selected(): Sel[] {
-		const res: Sel[] = [];
-		for (const l of data.layers) {
-			for (const s of Object.keys(data.mods)) {
-				if (data.mods[s].layer !== l.key || !state[s]?.on) continue;
-				res.push({ layer: l.key, slug: s, m: data.mods[s], opt: data.mods[s].opts.find((x: Opt) => x.id === state[s].opt) ?? null });
-			}
-		}
-		return res;
-	}
+	// ───────── 产物生成:逻辑在 src/lib/pack.ts ─────────
 	const projectDesc = () => ($('#desc') as HTMLTextAreaElement).value.trim();
-	const libOf = (x: any) => (lang === 'cs' ? x.cs : x.py);
-
-	function buildAgents(): string {
-		const sel = selected();
-		const o: string[] = ['# AGENTS.md', '', '本文件是项目的长期规则,每次改代码前先读。架构选型见 docs/architecture.md。', ''];
-		o.push('## 项目', projectDesc() || '待补充', '');
-		o.push('## 技术栈', ...stackLines(), '');
-		o.push('## 常用命令', '初始化完成后由 AI 补全并保证真实可用:', '- 安装依赖:', '- 本地启动:', '- 运行测试:', '- 构建:', '');
-		o.push('## 架构约束', '已选定模块的硬性规则。违反前先确认,并同步更新 docs/architecture.md。', '');
-		let n = 0;
-		for (const l of data.layers) {
-			const items = sel.filter((x) => x.layer === l.key && x.m.rules.length);
-			if (!items.length) continue;
-			o.push(`### ${l.name}`);
-			for (const x of items) for (const r of x.m.rules) { o.push(`- ${r}`); n++; }
-			o.push('');
-		}
-		if (!n) o.push('当前没有选中带约束的模块', '');
-		const missing = missingRequired();
-		o.push('## 工作约定',
-			'- 清单之外的新模块、新依赖、新服务,先说明理由并等我同意。',
-			'- 改变架构选型时,同步更新 docs/architecture.md。',
-			'- 完成前必须实际运行测试与构建,贴出结果。',
-			'- 不确定就问,不要猜。');
-		if (missing.length) o.push(`- 以下通常必须的模块未采纳:${missing.map((s) => data.mods[s].title).join('、')}。涉及它们时先说明风险。`);
-		return o.join('\n') + '\n';
+	function pack(): PackFile[] {
+		return buildPack({ locale: data.locale, data, state, lang: lang as LangId, tool, desc: projectDesc(), optsOf, missing: missingRequired() });
 	}
 
-	function buildArch(): string {
-		const sel = selected();
-		const o: string[] = ['# 架构说明', ''];
-		o.push('## 项目背景', projectDesc() || '待补充', '');
-		o.push('## 技术栈', ...stackLines(), '');
-		o.push('## 已选架构', '');
-		for (const l of data.layers) {
-			const items = sel.filter((x) => x.layer === l.key);
-			if (!items.length) continue;
-			o.push(`### ${l.name}`);
-			for (const x of items) {
-				const bits = [x.m.title];
-				if (x.opt) bits.push(x.opt.name);
-				const lib = x.opt ? libOf(x.opt) : libOf(x.m);
-				if (lib) bits.push(lib);
-				else if (x.m.opts.length && !x.opt) bits.push('组件待定');
-				o.push(`- ${bits.join(' · ')}`);
-			}
-			o.push('');
-		}
-		o.push('## 目录结构与数据流', '初始化完成后由 AI 补全。', '');
-		return o.join('\n');
-	}
-
-	function buildBootstrap(): string {
-		const missing = missingRequired();
-		const o: string[] = [
-			'你是一名资深软件工程师,请为我初始化一个新项目。',
-			'',
-			'请先阅读项目根目录下的 AGENTS.md 和 docs/architecture.md。如果它们不存在,先告诉我,不要自行发挥。',
-			'',
-			'# 项目', projectDesc() || '请先向我确认业务需求', '',
-			'# 工作方式',
-			'1. 先输出架构方案,等我确认后再写代码。',
-			'2. 确认后完成初始化:目录结构、依赖与配置、各模块的最小可运行接入。',
-			'3. 补全 AGENTS.md 的"常用命令"和 docs/architecture.md 的"目录结构与数据流"。',
-			'4. 交付前实际运行启动/构建/测试,并给出启动命令。',
-			'5. 清单之外的模块只指出并说明理由,不要擅自实现;不确定先问我。',
-		];
-		if (missing.length) o.push('', `注意:这些通常必须的模块我没有选:${missing.map((s) => data.mods[s].title).join('、')}。请说明不做的风险。`);
-		return o.join('\n') + '\n';
-	}
-
-	type FileKey = 'agents' | 'arch' | 'boot';
-	const FILES: Record<FileKey, { name: string; path: string; where: string; build: () => string }> = {
-		agents: { name: 'AGENTS.md', path: 'AGENTS.md', where: '放在项目根目录。Codex、Cursor 等工具会自动读取;Claude Code 请再建一个只含一行 @AGENTS.md 的 CLAUDE.md。', build: buildAgents },
-		arch: { name: 'architecture.md', path: 'docs/architecture.md', where: '放在项目的 docs/ 目录下,列出已选架构。', build: buildArch },
-		boot: { name: 'bootstrap-prompt.md', path: '启动提示词(粘贴用)', where: '不用保存:把前两个文件放进项目后,把这段粘贴给 AI 开始工作。', build: buildBootstrap },
-	};
-	let outTab: FileKey = 'agents';
+	let outPath = 'AGENTS.md';
+	const ICO: Record<string, string> = { doc: 'md', skill: 'sk', ci: 'ci', config: 'cfg', prompt: 'ai' };
 	function renderOut() {
-		const f = FILES[outTab];
-		$('#out').textContent = f.build();
-		$('#outPath').textContent = f.path;
+		const files = pack();
+		const f = files.find((x) => x.path === outPath) ?? files[0];
+		outPath = f.path;
+		$('#out').textContent = f.text;
+		$('#outPath').textContent = f.kind === 'prompt' ? t('启动提示词(粘贴用)', 'Kickoff prompt (paste it)') : f.path;
 		$('#outWhere').textContent = f.where;
-		$$('.tree-file').forEach((t) => {
-			const on = t.dataset.k === outTab;
-			t.classList.toggle('on', on);
-			t.setAttribute('aria-selected', on ? 'true' : 'false');
-		});
+		const list = $('#treeList');
+		list.innerHTML = '';
+
+		// 路径 → 嵌套节点(同级文件在前、目录在后)
+		type TNode = { name: string; file?: PackFile; kids: TNode[] };
+		const root: TNode = { name: '', kids: [] };
+		for (const x of files.filter((y) => y.kind !== 'prompt')) {
+			let cur = root;
+			const segs = x.path.split('/');
+			segs.forEach((seg, i) => {
+				let n = cur.kids.find((k) => k.name === seg && !k.file === (i < segs.length - 1));
+				if (!n) { n = { name: seg, kids: [] }; cur.kids.push(n); }
+				if (i === segs.length - 1) n.file = x;
+				cur = n;
+			});
+		}
+		const sortKids = (n: TNode) => { n.kids.sort((a, b) => Number(!!a.file === false) - Number(!!b.file === false)); n.kids.forEach(sortKids); };
+		sortKids(root);
+
+		const addFile = (x: PackFile, prefix: string, label: string) => {
+			const li = h('li'); li.setAttribute('role', 'none');
+			const b = h('button', 'tree-file' + (x.path === outPath ? ' on' : '')) as HTMLButtonElement;
+			b.type = 'button'; b.setAttribute('role', 'treeitem'); b.setAttribute('aria-selected', x.path === outPath ? 'true' : 'false');
+			const meta = h('span', 'tree-meta');
+			meta.append(h('strong', '', label), h('small', '', x.note));
+			b.append(h('span', 'tree-branch', prefix), h('span', 'tree-ico' + (x.kind === 'prompt' ? ' prompt' : ''), ICO[x.kind]), meta);
+			b.addEventListener('click', () => { outPath = x.path; renderOut(); });
+			li.append(b); list.append(li);
+		};
+		const walk = (n: TNode, indent: string) => {
+			n.kids.forEach((k, i) => {
+				const last = i === n.kids.length - 1;
+				const prefix = indent + (last ? '└── ' : '├── ');
+				if (k.file) addFile(k.file, prefix, k.name);
+				else {
+					const li = h('li'); li.setAttribute('role', 'none');
+					const d = h('div', 'tree-folder');
+					d.append(h('span', 'tree-branch', prefix), h('strong', '', k.name + '/'));
+					li.append(d); list.append(li);
+					walk(k, indent + (last ? '    ' : '│   '));
+				}
+			});
+		};
+		walk(root, '');
+
+		// 启动提示词不属于项目文件,单独列在树外
+		const pr = files.find((y) => y.kind === 'prompt');
+		if (pr) {
+			const sep = h('li', 'tree-sep', t('树外(粘贴给 AI 用)', 'Outside the repo (paste to AI)')); sep.setAttribute('role', 'none'); list.append(sep);
+			addFile(pr, '', pr.path);
+		}
 	}
 
 	// 最小 zip(仅存储不压缩),避免为了打包再引入依赖
@@ -360,50 +372,54 @@ const payload = {
 		const st = state[s];
 		box.innerHTML = '';
 		const head = h('div', 'insp-head');
-		head.append(h('h3', '', m.title), h('span', `stage-badge s-${m.stage}`, m.stage));
+		head.append(h('h3', '', m.title), h('span', `stage-badge s-${m.stage}`, m.stageName));
 		box.append(head, h('p', 'insp-one', m.one));
-		const wo = h('p', 'insp-without'); wo.append(h('b', '', '不做会怎样:'), document.createTextNode(m.without));
+		const wo = h('p', 'insp-without'); wo.append(h('b', '', t('不做会怎样:', 'Without it: ')), document.createTextNode(m.without));
 		box.append(wo);
 		const row = h('div', 'insp-actions');
 		const label = h('label', 'toggle');
 		const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = st.on;
 		cb.addEventListener('change', () => { st.on = cb.checked; if (!st.on) st.opt = null; render(); });
-		label.append(cb, document.createTextNode(' 加入我的架构'));
-		const a = h('a', 'btn', '📖 查看教程') as HTMLAnchorElement; a.href = '/' + s + '/'; a.target = '_blank';
+		label.append(cb, document.createTextNode(t(' 加入我的架构', ' Add to my architecture')));
+		const a = h('a', 'btn', t('📖 查看教程', '📖 Read the guide')) as HTMLAnchorElement; a.href = lpath('/' + s + '/'); a.target = '_blank';
 		row.append(label, a);
 		box.append(row);
 
 		const opts = optsOf(s);
 		if (!opts.length) {
-			const lib = lang === 'cs' ? m.cs : m.py;
+			const lib = m.impl[lang];
 			const p = h('div', 'insp-practice');
-			p.append(h('b', '', '这是一项"做法",不是某个产品。'), document.createTextNode(lib ? ` ${lang === 'cs' ? 'C#' : 'Python'} 推荐实现:${lib}` : ' 详见教程。'));
+			if (m.opts.length) {
+				p.append(h('b', '', t(`${langName()} 下暂无该模块的组件数据。`, `No component data for this module under ${langName()}.`)), document.createTextNode(t(' 建议保持「待定」,生成的文件会要求 AI 给出推荐、理由与备选。', ' Keep it as "TBD"; the generated files will ask AI for a recommendation, reasons and alternatives.')));
+			} else {
+				p.append(h('b', '', t('这是一项"做法",不是某个产品。', 'This is a practice, not a product.')), document.createTextNode(lib ? t(` ${langName()} 推荐实现:${lib}`, ` Recommended for ${langName()}: ${lib}`) : t(' 详见教程。', ' See the guide for details.')));
+			}
 			box.append(p);
 			return;
 		}
-		box.append(h('h4', 'opts-title', `可选组件(${opts.length})`));
+		box.append(h('h4', 'opts-title', t(`可选组件(${opts.length})`, `Components (${opts.length})`)));
 		const none = h('button', 'opt none' + (st.opt === null ? ' on' : ''));
-		none.append(h('strong', '', '暂不决定,让 AI 推荐'), h('small', '', '提示词里会要求 AI 给出推荐、理由和备选'));
+		none.append(h('strong', '', t('暂不决定,让 AI 推荐', 'Decide later, let AI recommend')), h('small', '', t('提示词里会要求 AI 给出推荐、理由和备选', 'The prompt will ask AI for a recommendation, reasons and alternatives')));
 		none.addEventListener('click', () => { st.opt = null; st.on = true; render(); });
 		box.append(none);
 		for (const o of opts) {
 			const c = h('div', 'opt' + (st.opt === o.id ? ' on' : ''));
 			const top = h('div', 'opt-top');
 			top.append(h('strong', '', o.name), h('span', 'tag', o.kind), h('span', `tag ops-${o.ops}`, OPS[o.ops]), h('span', 'tag', o.cost));
-			if (o.lang) top.append(h('span', 'tag lang', o.lang === 'cs' ? '仅 C#' : '仅 Python'));
+			if (o.lang) top.append(h('span', 'tag lang', t('仅 ', 'Only ') + (data.langs.find((x: any) => x.id === o.lang)?.name ?? o.lang)));
 			c.append(top, h('p', 'opt-sum', o.summary));
 			const pc = h('div', 'pc');
 			const pro = h('ul', 'pros'); o.pros.forEach((t: string) => pro.append(h('li', '', t)));
 			const con = h('ul', 'cons'); o.cons.forEach((t: string) => con.append(h('li', '', t)));
 			pc.append(pro, con);
 			c.append(pc);
-			const fit = h('p', 'fit'); fit.append(h('b', '', '适合:'), document.createTextNode(o.bestFor));
-			const avoid = h('p', 'fit avoid'); avoid.append(h('b', '', '别选:'), document.createTextNode(o.avoidWhen));
+			const fit = h('p', 'fit'); fit.append(h('b', '', t('适合:', 'Best for: ')), document.createTextNode(o.bestFor));
+			const avoid = h('p', 'fit avoid'); avoid.append(h('b', '', t('别选:', 'Avoid when: ')), document.createTextNode(o.avoidWhen));
 			c.append(fit, avoid);
-			const lib = lang === 'cs' ? o.cs : o.py;
-			if (o.docs) { const a = h('a', '', '官方资料 ↗') as HTMLAnchorElement; a.href = o.docs; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.addEventListener('click', (e: Event) => e.stopPropagation()); const p = h('p', 'lib'); p.append(a); c.append(p); }
-			if (lib) { const p = h('p', 'lib'); p.append(h('b', '', `${lang === 'cs' ? 'C#' : 'Python'} 接入:`), document.createTextNode(lib)); c.append(p); }
-			const pick = h('button', 'btn' + (st.opt === o.id ? ' primary' : ''), st.opt === o.id ? '✓ 已选用' : '选用此组件');
+			const lib = o[lang];
+			if (o.docs) { const a = h('a', '', t('官方资料 ↗', 'Official docs ↗')) as HTMLAnchorElement; a.href = o.docs; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.addEventListener('click', (e: Event) => e.stopPropagation()); const p = h('p', 'lib'); p.append(a); c.append(p); }
+			if (lib) { const p = h('p', 'lib'); p.append(h('b', '', t(`${langName()} 接入:`, `${langName()} integration: `)), document.createTextNode(lib)); c.append(p); }
+			const pick = h('button', 'btn' + (st.opt === o.id ? ' primary' : ''), st.opt === o.id ? t('✓ 已选用', '✓ Selected') : t('选用此组件', 'Use this component'));
 			pick.addEventListener('click', () => { st.opt = o.id; st.on = true; render(); });
 			c.append(pick);
 			box.append(c);
@@ -411,8 +427,8 @@ const payload = {
 	}
 
 	function render() {
-		const fwOpt = data.mods[FW_SLUG].opts.find((o: Opt) => o.id === state[FW_SLUG]?.opt);
-		if (fwOpt?.lang) lang = fwOpt.lang;
+		notes = pending;
+		pending = [];
 		fixOptionsForLang();
 		const missing = missingRequired();
 		$$('.node').forEach((n) => {
@@ -424,10 +440,11 @@ const payload = {
 			(n.querySelector('input') as HTMLInputElement).checked = st.on;
 			const pick = n.querySelector('.node-pick') as HTMLElement;
 			const hasOpts = optsOf(s).length > 0;
-			const label = !st.on ? '' : st.opt ? optName(s) : hasOpts ? '待选择组件' : '';
+			const label = !st.on ? '' : st.opt ? optName(s) : hasOpts ? t('待选择组件', 'Pick a component') : data.mods[s].opts.length ? t('由 AI 推荐', 'AI will recommend') : '';
 			pick.textContent = label;
 			pick.classList.toggle('show', !!label);
 			pick.classList.toggle('pending', st.on && !st.opt && hasOpts);
+			pick.title = st.on && !st.opt && !hasOpts && data.mods[s].opts.length ? t(`${langName()} 暂无该模块的组件数据`, `No component data for this module under ${langName()}`) : '';
 		});
 		$$('.layer').forEach((l) => {
 			const ns = [...l.querySelectorAll('.node')];
@@ -438,12 +455,15 @@ const payload = {
 			const chip = document.querySelector('.ln[data-layer="' + (l as HTMLElement).dataset.layer + '"]') as HTMLElement;
 			chip.querySelector('.ln-n')!.textContent = on + '/' + ns.length;
 			chip.classList.toggle('has-missing', miss > 0);
-			chip.title = miss > 0 ? miss + ' 个必须模块未选' : '';
+			chip.title = miss > 0 ? t(miss + ' 个必须模块未选', miss + ' required module(s) not selected') : '';
 		});
 		$$('#tpl .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.key === tpl));
+		$$('#langSeg .seg-btn').forEach((b) => b.classList.toggle('on', !!state[FW_SLUG]?.on && b.dataset.lang === lang));
 		const w = $('#warn');
-		w.hidden = missing.length === 0;
-		if (missing.length) w.textContent = `⚠ 有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。AGENTS.md 与启动提示词里会要求 AI 说明风险。`;
+		const msgs = [...notes];
+		if (missing.length) msgs.push(t(`有 ${missing.length} 个「必须」模块没选:${missing.map((s) => data.mods[s].title).join('、')}。AGENTS.md 与启动提示词里会要求 AI 说明风险。`, `${missing.length} "Required" module(s) not selected: ${missing.map((s) => data.mods[s].title).join(', ')}. AGENTS.md and the kickoff prompt will ask AI to explain the risk.`));
+		w.hidden = msgs.length === 0;
+		w.textContent = msgs.map((m) => '⚠ ' + m).join('\n');
 		renderOut();
 		renderInspector();
 		saveState();
@@ -454,11 +474,13 @@ const payload = {
 	function snapshot() {
 		const sel: Record<string, string> = {};
 		for (const s of Object.keys(state)) if (state[s].on) sel[s] = state[s].opt ?? '';
-		return { sv: 2, t: tpl, l: lang, s: sel, d: ($('#desc') as HTMLTextAreaElement).value };
+		return { sv: 2, t: tpl, l: lang, s: sel, d: ($('#desc') as HTMLTextAreaElement).value, k: tool };
 	}
-	function applyPayload(p: { sv?: number; t: string; l: string; s: Record<string, string>; d?: string }) {
+	function applyPayload(p: { sv?: number; t: string; l: string; s: Record<string, string>; d?: string; k?: string }) {
 		tpl = p.t;
-		lang = p.l === 'py' ? 'py' : 'cs';
+		tool = p.k === 'claude' || p.k === 'codex' ? p.k : 'both';
+		($('#tool') as HTMLSelectElement).value = tool;
+		lang = data.langs.some((x: any) => x.id === p.l) ? p.l : 'py';
 		for (const s of Object.keys(data.mods)) state[s] = { on: s in p.s, opt: p.s[s] || null };
 		// 旧存档(sv < 2)里没有「前端框架 / 后端框架」两个模块:按当前模板补上默认选择
 		if ((p.sv ?? 1) < 2) {
@@ -478,7 +500,7 @@ const payload = {
 			const h = location.hash;
 			if (h.length > 3 && (h.startsWith('#%7B') || h.startsWith('#%7b') || h.startsWith('#{'))) {
 				const p = JSON.parse(decodeURIComponent(h.slice(1)));
-				if (data.presets.some((x: any) => x.key === p.t)) {
+				if ((p.t === '' || data.presets.some((x: any) => x.key === p.t))) {
 					applyPayload(p);
 					history.replaceState(null, '', location.pathname + location.search);
 					saveState();
@@ -490,7 +512,7 @@ const payload = {
 			const raw = localStorage.getItem(STORE_KEY);
 			if (!raw) return false;
 			const p = JSON.parse(raw);
-			if (!data.presets.some((x: any) => x.key === p.t)) return false;
+			if (!(p.t === '' || data.presets.some((x: any) => x.key === p.t))) return false;
 			applyPayload(p);
 			return true;
 		} catch { return false; }
@@ -498,7 +520,7 @@ const payload = {
 
 	// 层折叠 / 导航
 	const foldBtn = $('#foldAll');
-	const syncFold = () => { foldBtn.textContent = $$('.layer:not(.collapsed)').length ? '全部折叠' : '全部展开'; };
+	const syncFold = () => { foldBtn.textContent = $$('.layer:not(.collapsed)').length ? t('全部折叠', 'Collapse all') : t('全部展开', 'Expand all'); };
 	$$('.layer-head').forEach((h) => h.addEventListener('click', () => { h.parentElement!.classList.toggle('collapsed'); syncFold(); }));
 	foldBtn.addEventListener('click', () => {
 		const collapse = $$('.layer:not(.collapsed)').length > 0;
@@ -519,7 +541,8 @@ const payload = {
 		}, { rootMargin: '-25% 0px -65% 0px' });
 		$$('.layer').forEach((l) => io.observe(l));
 	}
-	$$('#tpl .seg-btn').forEach((b) => b.addEventListener('click', () => applyTemplate(b.dataset.key!)));
+	$$('#tpl .seg-btn').forEach((b) => b.addEventListener('click', () => (b.dataset.key === tpl ? clearTemplate() : applyTemplate(b.dataset.key!))));
+	$$('#langSeg .seg-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang!)));
 	$$('.node').forEach((n) => {
 		const open = () => {
 			current = n.dataset.slug!;
@@ -537,15 +560,15 @@ const payload = {
 	});
 	$('#desc').addEventListener('input', render);
 
-	const currentText = () => FILES[outTab].build();
-	$$('.tree-file').forEach((t) => t.addEventListener('click', () => { outTab = t.dataset.k as FileKey; renderOut(); }));
+	$('#tool').addEventListener('change', (e) => { tool = (e.target as HTMLSelectElement).value as Tool; render(); });
+	const currentFile = () => { const fs = pack(); return fs.find((x) => x.path === outPath) ?? fs[0]; };
 	$('#dl').addEventListener('click', () => {
-		download(new Blob([currentText()], { type: 'text/markdown' }), FILES[outTab].name);
+		const f = currentFile();
+		download(new Blob([f.text], { type: 'text/markdown' }), f.path.split('/').pop()!);
 	});
 	$('#dlzip').addEventListener('click', () => {
-		download(makeZip([{ path: 'AGENTS.md', text: buildAgents() }, { path: 'docs/architecture.md', text: buildArch() }]), 'arch-kb-project-docs.zip');
+		download(makeZip(pack().map((f) => ({ path: f.path, text: f.text }))), 'ai-project-pack.zip');
 	});
-
 
 	if (loadState()) render(); else applyTemplate('blog');
 </script>

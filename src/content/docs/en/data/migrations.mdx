@@ -1,0 +1,80 @@
+---
+title: Database migrations
+description: "Manage schema changes with numbered migration scripts that are committed, reviewed, and rolled back like code, keeping development, test, and production consistent."
+oneLiner: Write "changing the table structure" as numbered scripts that are committed, reviewed, and rolled back like code, instead of someone logging into the database to change it by hand.
+withoutIt: Schema differences slowly build up between development, test, and production, and at release time you discover a column does not exist in production and the service fails outright.
+stage: 必须
+impl:
+  csharp: { lib: "EF Core Migrations", maturity: stable, note: "Official from Microsoft, shipped with EF Core" }
+  python: { lib: "Alembic (with SQLAlchemy)", maturity: stable, note: "Django projects use the built-in migrations" }
+sidebar: { order: 2 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Repeatable**: a new teammate or server runs all migrations and gets the same schema as production.
+- **Reviewable**: schema changes go through code review instead of happening quietly.
+- **Reversible**: each migration usually has both an "up" and a "down" direction.
+- **Automatable**: the deploy pipeline runs them; nobody has to remember.
+
+## How to do it
+
+1. Change the **model code** (entity classes), not the database directly.
+2. Let the tool compare the model to the database and **generate** a migration script.
+3. **Review** the script by hand (especially drops and type changes).
+4. Run the migration during deploy.
+
+<Pipeline
+  title="A migration from code change to production"
+  steps={[
+    {text:"Change model code", icon:"✏️", kind:"start"},
+    {text:"Tool generates migration script"},
+    {text:"Manual review: drop/type change?", kind:"decision", branch:{label:"Yes", text:"Split into steps before release", tone:"warn"}},
+    {text:"Commit and review the script"},
+    {text:"Run automatically on deploy", kind:"end", tone:"good"}
+  ]}
+/>
+
+<Aside type="caution" title="Most common pitfall">
+Dropping a column or changing a type can lose data. In production, do it in steps: add the new column → dual-write → migrate data → then drop the old column.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```bash
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add AddUserEmail   # generate migration
+dotnet ef database update                # apply migration
+```
+</TabItem>
+<TabItem label="Python">
+```bash
+alembic init migrations
+alembic revision --autogenerate -m "add user email"   # generate migration
+alembic upgrade head                                   # apply migration
+```
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Migration scripts are committed to version control
+- [ ] The deploy pipeline runs migrations automatically
+- [ ] Destructive changes (drop column / change type) are done in steps
+- [ ] The database is backed up before production migrations

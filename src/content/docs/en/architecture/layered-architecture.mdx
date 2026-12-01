@@ -1,0 +1,106 @@
+---
+title: Layered architecture and dependency injection
+description: 'Split code into an API layer, a business layer, and a data layer, and decouple them with dependency injection, so a change does not ripple everywhere and testing is easy.'
+oneLiner: 'Divide code by responsibility into layers (API, business, data), each doing only its own job; with dependency injection, whatever a component needs is handed in from outside rather than built by itself.'
+withoutIt: 'Business logic, SQL, and web handling are all mixed in one function, so one change ripples everywhere, tests cannot be written, and swapping the database or payment provider means a major rewrite.'
+stage: 建议
+impl:
+  csharp: { lib: "ASP.NET Core built-in dependency injection (Microsoft.Extensions.DependencyInjection)", maturity: stable, note: "Natively supported by the framework, works out of the box" }
+  python: { lib: "FastAPI's Depends; Django has no built-in container, so dependencies are usually passed manually", maturity: stable, note: "Third-party DI libraries exist, but most projects do not need them" }
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Sequence from '../../../../components/Sequence.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Clear responsibilities**: changing a page does not touch business rules; changing the database does not touch business rules.
+- **Easy to test**: when testing business logic, you can hand it a "fake data layer" with no real database.
+- **Easy to replace**: swapping a payment provider or storage approach means changing one place.
+
+## How to do it
+
+1. The common three layers:
+   - **API layer** (Controller / routes): receive the request, [validate input](/en/api/validation/), return the result; no business rules here.
+   - **Business layer** (Service): rules and flows, such as "placing an order must check stock and compute discounts".
+   - **Data layer** (Repository, or directly an [ORM](/en/data/orm/)): only responsible for persistence.
+2. **Dependencies point one way**: the API layer calls the business layer, the business layer calls the data layer; never the other way around.
+3. **Dependency injection**: declare "what I need" in the constructor (or function parameters); the framework creates and passes it in at runtime.
+4. When the business layer fails, throw a meaningful error and let the API layer turn it into a response (see [error handling](/en/api/error-handling/)).
+
+<Sequence
+  title="An order request through the three layers"
+  actors={["User", "API layer", "Business layer", "Data layer"]}
+  messages={[
+    { from: 0, to: 1, text: "Submit order" },
+    { from: 1, to: 1, text: "Validate input" },
+    { from: 1, to: 2, text: "Create order" },
+    { from: 2, to: 2, text: "Check stock, compute discount" },
+    { from: 2, to: 3, text: "Save order" },
+    { from: 3, to: 2, text: "Saved", dashed: true },
+    { from: 2, to: 1, text: "Return result", dashed: true },
+    { from: 1, to: 0, text: "Order placed", dashed: true, tone: "good" },
+  ]}
+  note="Arrows only call downward; the data layer never calls back into the business layer."
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- Over-layering: forcing four or five layers onto simple CRUD where each layer only forwards calls, which only multiplies files. Two or three layers are enough for a small project.
+- Letting the business layer take HTTP request objects directly, so it cannot be tested outside a web environment.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Register: interface -> implementation
+builder.Services.AddScoped<IOrderService, OrderService>();
+
+// Business layer: receive dependencies through the constructor
+public class OrderService(AppDb db) : IOrderService { /* ... */ }
+
+// API layer: the framework injects IOrderService automatically
+app.MapPost("/orders", async (OrderDto dto, IOrderService svc) =>
+    Results.Ok(await svc.CreateAsync(dto)));
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# FastAPI declares dependencies with Depends
+from fastapi import Depends, FastAPI
+
+app = FastAPI()
+
+class OrderService:
+    def __init__(self, db: Session = Depends(get_db)):
+        self.db = db
+    def create(self, dto): ...
+
+@app.post("/orders")
+def create_order(dto: OrderDto, svc: OrderService = Depends()):
+    return svc.create(dto)
+# In tests, swap in a fake with app.dependency_overrides
+```
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] The API layer has no business rules; the business layer does not depend on HTTP objects
+- [ ] Dependencies point one way; there are no cycles
+- [ ] External dependencies (database, third-party APIs) come in through injection so tests can replace them
+- [ ] The number of layers matches the project size; do not layer for its own sake

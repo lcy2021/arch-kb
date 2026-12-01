@@ -1,0 +1,108 @@
+---
+title: Rate limiting
+description: "Cap the number of requests per user or IP per time window, so crawlers, buggy scripts, and malicious attacks cannot take the service down."
+oneLiner: Set a cap such as "at most N requests per minute" for each user (or IP), and reject anything beyond it.
+withoutIt: A single crawler, a buggy script, or one malicious attack can bring the service down, and every legitimate user suffers with it.
+stage: 必须
+sidebar: { order: 3 }
+impl:
+  csharp: { lib: "ASP.NET Core built-in RateLimiter middleware", maturity: stable, note: "Built in since .NET 7" }
+  python: { lib: "slowapi (FastAPI) / django-ratelimit", maturity: growing, note: "Multi-instance deployments need Redis alongside" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../../components/Flow.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+
+<Concept />
+
+<Flow before={["Legitimate user", "Crawler/attacker: thousands of requests per second", "*Server resources exhausted", "Nobody can get through"]} after={["Legitimate user", "Crawler/attacker: thousands of requests per second", "*Rate limiter blocks excess requests", "Legitimate users are unaffected"]} />
+
+## Why use it
+
+- **Abuse prevention**: without limits on login, an attacker can try thousands of passwords per second.
+- **Resource protection**: metered endpoints such as SMS or AI calls can rack up a huge bill overnight if scraped.
+- **Fairness**: stop one large client from consuming all capacity.
+
+## Common algorithms (overview only)
+
+| Algorithm | Traits |
+|---|---|
+| Fixed window | At most N per minute; simplest, but can allow a double burst at window boundaries |
+| Sliding window | Smoother; a bit more complex to implement |
+| Token bucket | Allows short bursts while keeping a long-term rate; the most common choice |
+
+## How to do it
+
+<Pipeline
+  title="How the rate limiter handles each request"
+  steps={[
+    { text: "Request received", kind: "start", icon: "📥" },
+    { text: "Identify the caller", sub: "By IP / user / API key" },
+    { text: "Over the limit for this window?", kind: "decision", branch: { label: "Yes", text: "Return 429 + Retry-After", tone: "bad" } },
+    { text: "Increment the counter and allow", sub: "Store counts in Redis across instances" },
+    { text: "Handle normally and respond", kind: "end", tone: "good" },
+  ]}
+/>
+
+1. Choose the rate-limit **dimension**: by IP, by user, or by API key.
+2. Give sensitive endpoints (login, OTP, payment) **stricter** limits.
+3. On exceed, return `429 Too Many Requests` with a `Retry-After` header so clients know when to retry.
+4. With multiple servers, keep counters in **shared storage** (e.g. Redis), or each instance counts on its own.
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = 429;
+    o.AddFixedWindowLimiter("api", opt =>
+    {
+        opt.PermitLimit = 60;
+        opt.Window = TimeSpan.FromMinutes(1);
+    });
+});
+
+app.UseRateLimiter();
+app.MapGet("/items", () => "ok").RequireRateLimiting("api");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+app = FastAPI()
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+
+@app.get("/items")
+@limiter.limit("60/minute")
+def items(request: Request):
+    return "ok"
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+slowapi also requires a `RateLimitExceeded` exception handler; see its official docs for details.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] A global default limit is in place
+- [ ] Login, signup, OTP, and payment endpoints have stricter limits
+- [ ] Exceeding the limit returns 429 + `Retry-After`
+- [ ] Multi-instance deployments store counters in shared storage

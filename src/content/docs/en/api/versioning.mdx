@@ -1,0 +1,124 @@
+---
+title: API versioning
+description: "Add version numbers (v1, v2) to APIs and release a new version for incompatible changes, so already-released apps and partner systems keep working."
+oneLiner: Label APIs with a version (such as v1, v2) and release a new version for incompatible changes instead of modifying the old one in place.
+withoutIt: You rename one field and every released mobile app (users may not upgrade) and partner system breaks immediately, and you cannot "recall" the old versions in other people's hands.
+stage: 建议
+sidebar: { order: 7 }
+impl:
+  csharp: { lib: "Asp.Versioning.Http / Asp.Versioning.Mvc", maturity: stable, note: "Successor to the former Microsoft.AspNetCore.Mvc.Versioning package" }
+  python: { lib: "FastAPI sub-router prefixes / DRF versioning", maturity: stable, note: "In FastAPI, the prefix of an APIRouter is enough" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Clients do not upgrade on your schedule**: mobile users may go months without updating, and partner systems have their own release cadence.
+- **Evolve with confidence**: with versions, you can refactor boldly in the new one while the old one stays stable.
+
+## What counts as a breaking change
+
+Needs a new version: removing or renaming a field, changing a field's type or meaning, adding a required parameter, changing status-code semantics.
+
+**Does not need a new version** (backward compatible): adding optional fields, adding endpoints, adding optional parameters—provided clients are "tolerant" and ignore unknown fields.
+
+## Common approaches
+
+| Approach | Example | Traits |
+|---|---|---|
+| Path version | `/v1/orders` | Clearest and most common; easy to cache and debug |
+| Header version | `X-Api-Version: 2` | Cleaner URLs, but harder to see at a glance |
+| Query parameter | `/orders?api-version=2` | Simple; fine as a default option |
+
+Beginners should use **path versioning**.
+
+## How to do it
+
+<Sequence
+  title="Old and new versions online side by side, each used independently"
+  actors={["Old app", "New app", "Server"]}
+  messages={[
+    { from: 0, to: 2, text: "GET /v1/orders" },
+    { from: 2, to: 0, text: "Old shape (name field)", dashed: true, tone: "good" },
+    { from: 1, to: 2, text: "GET /v2/orders" },
+    { from: 2, to: 1, text: "New shape (title field)", dashed: true, tone: "good" },
+  ]}
+  note="The old app keeps working without upgrading; new features ship only in v2."
+/>
+
+1. Ship with `v1` from day one—bolting it on later is costly.
+2. Prefer **backward-compatible evolution**; open a new version only when you must.
+3. Keep at most two or three versions alive at once; more than that overwhelms the team.
+4. Retiring an old version needs a **process**: announce early, signal deprecation in response headers, set a cutoff date, and monitor who still uses it.
+5. Schema changes must align with API versions; see [Database migrations](/en/data/migrations/).
+
+<Aside type="caution">
+Versions manage the API contract—do not bump them for every small fix. Do not copy a full business layer per version either; share the underlying logic and only transform shapes at the entry points.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Install Asp.Versioning.Http
+builder.Services.AddApiVersioning(o =>
+{
+    o.DefaultApiVersion = new ApiVersion(1, 0);
+    o.AssumeDefaultVersionWhenUnspecified = true;
+    o.ReportApiVersions = true;   // list supported versions in response headers
+    o.ApiVersionReader = new UrlSegmentApiVersionReader();   // read version from path /v1/... (library default is query string)
+});
+
+var versions = app.NewApiVersionSet().HasApiVersion(1.0).HasApiVersion(2.0).Build();
+
+app.MapGet("/v{version:apiVersion}/orders", () => "v1 result").WithApiVersionSet(versions).MapToApiVersion(1.0);
+app.MapGet("/v{version:apiVersion}/orders", () => "v2 result").WithApiVersionSet(versions).MapToApiVersion(2.0);
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import APIRouter, FastAPI
+
+v1 = APIRouter(prefix="/v1")
+v2 = APIRouter(prefix="/v2")
+
+@v1.get("/orders")
+def orders_v1():
+    return [{"id": 1, "name": "A"}]
+
+@v2.get("/orders")
+def orders_v2():
+    return {"items": [{"id": 1, "title": "A"}]}
+
+app = FastAPI()
+app.include_router(v1)
+app.include_router(v2)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+For Asp.Versioning specifics (especially Minimal API vs Controllers, and how versions are read), follow the official docs.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] APIs carry a version marker starting from v1
+- [ ] The team agrees on what counts as a breaking change
+- [ ] Clients ignore unknown fields
+- [ ] The number of coexisting versions is capped
+- [ ] There is a deprecation process: announce, signal, cutoff date, usage monitoring

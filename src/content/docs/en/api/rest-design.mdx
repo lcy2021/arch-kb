@@ -1,0 +1,145 @@
+---
+title: REST API design
+description: Use resources, HTTP verbs, and status codes to make APIs predictable and easy to understand.
+oneLiner: "Design APIs with a shared convention: nouns for things, verbs for actions, status codes for outcomes, so callers can guess most of it without reading the docs."
+withoutIt: API styles vary wildly (/getUser, /deleteOrder2, returning 200 even on success); the frontend and third parties must rediscover the rules for every endpoint, and errors are hard to trace.
+stage: 建议
+sidebar: { order: 1 }
+impl:
+  csharp: { lib: "ASP.NET Core Minimal API / Controllers", maturity: stable, note: "Built in; Results helpers return status codes" }
+  python: { lib: "FastAPI / Django REST Framework", maturity: stable, note: "FastAPI can generate API docs automatically" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+
+<Concept />
+
+## Why use it
+
+- **Guessable**: `GET /orders/123` clearly means "fetch order 123".
+- **Easier collaboration**: frontend, mobile, and third parties share one convention.
+- **Easier debugging**: the status code tells you whether the client or the server was wrong.
+
+## How to do it
+
+**1. Paths use nouns (plural), not verbs**
+
+| Avoid | Prefer |
+|---|---|
+| `POST /createOrder` | `POST /orders` |
+| `GET /getOrder?id=1` | `GET /orders/1` |
+| `POST /deleteOrder` | `DELETE /orders/1` |
+
+**2. Use HTTP verbs for the action**
+
+| Verb | Meaning | Idempotent?* |
+|---|---|---|
+| GET | Read, no data change | Yes |
+| POST | Create | No |
+| PUT | Full replace | Yes |
+| PATCH | Partial update | Usually not guaranteed |
+| DELETE | Delete | Yes |
+
+*Idempotent: repeating the call has the same result as calling once; see [Idempotency](/en/api/idempotency/).
+
+**3. Status codes tell the truth**
+
+| Status | When |
+|---|---|
+| 200 OK | Read or update succeeded |
+| 201 Created | Create succeeded |
+| 204 No Content | Success with no body (e.g. delete) |
+| 400 Bad Request | Bad request format or parameters |
+| 401 Unauthorized | Not signed in |
+| 403 Forbidden | Signed in but not allowed |
+| 404 Not Found | Resource does not exist |
+| 409 Conflict | Conflicts with existing data (e.g. duplicate) |
+| 429 Too Many Requests | Rate limited |
+| 500 | The server itself failed |
+
+<Pipeline
+  title="Which status code a request should return"
+  steps={[
+    { text: "Request received", kind: "start", icon: "📥" },
+    { text: "Format and parameters OK?", kind: "decision", branch: { label: "No", text: "400 bad request", tone: "bad" } },
+    { text: "Signed in?", kind: "decision", branch: { label: "No", text: "401 not signed in", tone: "bad" } },
+    { text: "Allowed?", kind: "decision", branch: { label: "No", text: "403 forbidden", tone: "bad" } },
+    { text: "Resource exists?", kind: "decision", branch: { label: "No", text: "404 not found", tone: "warn" } },
+    { text: "Success", sub: "200 / 201 created / 204 no content", kind: "end", tone: "good" },
+  ]}
+  note="When the server itself fails, return 500."
+/>
+
+<Aside type="caution">
+The most common trap: always return 200 and hide errors in the body. Monitoring, gateways, and retry logic all depend on status codes—this breaks all of them.
+</Aside>
+
+**4. Nesting for ownership**: `GET /users/5/orders` means user 5's orders. Keep nesting to at most two levels.
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+var orders = app.MapGroup("/orders");
+
+orders.MapGet("/{id:int}", async (int id, AppDb db) =>
+    await db.Orders.FindAsync(id) is { } o ? Results.Ok(o) : Results.NotFound());
+
+orders.MapPost("/", async (OrderDto dto, AppDb db) =>
+{
+    var order = new Order { Item = dto.Item };
+    db.Orders.Add(order);
+    await db.SaveChangesAsync();
+    return Results.Created($"/orders/{order.Id}", order);
+});
+
+orders.MapDelete("/{id:int}", (int id) => Results.NoContent());
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, HTTPException, status
+
+app = FastAPI()
+
+@app.get("/orders/{order_id}")
+def get_order(order_id: int):
+    order = fake_db.get(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+@app.post("/orders", status_code=status.HTTP_201_CREATED)
+def create_order(dto: OrderDto):
+    return save(dto)
+
+@app.delete("/orders/{order_id}", status_code=204)
+def delete_order(order_id: int):
+    remove(order_id)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+List endpoints must consider pagination (see [Pagination](/en/api/pagination/)), use a unified error format (see [Error handling](/en/api/error-handling/)), and for future breaking changes see [API versioning](/en/api/versioning/).
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Paths use plural nouns and contain no verbs
+- [ ] Verbs match the action; GET never modifies data
+- [ ] Creates return 201, deletes return 204, missing resources return 404
+- [ ] Distinguish 401 (not signed in) from 403 (no permission)
+- [ ] Errors are never returned as 200
+- [ ] List endpoints are paginated

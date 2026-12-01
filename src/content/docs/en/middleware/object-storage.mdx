@@ -1,0 +1,108 @@
+---
+title: Object storage and file upload
+description: Store images, videos, and documents in object storage and access them by link, instead of keeping files on the application server's disk where they are lost when the machine is replaced.
+oneLiner: An almost unlimited "network warehouse" where files are stored and fetched by name, and users can transfer files with it directly without going through your server.
+withoutIt: Files on the application server's disk are lost when machines are replaced, are invisible to other machines, fill the disk quickly, and large uploads drag the application down.
+stage: 建议
+impl:
+  csharp: { lib: "AWSSDK.S3 / Azure.Storage.Blobs / MinIO .NET SDK", maturity: stable, note: "Most domestic cloud OSS services are S3-compatible, so you can use the S3 SDK with a different endpoint" }
+  python: { lib: "boto3 / minio / oss2 (Alibaba Cloud)", maturity: stable }
+sidebar: { order: 6 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Stateless application servers**: keeping files off local disk lets you add or remove machines freely — see [Load balancing](/en/performance/load-balancing/).
+- **Cheap, near-unlimited capacity, and high durability**, usually with built-in replicas.
+- **Pair with a [CDN](/en/performance/cdn/)** to deliver images and video to users worldwide.
+- Does not consume the application's bandwidth and memory.
+
+## How to do it
+
+- Concepts: a **bucket** is the top-level container, an **object** is the file, and a **key** is the path-like name.
+- **S3 compatibility**: the interface defined by Amazon S3 has become the de facto standard. MinIO, Alibaba Cloud OSS, Tencent Cloud COS, Cloudflare R2, and most others support it, so switching vendors costs less.
+- **Presigned URLs (recommended upload path)**:
+  1. The client tells the backend "I want to upload a.jpg".
+  2. After checking permissions, the backend returns a time-limited upload URL.
+  3. The client PUTs the file straight to object storage; traffic never hits the backend.
+  4. After upload, the client notifies the backend, which stores the file key in the database.
+
+<Sequence
+  title="Presigned URL upload: the file bypasses the backend"
+  actors={["Client", "Backend", "Object storage"]}
+  messages={[
+    { from: 0, to: 1, text: "I want to upload a.jpg" },
+    { from: 1, to: 1, text: "Check permissions, mint a short-lived URL" },
+    { from: 1, to: 0, text: "Return the presigned URL", dashed: true },
+    { from: 0, to: 2, text: "PUT the file directly", tone: "good" },
+    { from: 0, to: 1, text: "Notify: upload complete" },
+    { from: 1, to: 1, text: "Save the file key in the database" },
+  ]}
+/>
+
+<Aside type="caution">
+- Keep buckets **private** by default. Never open read/write publicly just to save time — many large data leaks start that way.
+- The backend must restrict file **type and size**, and use random names (such as UUIDs) as keys; do not use the user-supplied filename as-is.
+- Keep presigned URL lifetimes short (a few minutes); anyone who has the URL can use it until it expires.
+- Store only the key in the database, not a permanent public URL. For permissions, see [Authentication and authorization](/en/security/authn-authz/).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// NuGet: AWSSDK.S3
+var s3 = new AmazonS3Client(); // credentials from env vars or a role — never hardcode them
+
+var url = s3.GetPreSignedURL(new GetPreSignedUrlRequest
+{
+    BucketName = "my-bucket",
+    Key = $"uploads/{Guid.NewGuid()}.jpg",
+    Verb = HttpVerb.PUT,
+    Expires = DateTime.UtcNow.AddMinutes(10)
+});
+// Return url to the frontend; the frontend PUTs the file directly
+```
+For S3-compatible services, set `ServiceURL` on `AmazonS3Config`.
+</TabItem>
+<TabItem label="Python">
+```python
+import uuid
+import boto3
+
+s3 = boto3.client("s3")   # credentials from env vars or a role
+
+url = s3.generate_presigned_url(
+    "put_object",
+    Params={"Bucket": "my-bucket", "Key": f"uploads/{uuid.uuid4()}.jpg"},
+    ExpiresIn=600,         # valid for 10 minutes
+)
+# Return url to the frontend; the frontend PUTs the file directly
+```
+For S3-compatible services, pass `endpoint_url` to `boto3.client`.
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Buckets are private; generate presigned URLs on demand or serve via a controlled CDN
+- [ ] Upload size and file type are limited; scan for malware when needed
+- [ ] Keys are random; the database stores only the key and metadata
+- [ ] Versioning or cross-region backup is enabled — see [Backup and recovery](/en/data/backup-recovery/)
+- [ ] Lifecycle rules clean up temporary files automatically
+- [ ] Access credentials follow least privilege and are not committed to the repo — see [Secrets management](/en/security/secrets-management/)

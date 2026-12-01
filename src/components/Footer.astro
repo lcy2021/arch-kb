@@ -1,7 +1,8 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
 // 备案信息只在首页展示,教程页不显示
-const isHome = Astro.url.pathname === '/';
+import { slugOf } from '../i18n/index';
+const isHome = slugOf(Astro.url.pathname) === '';
 ---
 
 <Default><slot /></Default>

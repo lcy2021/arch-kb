@@ -1,0 +1,120 @@
+---
+title: Background and scheduled jobs
+description: Run slow or scheduled work outside the user request, such as report exports and daily reconciliation, avoiding request timeouts and manual execution.
+oneLiner: Hand work users should not wait for to the "kitchen" to do at its own pace, and hand work that must run at a set time to an "alarm clock" that triggers it automatically.
+withoutIt: A user clicks export and waits two minutes until it times out; daily reconciliation and cleanup of expired data depend on someone running them manually, and forgetting causes trouble.
+stage: 建议
+impl:
+  csharp: { lib: "BackgroundService / Hangfire / Quartz.NET", maturity: stable, note: "Use BackgroundService for simple loops, and Hangfire when you need persistence and a dashboard" }
+  python: { lib: "Celery / APScheduler / ARQ", maturity: stable, note: "Celery is the most general and mature; ARQ is lightweight but slightly less mature" }
+sidebar: { order: 3 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- Sending email, generating reports, processing images, and calling slow third-party APIs take time and should not occupy the user's request, or it will time out — see [Timeouts and retries](/en/api/timeouts-retries/).
+- Reconciliation, cleanup, and statistical rollups need to **run automatically on a schedule**.
+- Failures should be able to **retry automatically** and leave a record.
+
+## How to do it
+
+Two kinds of needs:
+
+1. **Fire-and-forget jobs**: the request puts the job on a queue, and a dedicated "worker process" picks it up and runs it. The underlying store is usually a [message queue](/en/middleware/message-queue/), Redis, or a database.
+2. **Scheduled jobs**: triggered by a cron expression (for example, "every day at 3:00").
+
+<Sequence
+  title="Fire-and-forget jobs: the user does not wait"
+  actors={["User", "Web service", "Queue", "Worker process"]}
+  messages={[
+    { from: 0, to: 1, text: "Click \"Export report\"" },
+    { from: 1, to: 2, text: "Enqueue the job" },
+    { from: 1, to: 0, text: "Reply immediately: accepted", dashed: true, tone: "good" },
+    { from: 3, to: 2, text: "Dequeue the job" },
+    { from: 3, to: 3, text: "Generate the report at its own pace" },
+    { from: 3, to: 3, text: "On failure, retry with backoff", tone: "warn" },
+  ]}
+/>
+
+### Choosing a tool
+
+| Scenario | C# | Python |
+|---|---|---|
+| Simple in-process loop | BackgroundService | APScheduler |
+| Persistent jobs, retries, admin dashboard | Hangfire | Celery (+ Flower for monitoring) |
+| Complex scheduling rules | Quartz.NET | Celery Beat |
+| Lightweight async | Same as above | ARQ (Redis-based, works with asyncio) |
+
+<Aside type="caution">
+**Duplicate runs across instances**: if you deploy three service instances, a scheduled job will fire three times. Use a framework with distributed coordination (Hangfire, Quartz clustering, or a single Celery Beat instance), or grab a [lock](/en/middleware/redis/). The job itself must also be idempotent — see [Idempotency](/en/api/idempotency/).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// 1) Hangfire: fire-and-forget + scheduled
+BackgroundJob.Enqueue<IEmailService>(s => s.SendWelcomeAsync(userId));
+RecurringJob.AddOrUpdate<IReportService>("daily-report",
+    s => s.BuildAsync(), Cron.Daily);
+
+// 2) Built-in BackgroundService: run once a minute
+public class CleanupWorker : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        while (await timer.WaitForNextTickAsync(ct))
+            { /* cleanup logic */ }
+    }
+}
+// Register: builder.Services.AddHostedService<CleanupWorker>();
+```
+Hangfire needs a storage backend (such as SQL Server or PostgreSQL).
+</TabItem>
+<TabItem label="Python">
+```python
+# Celery: tasks.py
+from celery import Celery
+app = Celery("proj", broker="redis://localhost:6379/0")
+
+@app.task(bind=True, max_retries=3)
+def send_email(self, user_id):
+    ...  # on failure you can retry with self.retry(...)
+
+# Call from a FastAPI endpoint and return immediately
+send_email.delay(user_id)
+
+# APScheduler: in-process scheduling
+from apscheduler.schedulers.background import BackgroundScheduler
+sched = BackgroundScheduler()
+sched.add_job(cleanup, "interval", minutes=5)
+sched.start()
+```
+Start Celery workers with `celery -A tasks worker`, and the scheduler with `celery -A tasks beat`.
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Jobs are idempotent, so retries and duplicate runs are safe
+- [ ] Retry count and intervals are configured, with an alert on final failure
+- [ ] Scheduled jobs do not fire more than once under multi-instance deploy
+- [ ] Job arguments pass IDs rather than large objects; load fresh data when the job runs
+- [ ] Worker processes are deployed and scaled separately from the web process — see [Containers](/en/ops/containers/)
+- [ ] Job execution has logs and duration records — see [Logging](/en/ops/logging/)

@@ -144,7 +144,8 @@
 .tree-root { margin: 0 0 0.35rem 0.15rem; }
 .tree-label { color: var(--sl-color-gray-2); font-weight: 700; }
 .tree-list, .tree-list ul { list-style: none; margin: 0; padding: 0; }
-.tree-folder { display: flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.3rem; color: var(--sl-color-gray-2); }
+.tree-folder { display: flex; align-items: center; gap: 0; padding: 0.15rem 0.35rem; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+.tree-sep { margin: 0.6rem 0 0.2rem; padding-top: 0.5rem; border-top: 1px dashed var(--sl-color-hairline); color: var(--sl-color-gray-3); font-size: 0.7rem; font-family: var(--sl-font); }
 .tree-file {
 	display: flex; align-items: flex-start; gap: 0.4rem; width: 100%; text-align: left; cursor: pointer;
 	padding: 0.4rem 0.35rem; border-radius: 0.45rem; border: 1px solid transparent; background: transparent;
@@ -216,3 +217,11 @@
 }
 .sel select:focus-visible { outline: 2px solid var(--sl-color-accent); }
 .stack-note { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); flex-basis: 100%; }
+.out-opts { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+.out-tool { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.out-tool select {
+	padding: 0.35rem 0.6rem; border-radius: 0.5rem; border: 1px solid var(--sl-color-hairline);
+	background: var(--sl-color-bg-nav); color: var(--sl-color-white); font: inherit;
+}
+.warn { white-space: pre-line; }
+.tree-list { display: grid; gap: 0.1rem; max-height: 30rem; overflow: auto; }

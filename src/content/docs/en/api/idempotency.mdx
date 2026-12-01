@@ -1,0 +1,127 @@
+---
+title: Idempotency
+description: "Submitting the same request repeatedly has the same result as submitting it once. Use idempotency keys to prevent duplicate charges and duplicate orders caused by network retries."
+oneLiner: Performing the same operation many times has the same result as performing it once.
+withoutIt: A network blip makes the client retry, and the user is charged twice or the order is created twice.
+stage: 建议
+sidebar: { order: 2 }
+impl:
+  csharp: { lib: "Custom Idempotency-Key middleware + unique index", maturity: stable, note: "No unified official library; the core is a database unique constraint" }
+  python: { lib: "Custom Idempotency-Key + unique constraint", maturity: stable, note: "Same as above; middleware works in both FastAPI and Django" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../../components/Flow.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+<Flow before={["User taps pay", "Network stalls, no feedback", "*User taps again", "*Server handles it twice", "Charged twice"]} after={["User taps pay", "Network stalls, auto-retry", "*Same idempotency key", "*Server sees it was already handled", "Return prior result, charged once"]} />
+
+## Why you must consider it
+
+Networks are unreliable: after a timeout the client does not know whether the server processed the request, so it **retries**. Users also double-tap. "The same request arrives more than once" is normal, not exceptional.
+
+Naturally idempotent: `GET` (read), `PUT` (full replace), `DELETE` (delete).
+Naturally **not** idempotent: `POST` (create, pay, transfer).
+
+## How to do it
+
+<Sequence
+  title="What happens when the same request is retried twice"
+  actors={["Client", "Server", "Database"]}
+  messages={[
+    { from: 0, to: 1, text: "POST /orders (Idempotency-Key: abc)" },
+    { from: 1, to: 2, text: "Write order + record key=abc" },
+    { from: 2, to: 1, text: "Success", dashed: true },
+    { from: 1, to: 0, text: "Response lost (network blip)", dashed: true, tone: "bad" },
+    { from: 0, to: 1, text: "Retry: same key=abc" },
+    { from: 1, to: 2, text: "Does key=abc already exist?" },
+    { from: 2, to: 1, text: "Yes, return the prior result", dashed: true, tone: "good" },
+    { from: 1, to: 0, text: "Return the order (no duplicate create)", dashed: true, tone: "good" },
+  ]}
+/>
+
+<Pipeline
+  title="How the server handles a request with an idempotency key"
+  steps={[
+    { text: "Request received", kind: "start", icon: "📥" },
+    { text: "Has Idempotency-Key?", kind: "decision", branch: { label: "No", text: "Treat as a normal request (duplicate risk)", tone: "warn" } },
+    { text: "Has this key been handled?", kind: "decision", branch: { label: "Yes", text: "Return the prior result directly", tone: "good" } },
+    { text: "Run the business logic and store key + result", sub: "DB unique index backs concurrent writes" },
+    { text: "Return the result", kind: "end", tone: "good" },
+  ]}
+/>
+
+1. The client generates a unique `Idempotency-Key` (e.g. a UUID) for each "intent to act", and reuses it on retry.
+2. The server checks first: has this key been handled?
+   - Handled → return the prior result.
+   - Not handled → execute, and **record the result together with the key**.
+3. Use a database **unique index** so the key cannot be written twice under concurrency (this is the last line of defense).
+
+<Aside type="caution">
+"Check then write" in application code is not enough: two concurrent requests can both see "not handled yet". You must fall back on a database unique constraint.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Table has a unique index on IdempotencyKey
+public async Task<IResult> CreateOrder(HttpContext ctx, AppDb db, OrderDto dto)
+{
+    var key = ctx.Request.Headers["Idempotency-Key"].ToString();
+    var existing = await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key);
+    if (existing is not null) return Results.Ok(existing);
+
+    var order = new Order { IdempotencyKey = key, Amount = dto.Amount };
+    db.Orders.Add(order);
+    try { await db.SaveChangesAsync(); }
+    catch (DbUpdateException)   // unique index conflict under concurrency: another request already wrote it
+    {
+        return Results.Ok(await db.Orders.FirstAsync(o => o.IdempotencyKey == key));
+    }
+    return Results.Created($"/orders/{order.Id}", order);
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# orders.idempotency_key has a unique constraint
+from fastapi import Header
+from sqlalchemy.exc import IntegrityError
+
+@app.post("/orders")
+def create_order(dto: OrderDto, idempotency_key: str = Header(), db: Session = Depends(get_db)):
+    existing = db.query(Order).filter_by(idempotency_key=idempotency_key).first()
+    if existing:
+        return existing
+    order = Order(idempotency_key=idempotency_key, amount=dto.amount)
+    db.add(order)
+    try:
+        db.commit()
+    except IntegrityError:   # unique constraint conflict under concurrency: another request already wrote it
+        db.rollback()
+        return db.query(Order).filter_by(idempotency_key=idempotency_key).one()
+    return order
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] All create / pay / transfer endpoints support `Idempotency-Key`
+- [ ] The database has a unique constraint on that key
+- [ ] Duplicate requests return the **first result**, not an error
+- [ ] Keys have an expiry / cleanup policy (e.g. keep for 24 hours)

@@ -1,0 +1,96 @@
+---
+title: Monolith vs. microservices
+description: 'Build a well-structured monolith first and split into microservices only when there is a clear need; compares the costs of each in deployment, troubleshooting, and data consistency.'
+oneLiner: 'A monolith puts all features in one program deployed together; microservices split features into many small programs that are deployed independently and talk to each other.'
+withoutIt: 'Splitting into microservices too early drags a small team down with deployment, call-chain debugging, and data consistency; or the monolith becomes a tangled mess nobody dares to touch.'
+stage: 建议
+impl:
+  csharp: { lib: "ASP.NET Core (modular monolith); microservices can communicate via gRPC / HTTP", maturity: stable }
+  python: { lib: "FastAPI / Django (modular monolith); microservices can communicate via HTTP / gRPC", maturity: stable }
+sidebar:
+  order: 1
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why think it through
+
+| | Monolith | Microservices |
+|---|---|---|
+| Getting started | Fast | Slow; a lot of infrastructure comes first |
+| Deployment | One deploy | Many services, each deployed on its own |
+| Troubleshooting | One set of logs | Cross-service tracing (see [logging](/en/ops/logging/)) |
+| Data consistency | One database transaction | Ordinary transactions do not span services |
+| Team size | Fits a small team | Fits several independent teams |
+
+Microservices mainly solve **organization and scale** problems (many teams waiting on each other, one part needing independent scale-out), not "technical modernity".
+
+## How to do it
+
+1. Start with a **modular monolith**: one program, but split internally by business (orders, users, payments); modules talk only through clear interfaces and each owns its tables.
+2. Split only when there is a real signal: a module needs independent scale-out, teams block each other, or a module needs a different stack.
+3. When splitting, take one module at a time and start with the clearest boundary; add [timeouts and retries](/en/api/timeouts-retries/) to service calls, pair retries with [idempotency](/en/api/idempotency/); use a [message queue](/en/middleware/message-queue/) for async coordination; deploy with [containers](/en/ops/containers/).
+
+<Pipeline
+  title="Should you split into microservices?"
+  steps={[
+    { text: "New project starts", kind: "start", icon: "🚀" },
+    { text: "Build a modular monolith first", sub: "One program, modules inside" },
+    { text: "Does a module need independent scale-out?", kind: "decision", branch: { label: "Yes", text: "Consider extracting that module", tone: "warn" } },
+    { text: "Are teams blocking each other?", kind: "decision", branch: { label: "Yes", text: "Consider extracting that module", tone: "warn" } },
+    { text: "Stay with the monolith", sub: "No real signal, do not split", kind: "end", tone: "good" },
+  ]}
+  note="Before splitting, make sure log tracing, automated deploy, and monitoring are in place."
+/>
+
+<Aside type="caution" title="Common pitfalls">
+**Distributed monolith**: you split into many services, but they still share one database and must ship together. You get every microservice headache without the benefits.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```text
+# Modular monolith: one solution, projects by business
+MyShop.sln
+├─ MyShop.Web          # ASP.NET Core entry; assembly only
+├─ MyShop.Orders       # Orders module (own entities and services)
+├─ MyShop.Users        # Users module
+└─ MyShop.Payments     # Payments module
+# Modules depend only on each other's public interfaces, never on each other's tables
+```
+</TabItem>
+<TabItem label="Python">
+```text
+# Modular monolith: one project, packages by business
+myshop/
+├─ main.py             # FastAPI entry; assembly only
+├─ orders/             # Orders module (models, service, router)
+├─ users/              # Users module
+└─ payments/           # Payments module
+# Modules call only each other's exposed functions/interfaces; never read or write each other's tables
+# In Django, this is multiple apps under one project
+```
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] New projects default to a modular monolith
+- [ ] Module boundaries are clear; modules do not read or write each other's tables
+- [ ] Splitting into microservices has a concrete reason (scale-out, teams, stack), not "because it is popular"
+- [ ] Before splitting, log tracing, automated deploy, and monitoring are already in place
+- [ ] Each microservice owns its own data and does not share a database

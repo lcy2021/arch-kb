@@ -1,25 +1,29 @@
 ---
-import { layers } from '../data/builder';
-import { optionsBySlug } from '../data/components/index';
-import { slots as stackSlots } from '../data/components/stack';
+import { getLayers, getOptionsBySlug, getLanguages } from '../i18n/data';
+import { localeOf, lp, pick } from '../i18n/index';
 
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const layers = getLayers(locale);
+const optionsBySlug = getOptionsBySlug(locale);
+const languages = getLanguages(locale);
 const moduleCount = layers.reduce((n, l) => n + l.slugs.length, 0);
 const optionCount = Object.values(optionsBySlug).reduce((n, a) => n + a.length, 0);
 const stats = [
-	{ n: moduleCount, label: '架构模块' },
-	{ n: optionCount, label: '可选组件' },
-	{ n: 5, label: '场景模板' },
-	{ n: 2, label: '后端语言' },
-	{ n: stackSlots.find((x) => x.slug === 'frontend/frontend-framework')?.options.length ?? 0, label: '前端框架' },
+	{ n: moduleCount, label: t('架构模块', 'Architecture modules') },
+	{ n: optionCount, label: t('可选组件', 'Components') },
+	{ n: 5, label: t('场景模板', 'Scenario templates') },
+	{ n: languages.length, label: t('后端语言', 'Backend languages') },
+	{ n: optionsBySlug['frontend/frontend-framework']?.length ?? 0, label: t('界面方案', 'UI approaches') },
 ];
 const slabDefs = [
-	{ key: 'entry', sub: 'CDN · 网关 · HTTPS' },
-	{ key: 'api', sub: 'REST · 校验 · 幂等' },
-	{ key: 'security', sub: '认证 · 权限 · 审计' },
-	{ key: 'app', sub: '分层 · ORM · 十二要素' },
-	{ key: 'middleware', sub: '队列 · 缓存 · 搜索' },
-	{ key: 'data', sub: '数据库 · 备份 · 迁移' },
-	{ key: 'ops', sub: '日志 · 监控 · 发布' },
+	{ key: 'entry', sub: t('CDN · 网关 · HTTPS', 'CDN · Gateway · HTTPS') },
+	{ key: 'api', sub: t('REST · 校验 · 幂等', 'REST · Validation · Idempotency') },
+	{ key: 'security', sub: t('认证 · 权限 · 审计', 'Authn · Authz · Audit') },
+	{ key: 'app', sub: t('分层 · ORM · 十二要素', 'Layers · ORM · 12-factor') },
+	{ key: 'middleware', sub: t('队列 · 缓存 · 搜索', 'Queue · Cache · Search') },
+	{ key: 'data', sub: t('数据库 · 备份 · 迁移', 'Database · Backup · Migration') },
+	{ key: 'ops', sub: t('日志 · 监控 · 发布', 'Logs · Monitoring · Release') },
 ];
 const slabs = slabDefs.map((d) => {
 	const l = layers.find((x) => x.key === d.key)!;
@@ -40,19 +44,18 @@ const slabs = slabDefs.map((d) => {
 	</svg>
 
 	<div class="hero-copy">
-		<p class="kicker"><i></i>ARCHITECTURE CHECKLIST FOR AI<b class="caret"></b></p>
+		<p class="kicker"><i></i>ENGINEERING BASELINE FOR AI<b class="caret"></b></p>
 		<div class="hero-title" role="heading" aria-level="2">
-			<span class="t1">开工前先定好</span>
-			<span class="t2"><span class="rot" id="rot" data-words="架构,技术选型,安全,数据备份,上线方案">架构</span></span>
-			<span class="t3">再让 AI 动手</span>
+			<span class="t1">{t('让 AI 始终遵守你的', 'Make AI always follow your')}</span>
+			<span class="t2"><span class="rot" id="rot" data-words={t('架构约束,技术选型,安全底线,备份与回滚,发布流程', 'architecture rules,tech choices,security baseline,backup & rollback,release process')}>{t('架构约束', 'architecture rules')}</span></span>
 		</div>
 		<p class="hero-sub">
-			AI 写代码很快,但总漏掉<em>你不知道要有</em>的东西。
-			选模板、对比组件优缺点,生成一份<em>不漏项</em>的提示词交给 AI。
+			{locale === 'en' ? (<>AI writes fast but often skips constraints like <em>rate limiting, idempotency, backups and audit logs</em>. Settle the architecture, then generate AGENTS.md, skills and CI gates so it writes <em>stable, secure, maintainable</em> code.</>) : (<>AI 写得快,却常漏掉<em>限流、幂等、备份、审计</em>这类工程约束。
+			选定架构后,生成 AGENTS.md、skills 与 CI 门禁,让它写出<em>稳定、安全、可维护</em>的代码。</>)}
 		</p>
 		<div class="hero-cta">
-			<a class="cta primary" href="#studio">搭建架构 <span>→</span></a>
-			<a class="cta" href="/start/">📖 概念教程</a>
+			<a class="cta primary" href="#studio">{t('搭建架构', 'Build your architecture')} <span>→</span></a>
+			<a class="cta" href={lp(locale, '/start/')}>{t('📖 概念教程', '📖 Guides')}</a>
 		</div>
 		<ul class="hero-stats">
 			{stats.map((s) => (

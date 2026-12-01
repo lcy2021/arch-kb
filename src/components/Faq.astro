@@ -1,58 +1,132 @@
 ---
-const faqs = [
+import { localeOf, pick } from '../i18n/index';
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const faqsZh = [
 	{
-		q: '这个网站是做什么的?',
-		a: '帮不懂技术的人让 AI 做出更稳定的项目。AI 写代码很快,但常常漏掉"你不知道要有"的东西,比如限流、幂等、备份、审计日志。这里把这些环节做成一张可编辑的架构图,选好后生成一份不漏项的提示词,交给 AI 照着做。',
+		q: '这是什么?',
+		a: '一个让 AI 写出稳定、安全、可维护代码的工程底座生成器。AI 写代码很快,但常漏掉限流、幂等、备份、审计日志这类约束,也容易在不同会话里选不同的写法。这里先把架构选定,再生成 AGENTS.md、skills、CI 与架构决策记录,把约束放进仓库,让 AI 每次改代码都遵守。',
 	},
 	{
-		q: 'AI 做的项目为什么像玩具?',
-		a: '玩具能跑通流程,产品要扛得住现实。AI 默认只做前者:没人攻击、没人乱填、没人同时访问的理想情况。真实上线要面对攻击、脏数据和高并发,还要能备份、能回滚、出了事能查。这些要你提前告诉它,这个网站就是帮你列清楚的。',
+		q: '为什么 AI 生成的项目难以长期维护?',
+		a: '它默认只做"能跑通"的路径:没有攻击、没有脏数据、没有并发,也没有人接手。结果是校验、错误结构、权限检查、迁移规范各处写法不一,上线后才暴露问题。解决办法是把约束写成可检查的规则,并用 CI 强制执行,而不是每次靠提示词重复叮嘱。',
 	},
 	{
-		q: '我完全不懂技术,应该怎么用?',
-		a: '三步:先选一个最接近你项目的模板;再看红色闪烁的模块,那些是"通常必须、你还没选"的;最后把生成的 AGENTS.md、docs/architecture.md 放进项目,再把"启动提示词"交给 AI。遇到看不懂的名词,点模块里的"查看教程",里面有通俗解释和"不做会怎样"。',
+		q: '生成的文件包里有什么?',
+		a: 'AGENTS.md(技术栈、命令、架构约束)、docs/architecture.md(每个选型的理由、代价、备选与实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流、环境变量清单,以及一段启动提示词。后端为 Python 且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
 	},
 	{
-		q: '生成的提示词怎么用?',
-		a: '直接粘贴到你用的 AI 工具对话里(Claude、ChatGPT、Cursor 等都可以)。更推荐点"下载全部(zip)",把 AGENTS.md 放在项目根目录、architecture.md 放在 docs/ 下:AGENTS.md 是长期规则,Codex、Cursor 等工具会自动读取(Claude Code 请另建一个只写 @AGENTS.md 的 CLAUDE.md),这样 AI 以后每次改代码都会遵守。建议先描述你的项目是做什么的,再生成提示词,AI 会结合你的场景来做。',
+		q: 'AGENTS.md 和 skills 怎么分工?',
+		a: 'AGENTS.md 每次对话都会加载,只放不变量:技术栈、命令、红线。skills 只在任务相关时加载,放"怎么做"的清单,例如新增接口要落实哪些校验与鉴权。这样既不会让常驻上下文膨胀,又能在关键场景给出具体步骤。Claude Code 读取 .claude/skills,Codex 等读取 .agents/skills,可在页面上选择目标工具。',
+	},
+	{
+		q: '约束是怎么保证被执行的?',
+		a: '分三层:AGENTS.md 与 skills 告诉 AI 该怎么做;definition-of-done 要求它完成前真实运行并贴出验证结果;CI 里的 lint、类型检查、测试、依赖与密钥扫描、分层依赖检查则在合并前由机器兜底。前两层靠 AI 遵守,第三层不依赖任何人的自觉。',
+	},
+	{
+		q: '已经有代码的项目能用吗?',
+		a: '可以,任何阶段都能接入。把已有项目的技术栈在架构图里选成与现状一致,再下载文件包放进仓库。启动提示词会要求 AI 先盘点现状、对照 architecture.md 输出差距报告,再按优先级分批整改,而不是推倒重写。已有的 CI 或 AGENTS.md 请先备份再合并。',
 	},
 	{
 		q: '模板和我的项目不完全一样怎么办?',
-		a: '模板只是起点。选好模板后,每个模块都可以勾选或取消,也可以逐个选择组件,提示词会跟着实时更新。',
+		a: '模板只是起点。每个模块都可以勾选或取消,也可以逐个选择组件,生成的文件会实时更新。切换后端后,不兼容的组件会被自动改回默认值,并在页面上提示。',
 	},
 	{
 		q: '红色闪烁是什么意思?',
-		a: '表示这个模块通常是"必须"的,而你当前没有选。不选也可以,但提示词里会要求 AI 说明风险。纯展示的个人网站不需要逐项满足,所以"个人网站"模板不检查这一项。',
+		a: '表示这个模块通常是"必须"的,而你当前没有选。不选也可以,但生成的文件里会要求 AI 在涉及时先说明风险。纯展示的个人网站不需要逐项满足,所以"个人网站"模板不检查这一项。',
 	},
 	{
 		q: '小项目需要把所有模块都选上吗?',
-		a: '不需要。每个模块有阶段标记:"必须"是上线前基本要有的;"建议"能明显提升稳定性;"规模大了再做"在用户少的时候做了反而增加负担,比如分库分表、读写分离。个人和小团队项目,先把"必须"做好就行。',
+		a: '不需要。模块有三档:"必须"是上线前基本要有的(P0);"建议"能明显提升稳定性(P1);"规模大了再做"有明确触发条件才值得引入,比如分库分表、读写分离(P2)。生成的 architecture.md 会按这个分期列出,并要求 AI 先完成 P0 再做 P1,不要提前实现 P2。',
 	},
 	{
-		q: 'C# 和 Python 该怎么选?',
-		a: '看你和团队会什么。两种语言都有成熟的做法,切换后会只显示该语言能用的组件和库,例如后台任务,C# 常用 Hangfire,Python 常用 Celery。默认 Python(FastAPI),运行时为 Python 3.14,选 ASP.NET Core 则是 C#(.NET 10 LTS);后端框架(ASP.NET Core、FastAPI、Django、Flask)和前端方案(Next.js、Vue、Astro 等)在架构图里和其他模块一样点开对比优缺点,提示词会写明。没有绝对好坏,选你最熟、后续最容易维护的。',
+		q: '后端为什么是这几种语言?',
+		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)、Java(Spring Boot / Quarkus)和 Go(chi / Gin)。流程是先选语言,框架和组件再按语言过滤。Python 与 C# 的组件数据最全;TypeScript、Java、Go 已覆盖框架及校验、ORM、迁移、任务队列、日志、配置等关键环节,个别模块暂无该语言的组件数据时,会提示选「暂不决定」由 AI 推荐。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
+	},
+	{
+		q: '界面需要单独做前端吗?',
+		a: '不一定。有三种方式:后端直接渲染页面(Django 模板、Razor Pages、Thymeleaf 等),不需要单独的前端项目;TypeScript 全栈框架(Next.js、Nuxt)界面与接口一体;或者做成独立前端,与后端通过接口配合。选了前两种,生成的文件里就不会出现独立的前端目录和命令。',
 	},
 	{
 		q: '"暂不决定,让 AI 推荐"是什么意思?',
-		a: '你不确定选哪个组件时,选这一项。提示词会要求 AI 在动手之前,给出推荐方案、理由和备选,由你确认后再继续。',
+		a: '对某个模块还没有结论时选这一项。生成的文件会要求 AI 在动手前给出推荐方案、理由和备选,由你确认后写回 docs/architecture.md。',
 	},
 	{
 		q: '教程页里的图是实测数据吗?',
-		a: '不是。教程里的时序图和流程图是为了讲清楚"事情是怎么一步步发生的";带数字的柱状图只用来说明量级和趋势(比如有无索引要翻多少行),图下方都标了"示意数据,非实测"。具体到你的项目,性能要以自己的压测和监控为准。',
+		a: '不是。时序图和流程图用来说明过程;带数字的柱状图只说明量级和趋势,图下方都标了"示意数据,非实测"。具体到你的项目,性能要以自己的压测和监控为准。',
 	},
 	{
 		q: '组件的优缺点可信吗?',
-		a: '这部分内容由 AI 辅助整理,还没有逐条人工核实,云厂商的免费额度、开源协议、不同语言库的支持程度尤其可能过时。把它当作选型的起点,关键决定前请对照官方文档确认(每个具体产品下都附有“官方资料”链接)。',
+		a: '内容由 AI 辅助整理,尚未逐条人工核实,云厂商的免费额度、开源协议、不同语言库的支持程度尤其可能过时。把它当作选型的起点,关键决定前请对照官方文档确认(每个具体产品下都附有"官方资料"链接)。',
 	},
 	{
 		q: '我的选择会被上传或保存吗?',
-		a: '不会上传。选择保存在你浏览器本地(localStorage),刷新后仍在,地址栏保持干净。要把方案给别人,请用「下载全部(zip)」或复制各文件。',
-	},
-	{
-		q: '用了这份提示词,AI 就一定不会出错吗?',
-		a: '不能保证。它的作用是减少"漏项",让 AI 知道该考虑哪些环节、选了什么组件、要规避什么已知缺点。AI 生成的代码仍然需要运行测试和人工检查,上线前尤其要确认安全和备份相关的部分。',
+		a: '不会上传。选择保存在浏览器本地(localStorage),刷新后仍在。要把方案给别人,请用「下载全部(zip)」或复制各文件。',
 	},
 ];
+const faqsEn = [
+	{
+		q: 'What is this?',
+		a: 'An engineering foundation generator that helps AI write stable, secure, maintainable code. AI writes fast but often skips constraints like rate limiting, idempotency, backups and audit logs, and may pick different approaches in different sessions. Here you settle the architecture first, then generate AGENTS.md, skills, CI and architecture decision records, so the constraints live in the repo and AI follows them on every change.',
+	},
+	{
+		q: 'Why are AI-generated projects hard to maintain?',
+		a: 'By default AI only builds the happy path: no attackers, no dirty data, no concurrency, and nobody taking over. Validation, error shapes, permission checks and migration conventions end up inconsistent and problems surface only after launch. The fix is to write constraints as checkable rules and enforce them in CI, instead of repeating them in prompts every time.',
+	},
+	{
+		q: 'What is in the generated pack?',
+		a: 'AGENTS.md (stack, commands, architecture constraints), docs/architecture.md (rationale, trade-offs, alternatives and phasing for each choice), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, an environment variable list, and a kickoff prompt. For a Python backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
+	},
+	{
+		q: 'How do AGENTS.md and skills divide the work?',
+		a: 'AGENTS.md is loaded in every conversation and holds only invariants: stack, commands, red lines. Skills load only when relevant and hold how-to checklists, such as which validation and auth a new endpoint needs. That keeps the always-on context small while still giving concrete steps in key scenarios. Claude Code reads .claude/skills and Codex and similar tools read .agents/skills; pick your target tool on the page.',
+	},
+	{
+		q: 'How are the constraints actually enforced?',
+		a: 'In three layers: AGENTS.md and skills tell AI what to do; the definition of done requires it to really run things and paste the results before finishing; and CI (lint, type checks, tests, dependency and secret scanning, layer-dependency checks) acts as the machine backstop before merge. The first two rely on AI cooperating; the third does not depend on anyone\'s discipline.',
+	},
+	{
+		q: 'Can I use it on an existing project?',
+		a: 'Yes, at any stage. Pick the stack in the diagram to match what you already have, then download the pack into your repo. The kickoff prompt asks AI to first take inventory, compare against architecture.md and produce a gap report, then fix things in prioritized batches instead of rewriting. Back up any existing CI config or AGENTS.md before merging.',
+	},
+	{
+		q: 'What if the templates do not match my project exactly?',
+		a: 'Templates are only a starting point. You can toggle any module and pick components one by one, and the generated files update live. When you switch the backend, incompatible components are reset to defaults automatically and you get a notice on the page.',
+	},
+	{
+		q: 'What does the red blinking mean?',
+		a: 'It marks a module that is usually "Required" but is not selected. You can skip it, but the generated files will ask AI to explain the risk whenever it comes up. A purely presentational personal site does not need every item, so the "Personal site" template skips this check.',
+	},
+	{
+		q: 'Do small projects need every module?',
+		a: 'No. Modules come in three tiers: "Required" is the baseline before launch (P0); "Recommended" clearly improves stability (P1); "When you scale" is worth adding only once a clear trigger appears, such as sharding or read-write splitting (P2). The generated architecture.md lists them in these phases and tells AI to finish P0 first, then P1, and not to build P2 early.',
+	},
+	{
+		q: 'Why these backend languages?',
+		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt), Java (Spring Boot / Quarkus) and Go (chi / Gin). You pick a language first, then frameworks and components are filtered by it. Python and C# have the most complete component data; TypeScript, Java and Go cover frameworks plus the key areas (validation, ORM, migrations, task queues, logging, config). Where a module has no component data for a language, the page suggests choosing "Decide later" and letting AI recommend. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
+	},
+	{
+		q: 'Do I need a separate frontend?',
+		a: 'Not necessarily. There are three options: server-rendered pages from the backend (Django templates, Razor Pages, Thymeleaf and so on), which need no separate frontend project; a TypeScript full-stack framework (Next.js, Nuxt) where UI and API are one; or a standalone frontend talking to the backend over an API. With the first two, the generated files will not include a separate frontend directory or commands.',
+	},
+	{
+		q: 'What does "Decide later, let AI recommend" mean?',
+		a: 'Choose it when you have no conclusion for a module yet. The generated files will ask AI to propose an approach, reasons and alternatives before it starts, and write the result back to docs/architecture.md once you confirm.',
+	},
+	{
+		q: 'Are the charts in the guides measured data?',
+		a: 'No. Sequence diagrams and flowcharts explain a process; bar charts with numbers only show orders of magnitude and trends, and each is labeled "illustrative data, not measured" below. For your own project, rely on your own load tests and monitoring.',
+	},
+	{
+		q: 'Can I trust the pros and cons of each component?',
+		a: 'The content was compiled with AI assistance and has not been verified item by item. Cloud free tiers, open-source licenses and per-language library support are especially likely to be out of date. Treat it as a starting point and check the official docs before key decisions (each product links to its "Official docs").',
+	},
+	{
+		q: 'Is my selection uploaded or stored?',
+		a: 'It is never uploaded. Your selection is kept locally in the browser (localStorage) and survives a refresh. To share a setup, use "Download all (zip)" or copy the files.',
+	},
+];
+const faqs = t(faqsZh, faqsEn);
 const ld = {
 	'@context': 'https://schema.org',
 	'@type': 'FAQPage',
@@ -63,8 +137,8 @@ const ld = {
 <section class="faq" id="faq">
 	<div class="faq-head">
 		<span class="faq-kicker">FAQ</span>
-		<h2>常见问题</h2>
-		<p>第一次使用?先看这里。</p>
+		<h2>{t('常见问题', 'Frequently asked questions')}</h2>
+		<p>{t('生成内容、约束如何落地,以及数据范围。', 'What gets generated, how constraints are enforced, and what data is covered.')}</p>
 	</div>
 	<div class="faq-list">
 		{faqs.map((f, i) => (

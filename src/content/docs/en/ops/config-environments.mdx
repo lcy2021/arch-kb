@@ -1,0 +1,110 @@
+---
+title: Configuration management and multiple environments
+description: Separate settings that change (addresses, passwords, switches) from the code and supply them per environment.
+oneLiner: Things that vary by environment, such as database addresses, keys, and switches, are not hardcoded but read from outside at runtime.
+withoutIt: A development database address gets committed and shipped to production, or a test script connects to the production database and wipes data; switching environments means changing code and repackaging.
+stage: 建议
+sidebar:
+  order: 8
+impl:
+  csharp: { lib: "appsettings.json + environment variables + IOptions", maturity: stable, note: ".NET's built-in configuration system, where later sources override earlier ones" }
+  python: { lib: "pydantic-settings", maturity: stable, note: "Requires the pydantic-settings package that matches pydantic v2; Django projects use the settings module plus environment variables" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **One build, many places**: the same build artifact (see [Containers](/en/ops/containers/)) can run in development, test, and production.
+- **Safer**: passwords and tokens stay out of the repository (see [Secrets management](/en/security/secrets-management/)).
+- **Change config without changing code**: adjust timeouts and feature switches without republishing.
+
+This is also a core principle of the [Twelve-factor app](/en/architecture/twelve-factor/): store config in the environment.
+
+## How to do it
+
+1. **Separate environments**: at least development (dev), test (staging), and production (prod), each with its own database and secrets. **The test environment must never connect to production data**.
+2. **Layered overrides**: safe defaults in code → non-sensitive differences in config files → environment-specific values in environment variables → sensitive values in a secrets manager. Later sources override earlier ones.
+3. **Validate on startup**: if a required setting is missing or malformed, make the service **fail to start**, instead of failing halfway through a request.
+4. **Strong typing**: read config into typed objects (an integer is an integer); do not scatter string keys everywhere.
+5. **Keep secrets out of the repo**: add `.env` to `.gitignore`; keep only a `.env.example` sample in the repository.
+
+<Pipeline
+  title="How configuration is layered and overridden"
+  steps={[
+    { text: "Safe defaults in code", sub: "Loaded first", icon: "1" },
+    { text: "Config files: non-sensitive differences", icon: "2" },
+    { text: "Environment variables: environment-specific values", icon: "3" },
+    { text: "Secrets manager: sensitive values", icon: "4" },
+    { text: "Final effective config", kind: "end", tone: "good", sub: "Later sources override earlier ones" },
+  ]}
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- Committing a production password to Git: even if you delete it later, it remains in history—treat it as leaked and rotate it.
+- Logging the whole config blob and dumping secrets with it.
+- Environments that differ too much in structure—"works in test, fails in production". Prefer environments that differ only in values, not in shape.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// appsettings.json: { "Payment": { "BaseUrl": "https://sandbox.example.com", "TimeoutSeconds": 10 } }
+// Override in production with environment variables (double underscore for nesting): Payment__BaseUrl=https://pay.example.com
+public class PaymentOptions
+{
+    public string BaseUrl { get; set; } = "";
+    public int TimeoutSeconds { get; set; } = 10;
+}
+
+builder.Services.AddOptions<PaymentOptions>()
+    .Bind(builder.Configuration.GetSection("Payment"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();   // validate at startup
+
+// Usage: inject IOptions<PaymentOptions> via the constructor
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="APP_")
+
+    database_url: str                      # required; missing value fails startup
+    debug: bool = False
+    timeout_seconds: int = Field(10, ge=1)
+
+settings = Settings()   # reads APP_DATABASE_URL and other env vars
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+.NET distinguishes environments via `ASPNETCORE_ENVIRONMENT` (or `DOTNET_ENVIRONMENT`) and additionally loads matching files such as `appsettings.Production.json`. For local secrets you can use `dotnet user-secrets`; in production use your cloud vendor's secrets service.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Development, test, and production are isolated and do not share databases or secrets
+- [ ] Config is not hardcoded; it is injected per environment
+- [ ] Secrets are not in the Git repository; `.env` is ignored
+- [ ] Required config is validated at startup; missing values refuse to start
+- [ ] Config is read into strongly typed objects
+- [ ] Logs never print sensitive configuration

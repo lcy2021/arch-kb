@@ -1,10 +1,15 @@
 ---
 // 教程页里的"可选组件对比",数据与首页架构图共用(src/data/components)
-import { optionsBySlug } from '../data/components/index';
+import { getOptionsBySlug, getLanguages, getLangById } from '../i18n/data';
+import { localeOf, pick, slugOf } from '../i18n/index';
 
-const id = Astro.locals.starlightRoute.entry.id;
-const all = optionsBySlug[id] ?? [];
-const OPS: Record<string, string> = { low: '低', mid: '中', high: '高' };
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const languages = getLanguages(locale);
+const langById = getLangById(locale);
+const id = slugOf(Astro.locals.starlightRoute.entry.id);
+const all = getOptionsBySlug(locale)[id] ?? [];
+const OPS: Record<string, string> = { low: t('低', 'Low'), mid: t('中', 'Medium'), high: t('高', 'High') };
 ---
 {all.length > 0 && (
 	<div class="compare">
@@ -13,24 +18,23 @@ const OPS: Record<string, string> = { low: '低', mid: '中', high: '高' };
 				<summary>
 					<strong>{o.name}</strong>
 					<span class="tag">{o.kind}</span>
-					<span class={`tag ops-${o.ops}`}>运维负担:{OPS[o.ops]}</span>
+					<span class={`tag ops-${o.ops}`}>{t('运维负担:', 'Ops burden: ')}{OPS[o.ops]}</span>
 					<span class="tag">{o.cost}</span>
-					{o.lang && <span class="tag lang">{o.lang === 'cs' ? '仅 C#' : '仅 Python'}</span>}
+					{o.lang && <span class="tag lang">{t('仅 ', 'Only ')}{langById[o.lang].name}</span>}
 				</summary>
 				<p>{o.summary}</p>
 				<div class="pc">
-					<ul class="pros">{o.pros.map((t) => <li>{t}</li>)}</ul>
-					<ul class="cons">{o.cons.map((t) => <li>{t}</li>)}</ul>
+					<ul class="pros">{o.pros.map((x) => <li>{x}</li>)}</ul>
+					<ul class="cons">{o.cons.map((x) => <li>{x}</li>)}</ul>
 				</div>
-				<p class="fit"><b>适合:</b>{o.bestFor}</p>
-				<p class="fit avoid"><b>别选:</b>{o.avoidWhen}</p>
-				{(o.cs || o.py) && (
+				<p class="fit"><b>{t('适合:', 'Best for: ')}</b>{o.bestFor}</p>
+				<p class="fit avoid"><b>{t('别选:', 'Avoid when: ')}</b>{o.avoidWhen}</p>
+				{languages.some((l) => o[l.id]) && (
 					<p class="lib">
-						{o.cs && <span><b>C# 接入:</b>{o.cs}　</span>}
-						{o.py && <span><b>Python 接入:</b>{o.py}</span>}
+						{languages.filter((l) => o[l.id]).map((l) => <span><b>{l.name}{t(' 接入:', ' integration: ')}</b>{o[l.id]}　</span>)}
 					</p>
 				)}
-				{o.docs && <p class="lib"><a href={o.docs} target="_blank" rel="noopener noreferrer">官方资料 ↗</a></p>}
+				{o.docs && <p class="lib"><a href={o.docs} target="_blank" rel="noopener noreferrer">{t('官方资料 ↗', 'Official docs ↗')}</a></p>}
 			</details>
 		))}
 	</div>

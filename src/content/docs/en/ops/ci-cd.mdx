@@ -1,0 +1,124 @@
+---
+title: Continuous integration and continuous deployment (CI/CD)
+description: "Automatically test and build on every commit, and release automatically once checks pass, replacing manual packaging and uploading so releases are repeatable and traceable."
+oneLiner: On every code commit, machines automatically run tests and package the build, then release it automatically if all is well, with no manual steps.
+withoutIt: Releases depend on one person packaging and uploading from their own computer, steps live in memory, tests and changes get missed, failures cannot be reproduced, and releasing becomes a nerve-racking event.
+stage: 建议
+sidebar:
+  order: 6
+impl:
+  csharp: { lib: "GitHub Actions / Azure DevOps + dotnet CLI", maturity: stable, note: "dotnet restore, build, test, and publish make up the complete flow" }
+  python: { lib: "GitHub Actions / GitLab CI + pytest", maturity: stable, note: "Often paired with ruff and mypy for code checks" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Glossary
+
+- **CI (continuous integration)**: on every commit, automatically run checks and tests to catch problems early.
+- **CD (continuous delivery / continuous deployment)**: after checks pass, automatically build a releasable artifact and (automatically or with one button) deploy it to an environment.
+- **Artifact**: the build output, such as a Docker image or an installer. **Build once, use everywhere**: the artifact validated in test is the same one that goes to production.
+- **Pipeline**: the config file that chains these steps together, stored in the same repository as the code.
+
+## Why use it
+
+- **Catch problems early**: bad code is stopped by tests before it is merged.
+- **Repeatable**: the process is written as a file, so anyone who triggers it gets the same result.
+- **Make releases routine**: frequent small releases are far less risky than rare big ones (see [Deployment strategies](/en/ops/deployment-strategies/)).
+
+## How to do it
+
+A typical flow, in order; stop on any failure:
+
+1. **Check out the code and install dependencies** (use caching to speed this up)
+2. **Lint / static analysis**
+3. **Run tests** (see [Testing strategy](/en/ops/testing-strategy/))
+4. **Build the artifact** (such as a [Docker image](/en/ops/containers/)), tag it with a version (commit SHA or version number—do not use only `latest`)
+5. **Push to the artifact registry**
+6. **Auto-deploy to the test environment**, then deploy to production after smoke tests pass (you can add a manual approval)
+7. **Run database migrations automatically on deploy** (see [Database migrations](/en/data/migrations/))
+
+<Pipeline
+  title="The pipeline after a commit"
+  steps={[
+    { text: "Commit code", kind: "start", icon: "📥" },
+    { text: "Lint + run tests", kind: "decision", branch: { label: "Fail", text: "Stop and notify the author", tone: "bad" } },
+    { text: "Build the artifact and tag the version", sub: "Build only once" },
+    { text: "Deploy to test + smoke tests", kind: "decision", branch: { label: "Fail", text: "Stop; do not ship to production", tone: "bad" } },
+    { text: "Manual approval (optional)" },
+    { text: "Deploy to production", kind: "end", tone: "good" },
+  ]}
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- **Secrets in the pipeline file**: use the platform's encrypted variables (Secrets); see [Secrets management](/en/security/secrets-management/).
+- **Slow or flaky tests**: people start ignoring failures. Keep the pipeline under 10 minutes, and fix or quarantine flaky tests.
+- **Rebuilding per environment**: you may end up shipping something other than what you tested.
+- **No rollback plan**: before you deploy, know how to return to the previous version.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+Using GitHub Actions as an example (place it in `.github/workflows/ci.yml`):
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+```
+</TabItem>
+<TabItem label="Python">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+The sample above covers only the "continuous integration" part. Building images, pushing artifacts, and deploying depend on your platform (cloud vendor, Kubernetes, and so on)—add those steps from the matching docs. Action version numbers change; follow the official documentation.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Every commit and pull request runs tests automatically
+- [ ] Pipeline config lives in the repository
+- [ ] Artifacts are built once and reused across environments
+- [ ] Secrets use platform encrypted variables; never written into code or logs
+- [ ] The main branch is protected: failing tests block merges
+- [ ] Deploy is automated and has a clear rollback path

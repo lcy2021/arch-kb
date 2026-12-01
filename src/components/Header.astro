@@ -2,21 +2,23 @@
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import { localeOf, lp, pick, slugOf } from '../i18n/index';
 
-const isHome = Astro.locals.starlightRoute.id === 'index';
-const path = Astro.url.pathname;
-const inTutorial = /^\/(architecture|data|api|middleware|security|performance|ops|start)/.test(path);
-// First sidebar group: 怎么用
-const firstTutorial = '/start/';
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const isHome = slugOf(Astro.locals.starlightRoute.id) === 'index';
+const inTutorial = /^(frontend|architecture|data|api|middleware|security|performance|ops|blueprints|start)(\/|$)/.test(slugOf(Astro.url.pathname));
+// First sidebar group: 怎么用 / Getting started
+const firstTutorial = lp(locale, '/start/');
 ---
 
 <div class="header">
 	<div class="title-wrapper sl-flex"><SiteTitle /></div>
 	<div class="middle sl-flex print:hidden">
-		<nav class="main-nav sl-hidden md:sl-flex" aria-label="主菜单">
-			<a href="/#studio" aria-current={isHome ? 'page' : undefined}>搭建架构</a>
-			<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>概念教程</a>
-			<a href="/#faq">常见问题</a>
+		<nav class="main-nav sl-hidden md:sl-flex" aria-label={t('主菜单', 'Main menu')}>
+			<a href={lp(locale, '/#studio')} aria-current={isHome ? 'page' : undefined}>{t('搭建架构', 'Builder')}</a>
+			<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>{t('概念教程', 'Guides')}</a>
+			<a href={lp(locale, '/#faq')}>{t('常见问题', 'FAQ')}</a>
 		</nav>
 	</div>
 	<div class="sl-hidden md:sl-flex print:hidden right-group">

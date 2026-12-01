@@ -1,0 +1,113 @@
+---
+title: Transactions and isolation levels
+description: "Bundle multi-step database operations into one unit that either fully succeeds or is fully rolled back, preventing lost money in transfers and overselling of stock."
+oneLiner: "Bundle multi-step operations into one unit: it counts only if everything succeeds, and if something fails midway it is as if nothing happened."
+withoutIt: In a transfer, A is debited but the program crashes before crediting B, and the money vanishes; or two people grab the last item in stock at once, both orders succeed, and it is oversold.
+stage: 必须
+impl:
+  csharp: { lib: "EF Core (SaveChanges is transactional by default / BeginTransactionAsync)", maturity: stable }
+  python: { lib: "SQLAlchemy (Session.begin) / Django (transaction.atomic)", maturity: stable }
+sidebar:
+  order: 4
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+Transactions give four classic guarantees (ACID for short):
+
+- **Atomicity**: all or nothing.
+- **Consistency**: data always obeys the rules (for example balances stay non-negative).
+- **Isolation**: concurrent transactions do not interfere with each other.
+- **Durability**: once committed, data survives even a power cut.
+
+## How to do it
+
+1. Put writes that **must succeed together** in one transaction, and **roll back** (undo) on failure.
+2. Keep transactions **short**: wrap only database work—do not call external APIs or wait for user input inside them.
+3. Know the **isolation levels**: how much concurrent transactions may "see" of each other when they touch the same data.
+   - **Read committed** (default on most databases, including PostgreSQL and SQL Server): you only see data others have committed.
+   - **Repeatable read** (MySQL InnoDB default): reading the same row twice in one transaction returns the same result.
+   - **Serializable**: strictest—like running one at a time; safest and slowest.
+   Higher levels are safer but reduce concurrency. Most business code can stay on the default; critical cases (for example grabbing stock) add **row locks** or **optimistic concurrency** (check a version number on update).
+
+<Sequence
+  title="Transfer transaction: commit on success, roll back on error"
+  actors={["App", "Database"]}
+  messages={[
+    {from:0,to:1,text:"Begin transaction"},
+    {from:0,to:1,text:"Debit account A by 100"},
+    {from:0,to:1,text:"Credit account B by 100"},
+    {from:1,to:0,text:"Commit succeeds—both steps apply",dashed:true,tone:"good"},
+    {from:1,to:0,text:"If anything fails: roll back—neither applies",dashed:true,tone:"bad"}
+  ]}
+  note="The last two messages are two possible endings; only one actually happens."
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- Calling an external API inside a transaction: a slow API holds a database connection for a long time (exhausting the [connection pool](/en/data/connection-pool/)), and the external side cannot roll back with the transaction.
+- Check stock then update, with neither a lock nor a version check: concurrency leads to overselling.
+- A transaction that spans multiple services or databases is beyond ordinary local transactions—you need another approach (for example eventual consistency via a message queue; see [message queue](/en/middleware/message-queue/)).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// EF Core: all changes in one SaveChanges already run in a transaction
+// When you need multiple saves, open a transaction yourself
+await using var tx = await db.Database.BeginTransactionAsync();
+try
+{
+    from.Balance -= 100;
+    await db.SaveChangesAsync();
+    to.Balance += 100;
+    await db.SaveChangesAsync();
+    await tx.CommitAsync();
+}
+catch
+{
+    await tx.RollbackAsync();
+    throw;
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# SQLAlchemy 2.0: exiting the with block cleanly commits; an exception rolls back
+with Session(engine) as session:
+    with session.begin():
+        from_acc = session.get(Account, from_id)
+        to_acc = session.get(Account, to_id)
+        from_acc.balance -= 100
+        to_acc.balance += 100
+
+# Django equivalent:
+# from django.db import transaction
+# with transaction.atomic():
+#     ...
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Multi-table / multi-step writes live in one transaction
+- [ ] Transactions do not call external APIs or do long computation
+- [ ] High-contention cases (stock, balances) use locks or version numbers
+- [ ] You know your database's default isolation level
+- [ ] Retriable endpoints are paired with [idempotency](/en/api/idempotency/)

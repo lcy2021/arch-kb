@@ -1,0 +1,117 @@
+---
+title: Redis
+description: A high-speed in-memory key-value database, commonly used for caching, locks, counters, and session storage.
+oneLiner: An extremely fast "in-memory notebook" where data is stored and fetched by name and shared by multiple servers.
+withoutIt: Each server keeps its own cache and login state, leaving data inconsistent; counting, rate limiting, and lock acquisition have to be propped up by a slow database.
+stage: 建议
+impl:
+  csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core can connect through the Redis implementation of IDistributedCache" }
+  python: { lib: "redis-py", maturity: stable, note: "Async usage lives in redis.asyncio" }
+sidebar: { order: 2 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+Four of the most common uses:
+
+- **Cache**: store query results — see [Caching](/en/performance/caching/).
+- **Distributed lock**: when multiple servers handle the same work (such as a scheduled job), use it to decide "who runs".
+- **Counter**: likes, view counts, rate-limit tallies. The `INCR` command is atomic (safe under concurrency) — see [Rate limiting](/en/api/rate-limiting/).
+- **Session**: keep login state in Redis so any server that receives the user can recognize them — see [Load balancing](/en/performance/load-balancing/).
+
+## How to do it
+
+### Persistence: does data survive a restart?
+
+| Mode | Plain-language | Trade-off |
+|---|---|---|
+| RDB snapshot | Take a full photo every so often | Fast restore, but you may lose the last few minutes |
+| AOF log | Record every write | Loses less; files grow larger |
+| Neither | Pure cache | Empty after restart; only for rebuildable data |
+
+### Eviction: what happens when memory is full?
+
+Memory is finite. Cap it with `maxmemory`, then pick a policy with `maxmemory-policy`. For pure cache, `allkeys-lru` (evict least recently used) is common. If the instance holds data you must not drop (locks, sessions), avoid policies that evict arbitrarily, and split cache from important data onto separate deployments.
+
+<Sequence
+  title="Distributed lock: two workers race for the same job"
+  actors={["Worker 1", "Redis", "Worker 2"]}
+  messages={[
+    { from: 0, to: 1, text: "Acquire: set only if missing, expire in 30s" },
+    { from: 1, to: 0, text: "Success", dashed: true, tone: "good" },
+    { from: 2, to: 1, text: "Acquire" },
+    { from: 1, to: 2, text: "Fail: lock already held", dashed: true, tone: "bad" },
+    { from: 0, to: 1, text: "Finish work; release only if still own the lock" },
+    { from: 1, to: 1, text: "On crash, auto-expire after 30s", tone: "warn" },
+  ]}
+/>
+
+<Aside type="caution">
+Do not use Redis as the only database for important data. Orders, balances, and similar records belong in a relational database (see [Database choice](/en/data/database-choice/)); Redis holds rebuildable copies or temporary state.
+</Aside>
+
+<Aside type="caution">
+Distributed locks must have an **expiry**. Otherwise a crashed holder never releases the lock. When releasing, confirm the lock is still yours.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+var mux = await ConnectionMultiplexer.ConnectAsync("localhost:6379");
+var db = mux.GetDatabase();
+
+// Cache: expire after 10 minutes
+await db.StringSetAsync("user:1", json, TimeSpan.FromMinutes(10));
+
+// Counter
+long views = await db.StringIncrementAsync("page:home:views");
+
+// Simple lock: succeed only if the key is missing; auto-expire after 30 seconds
+bool got = await db.StringSetAsync("lock:report", "worker-1",
+    TimeSpan.FromSeconds(30), When.NotExists);
+```
+Create one `ConnectionMultiplexer` for the whole app and reuse it.
+</TabItem>
+<TabItem label="Python">
+```python
+import redis
+
+r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+
+r.set("user:1", json_str, ex=600)       # cache, expire in 10 minutes
+views = r.incr("page:home:views")       # counter
+
+# Simple lock: nx=True means set only if the key is missing
+got = r.set("lock:report", "worker-1", nx=True, ex=30)
+
+# redis-py also ships a packaged lock
+with r.lock("lock:report2", timeout=30):
+    do_work()
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Every cache key has an expiry
+- [ ] Persistence strategy and `maxmemory-policy` are decided
+- [ ] Redis is not exposed to the public internet; set a password or access control — see [Secrets management](/en/security/secrets-management/)
+- [ ] Distributed locks have a timeout, and the business remains idempotent
+- [ ] The app can degrade when Redis is down instead of becoming wholly unavailable
+- [ ] Key names use a consistent prefix (for example `business:object:id`)

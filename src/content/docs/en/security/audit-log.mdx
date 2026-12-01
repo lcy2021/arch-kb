@@ -1,0 +1,125 @@
+---
+title: Audit log
+description: Record who did what to what and when, for accountability, traceability, and compliance.
+oneLiner: 'An audit log is the "surveillance footage" of critical operations: logins, permission changes, deletions, exports, and transfers each leave a non-repudiable record.'
+withoutIt: When data is changed or deleted, nobody knows who did it, when, or from where; incidents cannot be attributed, and compliance checks cannot be passed.
+stage: 建议
+sidebar: { order: 9 }
+impl:
+  csharp: { lib: "EF Core SaveChanges interceptor / Serilog / custom audit table", maturity: stable, note: "Third-party libraries such as Audit.NET also exist; evaluate before using" }
+  python: { lib: "Django signals / django-simple-history / custom audit table", maturity: growing, note: "FastAPI usually records this itself through dependencies or middleware" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## How it differs from ordinary logs
+
+| | Runtime logs (see [Logging](/en/ops/logging/)) | Audit logs |
+|---|---|---|
+| Purpose | Troubleshoot program issues | Accountability, compliance, security forensics |
+| Content | Errors, performance, debug info | Who did what to what |
+| Retention | Days to weeks | Usually months to years, depending on regulation |
+| Mutable? | Does not matter | **Immutable**, append-only |
+
+## Why use it
+
+- **Post-incident investigation**: when data is tampered with or leaked, you can find the source.
+- **Deterrence against insider abuse**: knowing actions are recorded discourages misuse.
+- **Compliance**: industries that handle payments, healthcare, or personal data usually require a clear audit trail.
+- **Dispute evidence**: when a user says "I never changed that", you have records.
+
+## How to do it
+
+1. **Which events to record**: successful/failed login, password change, permission changes (see [RBAC](/en/security/rbac/)), data create/update/delete, exports, admin actions, payments and refunds.
+2. **Each record should at least include**: actor, time, action, target (type and id), result (success/failure), source IP, request trace id; for updates you may also store **before/after diffs**.
+3. **Append only; no update or delete**: the account that writes the audit table gets INSERT only; for important cases, send to a separate log system or write-only storage.
+4. **No sensitive plaintext**: passwords, full card numbers, and tokens must not enter audit records—only the fact that "the password was changed".
+5. **Same fate as the business**: put critical operations and the audit row in the same database transaction (see [Transactions](/en/data/transactions/)) so the business cannot succeed without a trail.
+6. At high volume, write asynchronously (via a [message queue](/en/middleware/message-queue/)), but do not lose events.
+7. **Review regularly**: someone must look, and alerts (for example bulk exports outside working hours) make it meaningful.
+
+<Aside type="caution">
+Audit logs themselves hold a lot of personal data. Restrict who can read them, how long they are kept, and follow privacy regulations.
+</Aside>
+
+<Sequence
+  title="Business and audit records in the same transaction"
+  actors={["Admin","Application","Database"]}
+  messages={[
+    {from:0,to:1,text:"Change the price of an order"},
+    {from:1,to:2,text:"Begin transaction"},
+    {from:1,to:2,text:"Update order + append one audit row"},
+    {from:2,to:1,text:"Both commit, or both roll back",dashed:true,tone:"good"},
+    {from:1,to:0,text:"Return the result",dashed:true}
+  ]}
+  note="The audit table write account gets append-only permission; nobody can alter history."
+/>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+public class AuditInterceptor(IHttpContextAccessor http) : SaveChangesInterceptor
+{
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData e, InterceptionResult<int> r, CancellationToken ct = default)
+    {
+        var db = e.Context!;
+        var user = http.HttpContext?.User.Identity?.Name ?? "system";
+        foreach (var entry in db.ChangeTracker.Entries()
+                     .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                     .ToList())
+        {
+            db.Add(new AuditLog { Who = user, Action = entry.State.ToString(),
+                                  Entity = entry.Metadata.ClrType.Name, At = DateTime.UtcNow });
+        }
+        return base.SavingChangesAsync(e, r, ct);
+    }
+}
+```
+</TabItem>
+<TabItem label="Python">
+```python
+def write_audit(db, user, action, target_type, target_id, request):
+    db.add(AuditLog(
+        actor_id=user.id,
+        action=action,                    # e.g. "order.refund"
+        target_type=target_type,
+        target_id=target_id,
+        ip=request.client.host,
+    ))                                    # commit in the same transaction as the business op
+
+@app.post("/orders/{order_id}/refund")
+def refund(order_id: int, request: Request, user=Depends(get_current_user), db=Depends(get_db)):
+    do_refund(db, order_id)
+    write_audit(db, user, "order.refund", "order", order_id, request)
+    db.commit()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+The C# sample must register the interceptor on the DbContext with `AddInterceptors`. In production you should also skip changes to `AuditLog` itself and record field diffs; this sample is simplified to show the idea. Django projects can use django-simple-history to save model change history automatically.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] There is an explicit list of operations that must be audited
+- [ ] Each record has actor, time, target, result, and source IP
+- [ ] Audit records are append-only; ordinary business accounts cannot change or delete them
+- [ ] Passwords, tokens, and other sensitive plaintext are not recorded
+- [ ] Critical operations and audit rows commit in the same transaction
+- [ ] Retention period, access control, and anomaly alerts are in place

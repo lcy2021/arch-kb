@@ -75,7 +75,7 @@ export const slots: Slot[] = [
 				kind: '框架内置',
 				summary: '把多列合成一个索引,适合"几个条件总是一起查"的场景,如"某用户的订单按时间倒序"。',
 				pros: ['一个索引同时搞定多条件过滤和排序', '比分别给每列建单列索引更高效', '一般能顺带覆盖"只用前几列"的查询'],
-				cons: ['列的顺序很重要,放错了就用不上(通常遵循"最左前缀":查询必须从第一列开始用起)', '越宽的索引越占空间、写入越慢', '需要看 EXPLAIN 才能确认真的被用上,新手容易建了没效果'],
+				cons: ['列的顺序很重要,放错了就用不上(通常遵循"最左前缀":查询必须从第一列开始用起)', '越宽的索引越占空间、写入越慢', '需要看 EXPLAIN 才能确认真的被用上,容易建了没效果'],
 				bestFor: '有固定的多条件查询模式,如列表页"按用户 + 时间"筛选分页。',
 				avoidWhen: '查询条件五花八门没有固定模式;此时先看慢查询日志,别盲目堆索引。',
 				ops: 'low',
@@ -301,7 +301,7 @@ export const slots: Slot[] = [
 		options: [
 			{
 				id: 'unit-test',
-				name: '单元测试(xUnit / pytest)',
+				name: '单元测试',
 				kind: '开源自建',
 				summary: '针对单个函数或类的小测试,不碰数据库和网络,验证"这段逻辑算得对不对"。',
 				pros: ['毫秒级运行,改一行代码马上知道有没有出事', '失败时能精确定位到哪段逻辑', '最容易写,覆盖业务规则(算价格、判权限)性价比最高'],
@@ -312,6 +312,9 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'xUnit(也可选 NUnit、MSTest),配合 Moq 或 NSubstitute 做模拟',
 				py: 'pytest;模拟可用标准库 unittest.mock',
+				ts: 'Vitest(也可用 Jest),模拟用 vi.fn / 依赖注入替身',
+				java: 'JUnit 5 + AssertJ,模拟用 Mockito',
+				go: '标准库 testing(表驱动测试),断言可用 testify',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -327,6 +330,9 @@ export const slots: Slot[] = [
 				cost: '免费开源',
 				cs: 'Testcontainers for .NET,常和 ASP.NET Core 的 WebApplicationFactory 一起用,启动整个应用并连到容器数据库',
 				py: 'testcontainers-python,配合 pytest 的 fixture 管理容器;FastAPI 可用 TestClient',
+				ts: 'Testcontainers for Node.js,配合 Vitest 的全局 setup 启动容器',
+				java: 'Testcontainers;Spring Boot 可用 @ServiceConnection 自动接线',
+				go: 'testcontainers-go,在 TestMain 中启动并复用容器',
 				recommendedFor: ['api', 'shop', 'webapp'],
 			},
 			{

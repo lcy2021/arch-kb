@@ -1,12 +1,15 @@
 ---
 title: 后端框架
-description: "后端框架决定接口、数据库和登录怎么写。对比 ASP.NET Core、FastAPI、Django、Flask,看你要自己补多少零件。"
+description: "先定后端语言,再选框架。对比 ASP.NET Core、FastAPI、Django、NestJS、Spring Boot、Go 等,看你要自己补多少零件。"
 oneLiner: 框架是写后端的"毛坯房":它决定了接口怎么写、数据库怎么连、用户怎么登录,有的精装(Django),有的只给骨架(Flask)。
 withoutIt: 不指定框架,AI 每次可能选不同的写法,甚至自己拼出一个"迷你框架",后期没人能维护,也没法套用现成的安全和性能方案。
-stage: 建议
+stage: 必须
 impl:
   csharp: { lib: "ASP.NET Core(Minimal API / Controllers)", maturity: stable, note: "微软官方框架,.NET 唯一主流选择" }
-  python: { lib: "FastAPI / Django / Flask", maturity: stable, note: "新项目接口首选 FastAPI,要后台选 Django" }
+  python: { lib: "FastAPI / Django / Flask", maturity: stable, note: "接口首选 FastAPI,要后台选 Django" }
+  typescript: { lib: "Fastify / NestJS / Hono;全栈:Next.js、Nuxt", maturity: stable, note: "多人协作选 NestJS,轻量接口选 Fastify" }
+  java: { lib: "Spring Boot / Quarkus", maturity: stable, note: "企业级事实标准是 Spring Boot" }
+  go: { lib: "net/http + chi / Gin", maturity: stable, note: "标准库为主,依赖少" }
 sidebar:
   order: 0
 ---
@@ -18,19 +21,20 @@ import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
-## 生活类比
-
-盖房子。**Django** 像精装房,水电、橱柜、卫生间都装好了,你直接搬进去,但格局不好大改。**FastAPI** 像带管线的毛坯房,骨架和接口都规整,装修自己选。**Flask** 像一块空地加一套工具,最自由,但每面墙都要自己砌。
-
 ## 怎么选
 
-1. **先定语言**:选框架就等于选了语言。团队会 C# 就选 ASP.NET Core,会 Python 就在 FastAPI / Django / Flask 里选。架构图里不同模板的默认不同:Web 应用、小程序后端默认 FastAPI,管理系统默认 Django,电商默认 ASP.NET Core;个人网站是静态站,不需要后端。
-2. **要不要现成后台**:内部管理系统需要大量"增删改查"界面,Django 自带的管理后台能省很多时间。
-3. **主要做接口还是做页面**:给小程序、App、前端提供接口,FastAPI 或 ASP.NET Core Minimal API 更顺手。
-4. **团队多不多人**:人多时偏向约定更强的框架(Django、ASP.NET Core Controllers),人少时偏向轻量框架。
+1. **先定语言**:语言通常由团队技能决定,它也是后面几乎所有组件选择的前提。架构图里先选语言,框架列表才会按语言过滤。
+   - **Python**:生态广、开发快,AI 与数据场景首选;类型靠 mypy 补齐。
+   - **C#**:强类型、性能好、工具链完整。
+   - **TypeScript**:前后端同一门语言,可用 Next.js、Nuxt 做全栈;依赖生态变化快,要靠 strict 与运行时校验兜底。
+   - **Java**:企业级后端的事实标准,生态与人才最丰富;样板多、资源开销较大。
+   - **Go**:部署简单、并发友好、标准库强;生态偏"自己组装"。
+2. **要不要现成后台**:内部管理系统需要大量"增删改查"界面,Django 自带的管理后台能省很多时间;Spring Boot 与 NestJS 则靠成熟的生态补齐。
+3. **主要做接口还是做页面**:给小程序、App、前端提供接口,选纯接口框架(FastAPI、Fastify、Gin 等);页面也由后端出,看[界面方案](/frontend/frontend-framework/)里的"服务端渲染"与"全栈框架"。
+4. **团队多不多人**:人多时偏向约定更强的框架(Django、ASP.NET Core Controllers、NestJS、Spring Boot),人少时偏向轻量框架。
 
 <Aside type="tip">
-选框架会影响后面很多选择。比如选了 Django,数据库访问自然用 Django ORM 和 Django 自带的迁移;选了 FastAPI,则常搭配 SQLAlchemy 和 Alembic。首页的架构图会随你选的框架自动过滤对不上的组件。
+选框架会影响后面很多选择。比如选了 Django,数据库访问自然用 Django ORM 和自带的迁移;选了 FastAPI,常搭配 SQLAlchemy 和 Alembic;选了 Spring Boot,则是 Spring Data JPA 与 Spring Security。首页的架构图会随语言和框架自动过滤对不上的组件。
 </Aside>
 
 ## 各语言落地

@@ -1,0 +1,108 @@
+---
+title: Transactional outbox and eventual consistency
+description: Save the "message to send" in the same database transaction as the business data, then have another program send it out reliably.
+oneLiner: Lock the letter to be mailed into the same drawer as the order, and let a dedicated person take it out and mail it, so you never get "the order exists but the letter was never sent".
+withoutIt: The order is written but the message is never sent (or vice versa), and downstream data such as inventory, notifications, and points is permanently out of sync.
+stage: 规模大了再做
+impl:
+  csharp: { lib: "Custom (EF Core + background polling) / MassTransit Outbox / Wolverine / CAP", maturity: growing, note: "Framework built-in outboxes save effort; check versions and licensing when choosing" }
+  python: { lib: "Custom (SQLAlchemy + polling process)", maturity: emerging, note: "No de facto standard library; usually written by hand, and the logic is not complicated" }
+sidebar: { order: 4 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+The database and the message queue are two independent systems and **cannot share one transaction** (see [Transactions](/en/data/transactions/)). That leads to two bad outcomes:
+
+- Write the DB first, then publish: the write succeeds, the process crashes before publish → the message is lost.
+- Publish first, then write the DB: the message goes out, the write fails and rolls back → downstream receives an order that never existed.
+
+The outbox idea: **persist the message as a row in the same database transaction as the business data**, so they either both succeed or both fail.
+
+## How to do it
+
+1. Create an `outbox` table: `id`, `type`, `payload`, `created_at`, `sent_at`.
+2. In the business transaction, write both the business tables and the outbox table.
+3. A **relay process** periodically reads unsent rows, publishes them to a [message queue](/en/middleware/message-queue/), and marks `sent_at` on success.
+4. Because a crash after publish but before the mark causes a resend, delivery is **at least once**, so consumers must be idempotent — see [Idempotency](/en/api/idempotency/).
+
+This is **eventual consistency**: not every instant is consistent, but after a short delay the systems converge.
+
+<Sequence
+  title="Outbox: the message lands with the order first"
+  actors={["Business service", "Database", "Relay process", "Message queue"]}
+  messages={[
+    { from: 0, to: 1, text: "Same transaction: write order + write outbox", tone: "good" },
+    { from: 2, to: 1, text: "Read unsent rows" },
+    { from: 2, to: 3, text: "Publish message" },
+    { from: 2, to: 1, text: "Mark sent_at" },
+    { from: 2, to: 2, text: "Crash after publish, before mark → resend", tone: "warn" },
+  ]}
+/>
+
+<Aside type="caution">
+Do not reach for this immediately. For a monolith with a single downstream that can tolerate occasional manual compensation, calling inside the transaction is fine. Introduce an outbox when you have multiple services and message loss is costly. See [Monolith vs microservices](/en/architecture/monolith-vs-microservices/).
+</Aside>
+
+<Aside>
+There are two relay styles: poll the outbox table on a timer (simple), or read the database change log (CDC, such as Debezium — better performance, heavier to operate).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Same DbContext, one SaveChanges = one transaction
+db.Orders.Add(order);
+db.Outbox.Add(new OutboxMessage
+{
+    Id = Guid.NewGuid(),
+    Type = "OrderCreated",
+    Payload = JsonSerializer.Serialize(new { order.Id }),
+    CreatedAt = DateTime.UtcNow
+});
+await db.SaveChangesAsync();   // order and message either both exist or neither does
+
+// Relay process (loop inside a BackgroundService):
+// query rows where SentAt == null -> publish -> set SentAt -> SaveChanges
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# Same Session, one commit = one transaction
+with Session(engine) as s:
+    order = Order(amount=100)
+    s.add(order)
+    s.flush()                       # get order.id
+    s.add(Outbox(type="OrderCreated",
+                 payload=json.dumps({"id": order.id})))
+    s.commit()                      # both land together
+
+# Relay process: loop over rows with empty sent_at -> publish to the queue -> mark sent_at
+```
+When multiple relay processes run in parallel, use the database's `FOR UPDATE SKIP LOCKED` so they do not grab the same row.
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Business data and the outbox row are written in the same transaction
+- [ ] The relay can retry on failure, and consumers are idempotent
+- [ ] Sent outbox rows are cleaned up or archived on a schedule
+- [ ] "Unsent backlog" and "age of the oldest unsent message" are monitored
+- [ ] Messages for the same business object stay ordered (partition by object ID when needed)

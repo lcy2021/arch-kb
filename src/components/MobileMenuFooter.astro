@@ -2,17 +2,19 @@
 import Default from '@astrojs/starlight/components/MobileMenuFooter.astro';
 
 const { hasSidebar } = Astro.locals.starlightRoute;
-const path = Astro.url.pathname;
-const inTutorial = /^\/(architecture|data|api|middleware|security|performance|ops|start)/.test(path);
-const firstTutorial = '/start/';
+import { localeOf, lp, pick, slugOf } from '../i18n/index';
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const inTutorial = /^(frontend|architecture|data|api|middleware|security|performance|ops|blueprints|start)(\/|$)/.test(slugOf(Astro.url.pathname));
+const firstTutorial = lp(locale, '/start/');
 ---
 
 {/* Docs pages only — splash/home already lists these in PageFrame. */}
 {hasSidebar && (
 	<ul class="mobile-main-nav">
-		<li><a href="/#studio">搭建架构</a></li>
-		<li><a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>概念教程</a></li>
-		<li><a href="/#faq">常见问题</a></li>
+		<li><a href={lp(locale, '/#studio')}>{t('搭建架构', 'Builder')}</a></li>
+		<li><a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined}>{t('概念教程', 'Guides')}</a></li>
+		<li><a href={lp(locale, '/#faq')}>{t('常见问题', 'FAQ')}</a></li>
 	</ul>
 )}
 <Default><slot /></Default>

@@ -1,0 +1,112 @@
+---
+title: Input validation
+description: "Check format, range, and length at the first gate where data enters the system, blocking dirty data, oversized input, and injection attacks."
+oneLiner: Check the format, range, and length of all external input (parameters, request bodies, files) first, and reject whatever does not pass.
+withoutIt: Dirty data, oversized content, and maliciously crafted input flow straight into business logic and the database, causing crashes at best and injection attacks and polluted data at worst.
+stage: 必须
+sidebar: { order: 4 }
+impl:
+  csharp: { lib: "FluentValidation / DataAnnotations", maturity: stable, note: "Use attributes for simple rules and FluentValidation for complex ones" }
+  python: { lib: "Pydantic (built into FastAPI) / Django Forms, Serializers", maturity: stable, note: "FastAPI automatically returns 422" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Security**: almost every attack (SQL injection, XSS, and more—see [Common attacks](/en/security/web-attacks/)) starts with unchecked input.
+- **Stability**: age sent as `"abc"` or a name that is 10 MB of text will blow up deep in the stack if you do not stop it.
+- **Better UX**: telling the caller early which field failed and why is far friendlier than a 500.
+
+## How to do it
+
+<Pipeline
+  title="Validation order after a request enters the system"
+  steps={[
+    { text: "Request received", kind: "start", icon: "📥" },
+    { text: "Type and required fields OK?", kind: "decision", branch: { label: "No", text: "400/422, name the bad field", tone: "bad" } },
+    { text: "Length, range, and format OK?", kind: "decision", branch: { label: "No", text: "400/422, name the bad field", tone: "bad" } },
+    { text: "Enter the business layer", sub: "Then check business rules such as stock" },
+    { text: "Process and respond", kind: "end", tone: "good" },
+  ]}
+/>
+
+1. **Never trust the client**: frontend checks are UX only; the backend must validate again because requests can bypass the UI.
+2. **Allowlist thinking**: define what is allowed, do not try to list everything that is forbidden.
+3. **Check four things**: type, required, length/range, and format (email, phone, enums).
+4. **Separate validation from business rules**: format problems (bad email) stop at the gate; business problems (out of stock) belong in the business layer.
+5. **Failures must be clear**: return 400 or 422 and name the field; see [Error handling](/en/api/error-handling/) for the format.
+6. **Cap overall size**: request body, upload size, and list length all need upper bounds.
+
+<Aside type="caution">
+Validation is not injection defense. Code that concatenates SQL can still fail even after validation; database queries must be parameterized—see [Common attacks](/en/security/web-attacks/).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+using FluentValidation;
+
+public record CreateUser(string Name, string Email, int Age);
+
+public class CreateUserValidator : AbstractValidator<CreateUser>
+{
+    public CreateUserValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+        RuleFor(x => x.Age).InclusiveBetween(0, 150);
+    }
+}
+
+// Call the validator manually in the endpoint
+app.MapPost("/users", async (CreateUser dto, IValidator<CreateUser> v) =>
+{
+    var result = await v.ValidateAsync(dto);
+    return result.IsValid ? Results.Ok() : Results.ValidationProblem(result.ToDictionary());
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from pydantic import BaseModel, EmailStr, Field
+
+class CreateUser(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+    email: EmailStr
+    age: int = Field(ge=0, le=150)
+
+@app.post("/users")
+def create_user(dto: CreateUser):
+    # Reaching here means the data already passed validation
+    return {"ok": True}
+# On failure FastAPI automatically returns 422 and names the bad fields
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+Pydantic's `EmailStr` needs the extra `email-validator` package. For FluentValidation registration (e.g. `AddValidatorsFromAssemblyContaining`), follow its official docs.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] All external input is validated on the backend; do not rely on the frontend
+- [ ] Strings have length caps, numbers have ranges, enums use an allowlist
+- [ ] Request bodies and uploads have size caps
+- [ ] Validation failures return 400/422 and name the field
+- [ ] Database queries use parameters, not string concatenation

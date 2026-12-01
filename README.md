@@ -1,13 +1,13 @@
-# AI 项目架构清单
+# AI 工程底座
 
-不懂技术也能让 AI 做出更稳定的项目：选模板、编辑架构图、对比组件优缺点，一键生成不漏项的提示词。
+让 AI 写出稳定、安全、可维护的代码:选定架构与组件,生成 AGENTS.md、skills、CI 门禁与架构决策记录。
 
 站点：https://www.cycontent.top
 
 ## 功能
 
 - 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件,生成一套项目文件(AGENTS.md 架构约束 + docs/architecture.md 决策记录 + 启动提示词,可打包 zip)
-- 前后端框架模块：按模板提供默认值、官方文档链接和教程
+- 语言优先:先选后端语言(Python / C# / TypeScript / Java / Go),框架与组件再按语言过滤;界面可选服务端渲染、全栈框架或独立前端
 - 9 个文档主题：架构、API、数据、中间件、安全、性能、运维、前端、蓝图
 - SEO：sitemap、`og:image`、`llms.txt` / `llms-full.txt`
 
@@ -32,6 +32,7 @@ npm install
 | `node scripts/check-links.mjs` | 检查链接 |
 | `node scripts/check-rules.mjs` | 校验 `src/data/rules.ts` 与架构图模块一一对应 |
 | `node scripts/make-og.mjs` | 重新生成 `public/og.png` |
+| `node --experimental-strip-types scripts/test-pack.mjs` | 对每个模板生成文件包并检查关键不变量 |
 
 搜索仅在 `build` / `preview`（或已部署的站点）中可用，`dev` 下不可用。
 
@@ -93,9 +94,10 @@ www.cycontent.top {
 ├── scripts/                # check-links.mjs、make-og.mjs
 ├── src/
 │   ├── components/         # Builder、Hero、FAQ、图表组件、Footer 覆盖等
-│   ├── content/docs/       # MDX 文档（api、architecture、blueprints、data、frontend、middleware、ops、performance、security）
+│   ├── content/docs/       # MDX 文档（中文根路径；英文在 docs/en/，与中文一一对应）
 │   ├── data/               # 工作台数据：模板、components/*、运行时版本、文档链接、图标
-│   ├── pages/              # llms.txt / llms-full.txt 接口
+│   ├── i18n/               # 语言工具与英文覆盖层（components / rules / builder / docs-meta）
+│   ├── pages/              # llms.txt / llms-full.txt（含 /en/）
 │   ├── styles/             # custom / builder / diagrams / tech 样式
 │   └── content.config.ts
 ├── astro.config.mjs
@@ -105,13 +107,15 @@ www.cycontent.top {
 
 ## 贡献 / 开发指南
 
-- 面向开发者的文档和提交信息优先使用英文；面向最终用户的文案使用中文
-- 文档内容位于 `src/content/docs/`，首页组合在 `src/content/docs/index.mdx`
+- 面向开发者的文档和提交信息使用英文；面向最终用户的界面与词条提供中英双语（默认中文根路径，英文在 `/en/`）
+- 中文文档在 `src/content/docs/`，英文正文在 `src/content/docs/en/`；工作台英文文案覆盖层在 `src/i18n/en/`
+- `stage` 等逻辑枚举保持中文原值（`必须` / `建议` / `规模大了再做`），展示名由 `stageLabel` 翻译
 - 工作台的组件数据位于 `src/data/components/`，运行时版本位于 `src/data/stack.ts`（版本过期时请更新默认值）
 - 当 UI / 内容改动影响安装、运行或部署步骤时，请同步更新本 README
 
 ## 更新记录
 
+- 完成英文 i18n：53 篇词条 MDX、`/en/` 路由、工作台覆盖层与 `llms.txt` 英文化
 - 布局下限为平板宽度（`min-width: 48rem`）；首页窄屏菜单、Studio 防溢出、对照表可横滑
 - 首页架构工作台 + FAQ + 备案页脚（ICP + 公安）
 - 静态构建，含 Pagefind 搜索索引和 sitemap

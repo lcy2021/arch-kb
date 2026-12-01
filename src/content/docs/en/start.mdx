@@ -1,0 +1,42 @@
+---
+title: How to use this site
+description: How the architecture diagram relates to the topic pages, how each topic is structured, language switching, and maturity labels.
+---
+
+## Two ways to use it
+
+- **Set up constraints** → go back to the diagram on the [home page](/en/): choose a template, open modules to compare the pros and cons of each component, pick your choices, download the file pack into your repo, then hand the kickoff prompt to AI. It works for new and existing projects, at any stage.
+- **Look up a topic** → click a module in the diagram, then "📖 Read the guide"; or find it in the left sidebar. Each topic covers the principles, how to implement it, and the same component comparison.
+
+## The generated file pack
+
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Loaded in every conversation: stack, commands, architecture constraints. |
+| `docs/architecture.md` | Rationale, trade-offs and alternatives for each choice, plus P0 / P1 / P2 phasing. |
+| `.claude/skills/`, `.agents/skills/` | On-demand how-to checklists: add an endpoint, database migration, security review, pre-completion check. |
+| `.github/workflows/ci.yml` | Lint, type checks, tests, build, dependency and secret scanning. |
+| `.env.example`, `.importlinter` | Environment variable list; automated layer-dependency checks (Python with layering). |
+
+## How to read a topic
+
+Every topic follows the same structure:
+
+1. **Summary**: what it is and what problem it solves.
+2. **Without it**: the most direct consequence, to help you judge priority.
+3. **When you need it**: Required / Recommended / When you scale, mapping to P0 / P1 / P2.
+4. **How it works and how to do it**: key mechanisms, recommended implementation and common mistakes.
+5. **Per-language implementation**: a table lists the recommended approach and maturity for each language; code samples are currently provided in C# and Python, and switching the language tab at the top once **syncs the whole site**.
+6. **Checklist**: go through it item by item when you are done.
+
+## Maturity labels
+
+| Label | Meaning |
+|---|---|
+| <span class="badge stable">Stable</span> | Maintained long-term by the vendor or community, few changes between versions, safe for production. |
+| <span class="badge growing">Growing</span> | Usable in production, but the API may change; pin your versions. |
+| <span class="badge emerging">Emerging</span> | Relatively new; evaluate the risk yourself. |
+
+## For AI
+
+Topics have a fixed structure so AI can check them item by item. The site provides [llms.txt](/en/llms.txt) and [llms-full.txt](/en/llms-full.txt); before asking AI to generate a project, you can also paste it the checklist from a matching [scenario example](/en/blueprints/web-app-with-login/).

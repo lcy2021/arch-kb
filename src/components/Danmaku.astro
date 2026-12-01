@@ -1,16 +1,26 @@
 ---
-const lines = [
+import { localeOf, pick } from '../i18n/index';
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
+const linesZh = [
 	['演示很惊艳,一上线就崩', '没有限流,被人刷几下就挂了', '用户一多,页面直接转圈', '数据库连接数打满,全站 500', '一个慢接口拖垮整个系统'],
 	['没有备份,误删就是永久丢失', '密码明文存在数据库里', '没做幂等,用户点两次扣两次钱', '上传文件没限制,磁盘被塞满', '换台服务器,配置全要重来'],
 	['出了事,日志里什么都查不到', '谁改了数据?没有审计记录', '报错信息直接把内部细节暴露给用户', '没有监控,用户先发现故障', '发布一次,祈祷一次,没法回滚'],
 	['能跑通流程,但扛不住真实用户', '只在自己电脑上能用', '换个人填数据就报错', '接口没校验,脏数据一路进库', '没有版本管理,一改接口全员报错'],
 ];
+const linesEn = [
+	['The demo looked great, then it crashed on launch', 'No rate limiting, so a few spam requests took it down', 'More users, and the page just spins', 'Connection pool exhausted, the whole site returns 500', 'One slow endpoint drags down the entire system'],
+	['No backups, so an accidental delete is permanent', 'Passwords stored in plaintext in the database', 'No idempotency, so a double click charges twice', 'No upload limits, so the disk fills up', 'Move to a new server and redo all the config'],
+	['Something broke and the logs say nothing', 'Who changed this data? No audit trail', 'Error messages leak internal details to users', 'No monitoring, so users notice the outage first', 'Every release is a prayer, and there is no rollback'],
+	['The happy path works, but real users break it', 'Only works on my machine', 'Someone else enters data and it errors out', 'No input validation, so dirty data flows into the database', 'No API versioning, so one change breaks every client'],
+];
+const lines = t(linesZh, linesEn);
 ---
 
-<section class="danmaku" aria-label="AI 做的项目常见的问题">
+<section class="danmaku" aria-label={t('AI 做的项目常见的问题', 'Common problems in AI-built projects')}>
 	<div class="dm-head">
-		<h2>从能跑通,到能上线</h2>
-		<p>AI 默认交付的是"演示版":流程能跑通,但离上线还差这些。</p>
+		<h2>{t('从能跑通,到能上线', 'From it runs, to ready to ship')}</h2>
+		<p>{t('AI 默认交付的是"演示版":流程能跑通,但离上线还差这些。', 'AI delivers a demo by default: the flow works, but this is what stands between it and production.')}</p>
 	</div>
 	<div class="dm-stage">
 		{lines.map((row, r) => (

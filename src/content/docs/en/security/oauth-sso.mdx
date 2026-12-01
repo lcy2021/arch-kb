@@ -1,0 +1,124 @@
+---
+title: OAuth2, OIDC, and single sign-on
+description: Let users sign in with WeChat, Google, or a company account, or sign in once to access multiple systems.
+oneLiner: OAuth2 solves "authorizing a third party to access my data"; OIDC adds "confirming who I am" on top of it; single sign-on (SSO) means signing in once and passing through everywhere.
+withoutIt: Every system stores its own accounts and passwords, users cannot remember them, departing employees must be removed from each system one by one, and the risk of password leaks multiplies.
+stage: 建议
+sidebar: { order: 4 }
+impl:
+  csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth and per-provider packages", maturity: stable, note: "For a self-hosted identity service, consider Keycloak or Duende IdentityServer (commercial license)" }
+  python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "Prefer a mature identity service and do not implement the protocol yourself" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## How the three terms differ
+
+| Term | Full meaning | What it solves |
+|---|---|---|
+| OAuth 2.0 | Open Authorization | Authorization: "allow app A to access some of my data on B" |
+| OIDC | OpenID Connect | Authentication: on top of OAuth2, obtain "who the user is" (ID Token) |
+| SSO | Single sign-on | Experience: sign in once, use many apps |
+
+Note: plain OAuth2 is not a login protocol. "Sign in with WeChat" and similar flows actually rely on OIDC or a platform-specific equivalent.
+
+## Why use it
+
+- **Never touch passwords**: user passwords stay with the identity provider (IdP, such as Google, enterprise AD, or Keycloak); your system neither stores nor can leak them.
+- **Central management**: hire, leave, and permission changes happen in one place.
+- **Stronger security**: you can enable multi-factor authentication (MFA) once for everyone (for example a second factor such as an SMS code at login).
+
+## How to do it
+
+1. **Use the Authorization Code flow with PKCE**. It is the recommended approach for web, mobile, and single-page apps today; do not use the older Implicit flow.
+2. After login, confirm identity with the ID Token, and bind the local account to the IdP's unique identifier (`sub`); do not use email as the unique key.
+3. Redirect URIs must be configured as an **exact allowlist**.
+4. Validate the `state` parameter against CSRF, and validate the ID Token's signature, issuer, audience, and expiry (libraries handle this for you).
+5. Roles and permissions still belong in your own system; see [Role-based access control (RBAC)](/en/security/rbac/).
+6. Never put the `client_secret` in code or the frontend; see [Secrets and configuration management](/en/security/secrets-management/).
+
+<Aside type="caution">
+Do not hand-write OAuth/OIDC protocol details. The protocol is fiddly and full of pitfalls; use a mature library or an identity service (Keycloak, Auth0, Azure AD/Entra ID, and so on).
+</Aside>
+
+<Sequence
+  title="Authorization Code flow: sign in with a Google account"
+  actors={["User","Your app","Identity provider"]}
+  messages={[
+    {from:0,to:1,text:"Click \"Sign in with Google\""},
+    {from:1,to:2,text:"Redirect to the login page (with state, PKCE)"},
+    {from:0,to:2,text:"Enter password and approve access here"},
+    {from:2,to:1,text:"Return to the redirect URI with an authorization code",dashed:true},
+    {from:1,to:2,text:"Exchange the code for tokens (on the backend)"},
+    {from:2,to:1,text:"ID Token + access token",dashed:true},
+    {from:1,to:1,text:"Validate the ID Token and confirm who you are",tone:"good"}
+  ]}
+  note="The password goes only to the identity provider; your app never receives it."
+/>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddAuthentication(o =>
+{
+    o.DefaultScheme = "Cookies";
+    o.DefaultChallengeScheme = "oidc";
+})
+.AddCookie("Cookies")
+.AddOpenIdConnect("oidc", o =>
+{
+    o.Authority = "https://idp.example.com";      // identity provider URL
+    o.ClientId = builder.Configuration["Oidc:ClientId"];
+    o.ClientSecret = builder.Configuration["Oidc:ClientSecret"];
+    o.ResponseType = "code";                       // Authorization Code flow
+    o.UsePkce = true;
+    o.SaveTokens = true;
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from authlib.integrations.starlette_client import OAuth
+
+oauth = OAuth()
+oauth.register(
+    name="idp",
+    server_metadata_url="https://idp.example.com/.well-known/openid-configuration",
+    client_id=CLIENT_ID,
+    client_secret=CLIENT_SECRET,       # read from an environment variable
+    client_kwargs={"scope": "openid email profile"},
+)
+
+@app.get("/login")
+async def login(request: Request):
+    return await oauth.idp.authorize_redirect(request, REDIRECT_URI)
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+The sample above only shows starting login. Callback handling (exchange tokens with `authorize_access_token` and establish a local session) and the need for FastAPI to use `SessionMiddleware` are covered in the Authlib official docs.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Use the Authorization Code flow with PKCE enabled
+- [ ] Redirect URIs are an exact allowlist
+- [ ] Use a mature library or identity service; do not implement the protocol yourself
+- [ ] Use `sub` as the unique identifier for the external account
+- [ ] `client_secret` is not in the repository or the frontend
+- [ ] This system still enforces permission checks (see [Authentication and authorization](/en/security/authn-authz/))

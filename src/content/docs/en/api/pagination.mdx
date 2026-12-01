@@ -1,0 +1,137 @@
+---
+title: Pagination
+description: "Return list data in batches, comparing the trade-offs of offset and cursor pagination, so one request does not return hundreds of thousands of rows and overwhelm the database and mobile clients."
+oneLiner: Do not return all the data at once; return one page at a time and tell the caller how to fetch the next page.
+withoutIt: "As data grows, a single list endpoint returns hundreds of thousands of rows: the database slows down, the network is saturated, and mobile clients freeze or run out of memory."
+stage: 建议
+sidebar: { order: 6 }
+impl:
+  csharp: { lib: "EF Core Skip/Take + custom cursor", maturity: stable, note: "No unified official pagination library; the core is ORDER BY plus a condition" }
+  python: { lib: "FastAPI query parameters / DRF Pagination classes", maturity: stable, note: "DRF ships with LimitOffset and Cursor pagination" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import BarChart from '../../../../components/BarChart.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Protect the database and the network**: fetch only a few dozen rows each time.
+- **Faster response**: users see the first page without waiting for everything.
+- **Abuse prevention**: cap page size, or a caller can still send `pageSize=1000000` and take you down.
+
+## Two approaches compared
+
+| | Offset pagination | Cursor pagination |
+|---|---|---|
+| Request | `?page=3&pageSize=20` | `?after=<marker of last item on previous page>&limit=20` |
+| Jump to a page? | Yes, jump straight to page 50 | No, only move forward |
+| Deep pages | Slower and slower (DB must count past all prior rows) | Stays fast (index seek) |
+| Inserts while paging | May duplicate or skip a row | Stable, no duplicates or gaps |
+| Best for | Admin tables with modest data | Feeds, timelines, large datasets, public APIs |
+
+<BarChart
+  title="Roughly how many rows the database walks to fetch one page (20 items)"
+  unit=" rows"
+  items={[
+    { label: "Offset, page 1", value: 20 },
+    { label: "Offset, page 50", value: 1000, tone: "warn" },
+    { label: "Offset, page 5000", value: 100000, tone: "bad" },
+    { label: "Cursor, any page", value: 20, tone: "good", sub: "Index seek to the position" },
+  ]}
+  note="Illustrative figures for scale/trend, not benchmarks. Offset pagination must count past all prior rows, so deeper pages get slower."
+/>
+
+## How to do it
+
+<Sequence
+  title="Cursor pagination: use the previous page's “bookmark” for the next page"
+  actors={["Client", "Server", "Database"]}
+  messages={[
+    { from: 0, to: 1, text: "GET /feed?limit=20" },
+    { from: 1, to: 2, text: "Take the first 20 by sort order" },
+    { from: 2, to: 1, text: "20 rows", dashed: true },
+    { from: 1, to: 0, text: "Data + next-page cursor", dashed: true, tone: "good" },
+    { from: 0, to: 1, text: "GET /feed?after=<cursor>" },
+    { from: 1, to: 2, text: "Take 20 rows after the cursor" },
+    { from: 1, to: 0, text: "Next page + new cursor", dashed: true, tone: "good" },
+  ]}
+/>
+
+1. Use **offset** for admin UIs (simple and intuitive); use **cursors** for feeds and large tables.
+2. **Always use a stable sort**, e.g. `ORDER BY created_at, id`. Unstable ordering makes pages jump around.
+3. A cursor is usually "the sort-key values of the last item on the previous page", often encoded as an opaque string so you can change the implementation later.
+4. Set a **default page size** and a **max page size** (e.g. default 20, max 100).
+5. Tell the caller whether there is a next page, and provide the next cursor.
+6. Cursor pagination needs an index on the sort columns; see [Indexes](/en/data/indexing/).
+
+<Aside type="caution">
+A total count (`COUNT(*)`) is expensive on large tables. Feeds usually do not need a total—only whether there is a next page.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Offset
+app.MapGet("/orders", async (AppDb db, int page = 1, int size = 20) =>
+{
+    size = Math.Clamp(size, 1, 100);
+    return await db.Orders.OrderBy(o => o.Id)
+        .Skip((page - 1) * size).Take(size).ToListAsync();
+});
+
+// Cursor: use Id as the cursor
+app.MapGet("/feed", async (AppDb db, int? after, int limit = 20) =>
+{
+    limit = Math.Clamp(limit, 1, 100);
+    return await db.Orders.Where(o => after == null || o.Id > after)
+        .OrderBy(o => o.Id).Take(limit).ToListAsync();
+});
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import Query
+
+@app.get("/orders")
+def list_orders(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
+                db: Session = Depends(get_db)):
+    return (db.query(Order).order_by(Order.id)
+              .offset((page - 1) * size).limit(size).all())
+
+@app.get("/feed")
+def feed(after: int | None = None, limit: int = Query(20, ge=1, le=100),
+         db: Session = Depends(get_db)):
+    q = db.query(Order).order_by(Order.id)
+    if after is not None:
+        q = q.filter(Order.id > after)
+    return q.limit(limit).all()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="tip">
+The samples use an auto-increment Id as the cursor only to show the idea. If you sort by time, the cursor must include both time and Id so equal timestamps do not skip rows. Django REST Framework ships with `CursorPagination` you can use directly.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Every list endpoint is paginated; none "return everything"
+- [ ] Default and maximum page sizes are set
+- [ ] Ordering is stable (unique column as a tie-breaker)
+- [ ] Large tables and feeds use cursor pagination
+- [ ] Sort / cursor columns are indexed
+- [ ] Responses tell the caller whether a next page exists

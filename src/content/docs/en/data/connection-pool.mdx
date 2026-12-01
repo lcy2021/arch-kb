@@ -1,0 +1,95 @@
+---
+title: Connection pooling
+description: "A connection pool opens database connections in advance and reuses them, avoiding the slowdown of reconnecting on every request and \"too many connections\" errors under heavy traffic."
+oneLiner: 'A connection pool is a set of database connections that are "pre-connected and reused": a request borrows one, then returns it when done, instead of dialing anew every time.'
+withoutIt: Every request opens a new database connection, which is slow and resource-hungry; under heavy traffic the connection count exceeds the database limit and all new requests fail with "too many connections".
+stage: 建议
+impl:
+  csharp: { lib: "Built-in ADO.NET connection pool (Npgsql / SqlClient); EF Core's AddDbContextPool", maturity: stable, note: "Enabled by default; the focus is using and tuning it correctly" }
+  python: { lib: "SQLAlchemy built-in QueuePool; Django's CONN_MAX_AGE", maturity: stable, note: "Django opens a new connection per request by default; configure it for reuse" }
+sidebar:
+  order: 5
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- Opening a database connection needs a network handshake and authentication — **slow**. Reuse skips that cost.
+- Databases accept only a limited number of connections (often tens to hundreds). The pool acts as a **throttle** that protects the database.
+
+## How to do it
+
+1. Use the framework/driver pool — **do not open connections by hand on every request**.
+2. Size the pool carefully: bigger is not always better. The sum of pool sizes across all app instances must stay under the database max. Start within a few dozen and tune from metrics.
+3. **Always return** connections: use `using` / `with` so errors still release them.
+4. Set a **borrow timeout** (see [timeouts and retries](/en/api/timeouts-retries/)) so requests do not queue forever.
+
+<Sequence
+  title="Borrowing and returning a connection for one request"
+  actors={["App", "Pool", "Database"]}
+  messages={[
+    {from:0,to:1,text:"Borrow a connection"},
+    {from:1,to:0,text:"Here is an idle one",dashed:true,tone:"good"},
+    {from:0,to:2,text:"Run the query"},
+    {from:2,to:0,text:"Return the result",dashed:true},
+    {from:0,to:1,text:"Return when done",tone:"good"}
+  ]}
+  note="If the pool has no idle connection, the request waits; on timeout it fails."
+/>
+
+<Aside type="caution" title="Common pitfalls">
+- **Connection leaks**: borrowed and never returned; the pool slowly empties and the service freezes after running for a while.
+- Holding a connection for slow work (external HTTP calls, long transactions) blocks a slot — see [transactions](/en/data/transactions/).
+- Scaling to 10 instances with pool size 50 each means 500 connections and can crush the database.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// The driver manages the pool; tune it in the connection string (Npgsql example)
+// "Host=db;Database=app;Username=u;Password=...;Maximum Pool Size=30"
+
+builder.Services.AddDbContext<AppDb>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+// DbContext is a light per-request object:
+// it borrows from the pool when needed and returns the connection after SaveChanges, etc.
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "postgresql+psycopg://user:pwd@db/app",
+    pool_size=10,        # persistent connections
+    max_overflow=5,      # temporary extras under load
+    pool_timeout=30,     # max seconds to wait for a connection
+    pool_pre_ping=True,  # check liveness before checkout
+)
+# Django: set CONN_MAX_AGE in DATABASES to reuse connections
+```
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Use the framework pool; do not manage connections by hand
+- [ ] Sum of pool sizes across instances is below the database limit
+- [ ] Connections are returned via `using` / `with`
+- [ ] Borrow timeout is set, and pool utilization is monitored
+- [ ] Transactions and DB work stay short

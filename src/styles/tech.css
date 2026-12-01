@@ -487,3 +487,11 @@
 /* 同一层内所有格子等高 */
 .nodes { grid-auto-rows: 1fr; }
 .node { min-height: 4.4rem; align-items: center; }
+
+/* ===== 语言选择卡片:与模板卡片同一网格 ===== */
+#langSeg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.7rem; }
+@media (max-width: 70rem) { #langSeg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { #langSeg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#langSeg .tpl-card small { font-size: 0.7rem; line-height: 1.4; }
+
+.tb-hint { font-style: normal; font-weight: 400; margin-left: 0.5rem; color: var(--sl-color-gray-4); }

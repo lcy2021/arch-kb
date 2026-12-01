@@ -6,8 +6,10 @@ interface Props { title?: string; actors: string[]; messages: Msg[]; note?: stri
 const { title, actors, messages, note } = Astro.props;
 const n = actors.length;
 const cols = `repeat(${n * 2}, 1fr)`;
+import { localeOf, pick } from '../i18n/index';
+const t = pick(localeOf(Astro.url.pathname));
 ---
-<figure class="viz seq" role="img" aria-label={title ?? '时序图'}>
+<figure class="viz seq" role="img" aria-label={title ?? t('时序图', 'Sequence diagram')}>
 	{title && <figcaption class="viz-title">🔀 {title}</figcaption>}
 	<div class="seq-body">
 		<div class="seq-actors" style={`grid-template-columns:${cols}`}>

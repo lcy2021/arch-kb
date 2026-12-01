@@ -1,0 +1,98 @@
+---
+title: ORM and when to write raw SQL
+description: "Operate the database through objects and methods to avoid most hand-written SQL; also covers ORM pitfalls and when a complex query calls for SQL instead of forcing the ORM."
+oneLiner: An ORM lets you operate the database with objects and methods in code, so you rarely write SQL by hand; but it is not a cure-all, and complex queries should be written in SQL.
+withoutIt: Hand-writing lots of string-concatenated SQL invites injection vulnerabilities and typos; conversely, relying on an ORM blindly quietly generates hundreds or thousands of redundant queries that drag performance down.
+stage: 建议
+impl:
+  csharp: { lib: "EF Core (can be paired with Dapper for complex queries)", maturity: stable, note: "EF Core supports parameterized raw SQL via FromSql" }
+  python: { lib: "SQLAlchemy / Django ORM", maturity: stable, note: "Both support running parameterized raw SQL" }
+sidebar:
+  order: 6
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import BarChart from '../../../../components/BarChart.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Less boilerplate**: everyday CRUD rarely needs hand-written SQL.
+- **Safer**: parameterized queries by default, which avoids **SQL injection** (attackers stuffing malicious SQL into input fields).
+- **Works with [migrations](/en/data/migrations/)**: the model is the schema; change it in one place.
+
+## How to do it
+
+1. Use the ORM for everyday CRUD.
+2. Watch for the **N+1 problem**: one query returns 100 orders, then each order triggers another query for its user — 101 queries. Fix it with eager loading (fetch associations in one go).
+3. For complex reports, multi-table aggregates, and bulk updates, **write SQL**, but always **parameterize** — never concatenate strings.
+4. Select only the columns you need; do not always load entire rows or tables.
+5. Turn on SQL logging in development and inspect what the ORM actually sends.
+
+<BarChart
+  title="Fetch 100 orders and their users: how many DB queries?"
+  unit=" queries"
+  items={[
+    {label:"N+1 style", sub:"One query per user", value:101, tone:"bad"},
+    {label:"Eager loading", sub:"Associations in one go", value:2, tone:"good"}
+  ]}
+  note="Counts follow the example in the text; eager loading is usually 1–2 queries depending on the framework."
+/>
+
+<Aside type="caution" title="Most common pitfall">
+Splicing user input into a SQL string is the most dangerous pattern. Whether you use an ORM or raw SQL, values must go through **parameters**.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Eager-load associations to avoid N+1
+var orders = await db.Orders
+    .Include(o => o.User)
+    .Where(o => o.Status == "Unpaid")
+    .ToListAsync();
+
+// Raw SQL: interpolation is turned into parameters by EF Core, not string concatenation
+var minAmount = 100;
+var big = await db.Orders
+    .FromSql($"SELECT * FROM Orders WHERE Amount > {minAmount}")
+    .ToListAsync();
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from sqlalchemy import select, text
+from sqlalchemy.orm import selectinload
+
+# Eager-load associations to avoid N+1
+stmt = select(Order).options(selectinload(Order.user)).where(Order.status == "unpaid")
+orders = session.scalars(stmt).all()
+
+# Raw SQL: pass values with :name placeholders
+rows = session.execute(
+    text("SELECT * FROM orders WHERE amount > :min"), {"min": 100}
+).all()
+```
+In Django, the equivalent eager-loading helpers are `select_related` and `prefetch_related`.
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Everyday CRUD uses the ORM; complex analytics may use SQL
+- [ ] List queries have been checked for N+1
+- [ ] Every raw SQL query uses parameters — no string concatenation
+- [ ] Dev/test environments can show the SQL that actually runs
+- [ ] Slow queries are tuned together with [indexes](/en/data/indexing/)

@@ -1,0 +1,127 @@
+---
+title: Timeouts, retries, and circuit breakers
+description: When calling other services, control how long to wait, how to retry after failure, and when to give up on an unhealthy dependency.
+oneLiner: Set a wait limit on every external call (timeout); retry failures in moderation (retry); and stop calling a dependency for a while when it keeps failing (circuit breaker).
+withoutIt: One slow downstream service leaves every request stuck waiting on it, threads are exhausted, and the whole system collapses in a chain reaction known as an "avalanche".
+stage: 建议
+sidebar: { order: 8 }
+impl:
+  csharp: { lib: "Microsoft.Extensions.Http.Resilience (based on Polly v8)", maturity: stable, note: "Older projects commonly use Polly directly" }
+  python: { lib: "httpx timeouts + tenacity retries", maturity: growing, note: "No standard library for circuit breakers; third-party libraries such as pybreaker can be used" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import BarChart from '../../../../components/BarChart.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+Networks and other people's services will fail sometimes. Without these three controls, a small glitch becomes a major incident:
+
+- No timeout: requests hang forever and resources fill up.
+- Blind retries: the dependency is already struggling, and you hammer it harder until it collapses.
+- No circuit breaker: you keep waiting out the full timeout on every request even though you know it is down.
+
+## How to do it
+
+**1. Timeouts: every external call must have one**, including HTTP, databases, caches, and messaging. Most libraries default to a very long timeout or none at all.
+
+**2. Retries: in moderation**
+- Retry only errors that **may self-heal**: network drops, timeouts, 502/503, 429. Retrying 400, 401, or 404 is pointless.
+- Retry only **idempotent** operations, or you may charge twice; see [Idempotency](/en/api/idempotency/).
+- **Exponential backoff**: double the wait each time (1s, 2s, 4s, …) so the dependency can catch its breath.
+- **Add jitter**: a little randomness on the interval so thousands of clients do not retry in the same second.
+- **Cap the attempts** (e.g. at most 3) and set an overall time budget.
+
+<BarChart
+  title="Exponential backoff: how long to wait before each retry"
+  unit=" s"
+  items={[
+    { label: "Before 1st retry", value: 1 },
+    { label: "Before 2nd retry", value: 2 },
+    { label: "Before 3rd retry", value: 4 },
+    { label: "Before 4th retry", value: 8 },
+  ]}
+  note="Example config: interval doubles each time; production use also adds random jitter."
+/>
+
+**3. Circuit breaker**: three states.
+
+<Pipeline
+  title="How the circuit breaker handles one call"
+  steps={[
+    { text: "About to call a downstream service", kind: "start", icon: "📞" },
+    { text: "Is the breaker open?", kind: "decision", branch: { label: "Yes", text: "Reject immediately, use the fallback", tone: "warn" } },
+    { text: "Send the request (with a timeout)" },
+    { text: "Succeeded?", kind: "decision", branch: { label: "Failed", text: "Record a failure; trip if the rate is too high", tone: "bad" } },
+    { text: "Return the result", kind: "end", tone: "good" },
+  ]}
+/>
+
+| State | Behavior |
+|---|---|
+| Closed (normal) | Requests go out; failure rate is tracked |
+| Open (tripped) | Failure rate too high; reject for a while without sending |
+| Half-open | After a while, let a few probe requests through; succeed → recover, fail → stay open |
+
+**4. Fallback**: when the breaker is open, return a "good enough" substitute—e.g. cached data—instead of failing the whole page.
+
+<Aside type="caution">
+Retries amplify traffic. If every layer retries 3 times, three layers of calls put 27× pressure on the bottom. Usually retry only at the layer closest to the external call.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Install Microsoft.Extensions.Http.Resilience
+builder.Services.AddHttpClient("payment", c =>
+        c.BaseAddress = new Uri("https://pay.example.com"))
+    .AddStandardResilienceHandler();
+```
+
+`AddStandardResilienceHandler()` gives you total timeout, retries (exponential backoff with jitter), circuit breaking, and per-attempt timeout in one line. To customize, adjust options in its `Configure`; see the official docs for property names.
+</TabItem>
+<TabItem label="Python">
+```python
+import httpx
+from tenacity import retry, stop_after_attempt, wait_random_exponential, retry_if_exception_type
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_random_exponential(multiplier=1, max=10),   # exponential backoff + random jitter
+    retry=retry_if_exception_type(httpx.TransportError),
+)
+def call_payment():
+    r = httpx.get("https://pay.example.com/status", timeout=3.0)  # set a timeout
+    r.raise_for_status()
+    return r.json()
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+`httpx` defaults to a 5-second timeout; the `requests` library has no default timeout, so you must pass `timeout=` explicitly. For circuit breaking in Python, third-party libraries such as pybreaker exist; they are less mature than .NET's Resilience stack—evaluate before adopting.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Every external call has an explicit timeout
+- [ ] Retries cover only idempotent operations and self-healing errors
+- [ ] Retries use exponential backoff + jitter with a capped attempt count
+- [ ] Critical dependencies have a circuit breaker
+- [ ] There is a fallback when the breaker trips
+- [ ] Do not retry at every layer of the call chain
+- [ ] Work that cannot finish in one request goes through a queue; see [Message queue](/en/middleware/message-queue/)

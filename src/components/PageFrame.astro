@@ -3,10 +3,13 @@ import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import MobileMenuToggle from 'virtual:starlight/components/MobileMenuToggle';
 
 const { hasSidebar } = Astro.locals.starlightRoute;
+import { localeOf, lp, pick, slugOf } from '../i18n/index';
 const path = Astro.url.pathname;
-const isHome = path === '/' || path === '';
-const inTutorial = /^\/(architecture|data|api|middleware|security|performance|ops|start)/.test(path);
-const firstTutorial = '/start/';
+const locale = localeOf(path);
+const t = pick(locale);
+const isHome = slugOf(path) === '';
+const inTutorial = /^(frontend|architecture|data|api|middleware|security|performance|ops|blueprints|start)(\/|$)/.test(slugOf(path));
+const firstTutorial = lp(locale, '/start/');
 ---
 
 <div class="page sl-flex">
@@ -48,13 +51,13 @@ const firstTutorial = '/start/';
 					<>
 						<ul class="splash-nav">
 							<li>
-								<a href="/#studio" aria-current={isHome ? 'page' : undefined} data-close-menu>搭建架构</a>
+								<a href={lp(locale, '/#studio')} aria-current={isHome ? 'page' : undefined} data-close-menu>{t('搭建架构', 'Builder')}</a>
 							</li>
 							<li>
-								<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined} data-close-menu>概念教程</a>
+								<a href={firstTutorial} aria-current={inTutorial ? 'page' : undefined} data-close-menu>{t('概念教程', 'Guides')}</a>
 							</li>
 							<li>
-								<a href="/#faq" data-close-menu>常见问题</a>
+								<a href={lp(locale, '/#faq')} data-close-menu>{t('常见问题', 'FAQ')}</a>
 							</li>
 						</ul>
 						<MobileMenuFooter />

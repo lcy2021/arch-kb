@@ -1,0 +1,122 @@
+---
+title: Search engine
+description: A search engine built for full-text search, relevance ranking, and fault tolerance, faster than LIKE full-table scans and able to handle typos and synonyms.
+oneLiner: Build an "index" over large amounts of text so you can find the most relevant content by keyword in seconds.
+withoutIt: LIKE '%keyword%' scans the whole table and slows down as data grows; typos and synonyms are not matched, and results cannot be ranked by relevance.
+stage: 规模大了再做
+impl:
+  csharp: { lib: "Elastic.Clients.Elasticsearch / OpenSearch.Client / Meilisearch .NET SDK", maturity: stable, note: "The official Elasticsearch client has been replaced by a new generation; choose the new client for new projects" }
+  python: { lib: "elasticsearch / opensearch-py / meilisearch", maturity: stable }
+sidebar: { order: 5 }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+`LIKE '%phone%'` starts with a wildcard, so the database **cannot use a normal index** and must scan row by row. Fine for a few thousand rows; slow at millions. It also cannot do:
+
+- **Tokenization**: split "apple phone case" into "apple / phone / case" and match each part.
+- **Relevance ranking**: put the best matches first.
+- **Fault tolerance**: still find results after a typo.
+- **Highlighting and faceted counts (filter panels)**.
+
+### When you do not need it
+
+With little data (tens of thousands of rows or fewer) and only exact or prefix matches, the database's own indexes or full-text search (such as PostgreSQL full-text search) is enough — do not rush to run another system.
+
+## How to do it
+
+A search engine is not the system of record; it is a **replica**:
+
+1. Business data still lives in the relational database — see [Database choice](/en/data/database-choice/).
+2. When data changes, sync it to the search engine (via a [message queue](/en/middleware/message-queue/) or [outbox](/en/middleware/outbox-pattern/)).
+3. Queries hit the search engine; when you need details, load them from the database by ID.
+
+<Sequence
+  title="The search engine is a replica of the database"
+  actors={["User", "App", "Database", "Search engine"]}
+  messages={[
+    { from: 1, to: 2, text: "Write business data (source of truth)" },
+    { from: 1, to: 3, text: "Sync a copy into the index (with lag)", tone: "warn" },
+    { from: 0, to: 1, text: "Search \"phone case\"" },
+    { from: 1, to: 3, text: "Query by keyword" },
+    { from: 3, to: 1, text: "Return matching IDs, ranked by relevance", dashed: true },
+    { from: 1, to: 2, text: "Load details by ID when needed" },
+  ]}
+/>
+
+### Choosing a solution
+
+| Option | Traits | Best for |
+|---|---|---|
+| Elasticsearch | Richest features; strong aggregations | Large data, log search, complex queries |
+| OpenSearch | Forked from Elasticsearch; friendlier open-source license | Managed cloud offerings; avoiding license concerns |
+| Meilisearch | Easy to deploy; typo tolerance and instant search out of the box | Small to mid-size site search |
+
+<Aside type="caution">
+There is **lag** between the search index and the database; freshly written data may not be searchable yet. Do not make critical business logic (such as "is this username taken?") depend on it. Also prepare a way to **rebuild the whole index from the database**.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+The samples below use Meilisearch; Elasticsearch follows the same pattern: create an index, write documents, query by keyword.
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// NuGet: Meilisearch
+var client = new MeilisearchClient("http://localhost:7700", "masterKey");
+var index = client.Index("products");
+
+await index.AddDocumentsAsync(new[]
+{
+    new Product { Id = 1, Title = "Mechanical keyboard" },
+    new Product { Id = 2, Title = "Wireless mouse" }
+});
+
+var result = await index.SearchAsync<Product>("keyboard");
+foreach (var p in result.Hits) Console.WriteLine(p.Title);
+```
+Writes are asynchronous tasks; newly added documents become searchable a moment later.
+</TabItem>
+<TabItem label="Python">
+```python
+# pip install meilisearch
+import meilisearch
+
+client = meilisearch.Client("http://localhost:7700", "masterKey")
+index = client.index("products")
+
+index.add_documents([
+    {"id": 1, "title": "Mechanical keyboard"},
+    {"id": 2, "title": "Wireless mouse"},
+])
+
+result = index.search("keyboard")
+for hit in result["hits"]:
+    print(hit["title"])
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Confirm database indexes or built-in full-text search are truly not enough
+- [ ] The database is the only source of truth; the search engine is only a replica
+- [ ] Sync is in place, plus a script to rebuild the full index
+- [ ] For Chinese content, verify tokenization quality (use a Chinese analyzer plugin if needed)
+- [ ] The search service is not exposed to the public internet; keys stay out of code — see [Secrets management](/en/security/secrets-management/)
+- [ ] Search endpoints have [rate limiting](/en/api/rate-limiting/)

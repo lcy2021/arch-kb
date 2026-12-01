@@ -1,0 +1,122 @@
+---
+title: Health checks and graceful shutdown
+description: "Provide liveness and readiness endpoints so the platform knows whether the service is healthy and can accept traffic, and finish in-flight requests properly before shutting down."
+oneLiner: The service exposes an "am I okay?" endpoint for the platform to query regularly, and finishes its current work before being shut down.
+withoutIt: A hung service is never restarted, or a service that has just started is sent traffic before it is ready, so users see a flood of errors; and every release cuts off requests that are being processed.
+stage: 建议
+sidebar:
+  order: 4
+impl:
+  csharp: { lib: "ASP.NET Core Health Checks (built in)", maturity: stable, note: "Graceful shutdown is built into the Host, and the wait time is configurable" }
+  python: { lib: "Hand-written FastAPI health endpoint + uvicorn/gunicorn signal handling", maturity: stable, note: "No unified standard library; a simple endpoint is usually written by hand" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+- **Automatic recovery**: when a process hangs, the platform sees the check fail and restarts it.
+- **No half-ready traffic**: while starting up or before the database is connected, user requests are not sent to it (see [Load balancing](/en/performance/load-balancing/)).
+- **Releases do not drop requests**: when shutting down the old version, finish in-flight requests first so users do not notice.
+
+## Do not confuse the two probes
+
+A **probe** is a check request the platform sends on a schedule.
+
+| Probe | Question | On failure | What to check |
+|---|---|---|---|
+| **Liveness** | Is the process alive and not hung? | The platform **restarts** it | Only itself—do not check the database |
+| **Readiness** | Can it handle requests right now? | Temporarily **stop sending traffic**; do not restart | Critical dependencies such as the database and cache |
+
+<Aside type="caution" title="The most common pitfall">
+Putting a database check into the liveness probe: one database blip marks every instance "dead" and they all restart repeatedly, turning a small issue into a full avalanche. Dependency checks belong only in the readiness probe.
+</Aside>
+
+## How to do it
+
+1. Expose two endpoints, such as `/health/live` and `/health/ready`, returning 200 when healthy.
+2. Point platform probes at them in Docker, Kubernetes, and similar (see [Containers](/en/ops/containers/)).
+3. Implement **graceful shutdown**: on a stop signal (SIGTERM), first mark as "not ready" and stop taking new requests, wait for in-flight requests to finish (with a cap, such as 30 seconds), then exit.
+4. The platform's "force-kill wait" must be longer than your graceful-shutdown window.
+
+
+<Sequence
+  title="Graceful shutdown: stop taking new work, then finish in-flight requests"
+  actors={["Platform", "Load balancer", "Old instance"]}
+  messages={[
+    { from: 0, to: 2, text: "Send stop signal SIGTERM" },
+    { from: 2, to: 2, text: "Mark as not ready", tone: "warn" },
+    { from: 1, to: 2, text: "Readiness fails; no new requests" },
+    { from: 2, to: 2, text: "Finish in-flight requests (with a cap)" },
+    { from: 2, to: 0, text: "Exit cleanly", dashed: true, tone: "good" },
+  ]}
+/>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: new[] { "live" });
+    // Database checks usually come from AspNetCore.HealthChecks.* community packages, tagged "ready"
+
+builder.Services.Configure<HostOptions>(o =>
+    o.ShutdownTimeout = TimeSpan.FromSeconds(30));   // max wait for graceful shutdown
+
+var app = builder.Build();
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+    { Predicate = c => c.Tags.Contains("live") });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    { Predicate = c => c.Tags.Contains("ready") });
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from fastapi import FastAPI, Response
+
+app = FastAPI()
+ready = {"db": False}
+
+@app.on_event("startup")
+async def startup():
+    # Mark ready only after the database connection succeeds
+    ready["db"] = True
+
+@app.get("/health/live")
+def live():
+    return {"status": "ok"}
+
+@app.get("/health/ready")
+def ready_check(response: Response):
+    if not ready["db"]:
+        response.status_code = 503
+    return {"ready": ready["db"]}
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+After SIGTERM, uvicorn and gunicorn stop accepting new connections and wait for in-flight requests; adjust the wait with `--timeout-graceful-shutdown` (uvicorn) or `--graceful-timeout` (gunicorn). Newer FastAPI prefers lifespan over `on_event`, with the same idea.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Separate liveness and readiness endpoints exist
+- [ ] The liveness probe does not depend on external services
+- [ ] The readiness probe covers critical dependencies such as the database
+- [ ] On SIGTERM, stop taking new requests first, then finish in-flight work
+- [ ] The platform force-kill wait is longer than the graceful-shutdown window
+- [ ] Health endpoints expose no internals and do not require login

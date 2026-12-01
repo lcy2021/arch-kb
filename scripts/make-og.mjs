@@ -13,8 +13,8 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
 <rect x="0" y="618" width="1200" height="12" fill="url(#ac)"/>
 ${logo}
 <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
-	<text x="380" y="250" font-size="76" font-weight="700" fill="#ffffff">AI 项目架构清单</text>
-	<text x="380" y="330" font-size="34" fill="#a5b4d4">开工前先定好架构,再让 AI 动手</text>
+	<text x="380" y="250" font-size="76" font-weight="700" fill="#ffffff">AI 工程底座</text>
+	<text x="380" y="330" font-size="34" fill="#a5b4d4">让 AI 写出稳定、安全、可维护的代码</text>
 	<text x="380" y="410" font-size="28" fill="#22d3ee">选模板 · 对比组件优缺点 · 一键生成提示词</text>
 	<text x="380" y="520" font-size="26" fill="#7b8bb2">www.cycontent.top</text>
 </g>

@@ -1,15 +1,18 @@
 ---
 // 读取当前页 frontmatter,渲染"这是什么 / 不做会怎样 / 何时需要"三张卡片
+import { localeOf, pick, stageLabel } from '../i18n/index';
+const locale = localeOf(Astro.url.pathname);
+const t = pick(locale);
 const data = Astro.locals.starlightRoute.entry.data as any;
 const { oneLiner, withoutIt, stage } = data;
 const stageHint: Record<string, string> = {
-	'必须': '任何上线的 Web 应用都应该具备。',
-	'建议': '大多数项目会受益,小项目可以简化实现。',
-	'规模大了再做': '用户和数据量上来之前不必操心,但要知道它的存在。',
+	'必须': t('上线前必须具备,缺失会直接带来事故或安全问题。', 'Must be in place before launch; without it you risk outages or security incidents.'),
+	'建议': t('明显提升稳定性与可维护性,首版后尽快补齐。', 'Noticeably improves stability and maintainability; add it soon after the first release.'),
+	'规模大了再做': t('出现明确触发条件(流量、数据量、团队规模)再实施,不要提前引入。', 'Do it once a clear trigger appears (traffic, data volume, team size); do not adopt it early.'),
 };
 ---
 <div class="concept">
-	{oneLiner && <div class="what"><span class="label">一句话理解</span><p>{oneLiner}</p></div>}
-	{withoutIt && <div class="why"><span class="label">不做会怎样</span><p>{withoutIt}</p></div>}
-	{stage && <div class="stage"><span class="label">什么时候需要:{stage}</span><p>{stageHint[stage]}</p></div>}
+	{oneLiner && <div class="what"><span class="label">{t('概要', 'Summary')}</span><p>{oneLiner}</p></div>}
+	{withoutIt && <div class="why"><span class="label">{t('不做会怎样', 'Without it')}</span><p>{withoutIt}</p></div>}
+	{stage && <div class="stage"><span class="label">{t('什么时候需要:', 'When you need it: ')}{stageLabel(locale, stage)}</span><p>{stageHint[stage]}</p></div>}
 </div>

@@ -1,6 +1,8 @@
 ---
 // 没有它 / 有了它 对比流程图。步骤以 "*" 开头表示关键步骤(高亮)。最后一步为结果节点。
 interface Props { before: string[]; after: string[]; }
+import { localeOf, pick } from '../i18n/index';
+const t = pick(localeOf(Astro.url.pathname));
 const { before, after } = Astro.props;
 const render = (steps: string[], kind: 'bad' | 'good') =>
 	steps.map((s, i) => {
@@ -8,11 +10,11 @@ const render = (steps: string[], kind: 'bad' | 'good') =>
 		return { text: key ? s.slice(1) : s, cls: i === steps.length - 1 ? `end-${kind}` : key ? 'key' : '' };
 	});
 const lanes = [
-	{ kind: 'bad', title: '✗ 没有它', steps: render(before, 'bad') },
-	{ kind: 'good', title: '✓ 有了它', steps: render(after, 'good') },
+	{ kind: 'bad', title: t('✗ 没有它', '✗ Without it'), steps: render(before, 'bad') },
+	{ kind: 'good', title: t('✓ 有了它', '✓ With it'), steps: render(after, 'good') },
 ];
 ---
-<div class="flow" role="group" aria-label="有无对比流程图">
+<div class="flow" role="group" aria-label={t('有无对比流程图', 'With vs. without comparison')}>
 	{lanes.map((l) => (
 		<div class={`lane ${l.kind}`}>
 			<div class="lane-title">{l.title}</div>

@@ -1,0 +1,91 @@
+---
+title: Twelve-factor app
+description: 'The most important of the twelve factors: keep config outside the code, keep services stateless, and send logs to the output stream, so apps are easy to deploy and scale.'
+oneLiner: 'The twelve-factor app is a checklist of lessons for writing cloud services; the core ideas are config outside the code, stateless services, logs sent to the output stream, and the ability to start and stop at any time.'
+withoutIt: 'The app hardcodes passwords in code, stores uploaded files on the local machine, and writes logs to local files; once you scale to multiple machines or migrate servers, all sorts of strange problems appear.'
+stage: 建议
+impl:
+  csharp: { lib: "ASP.NET Core configuration system (environment variables) + built-in logging", maturity: stable }
+  python: { lib: "os.environ / pydantic-settings; standard library logging", maturity: stable, note: "pydantic-settings is a separate third-party package" }
+sidebar:
+  order: 3
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Pipeline from '../../../../components/Pipeline.astro';
+import Concept from '../../../../components/Concept.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+
+<Concept />
+
+## Why use it
+
+Following these practices lets the app move across development, test, and production **without code changes**, scale out by running more instances, and fit cleanly into [containers](/en/ops/containers/).
+
+## The most important factors
+
+1. **Config outside the code**: database URLs, secrets, and other environment-specific values live in environment variables; they are not hardcoded or committed (see [secrets management](/en/security/secrets-management/)).
+2. **Stateless processes**: the service itself does not keep user sessions, uploads, or other long-lived state. Put those in the database, [Redis](/en/middleware/redis/), or object storage. Then any instance can die or be added without affecting users.
+3. **Logs to standard output**: the program only prints logs; the platform collects and stores them (see [logging](/en/ops/logging/)).
+4. **One codebase, many deploys**: the same build artifact goes to every environment; differences come only from config.
+5. **Start fast, stop gracefully**: start quickly; on a stop signal, finish in-flight requests before exiting.
+6. **Dev/prod parity**: avoid "one database locally, another in production".
+
+<Pipeline
+  title="Gracefully stopping a service instance"
+  steps={[
+    { text: "Platform sends a stop signal", kind: "start", icon: "🛑" },
+    { text: "Stop accepting new requests" },
+    { text: "Are in-flight requests done?", kind: "decision", branch: { label: "No", text: "Keep working until they finish", tone: "warn" } },
+    { text: "Exit the process", kind: "end", tone: "good" },
+  ]}
+/>
+
+<Aside type="caution" title="Common pitfalls">
+Storing uploaded images on the server's local disk: after scaling to two machines, users sometimes see the file and sometimes do not. Store them in object storage (such as a cloud vendor's storage service).
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// ASP.NET Core reads environment variables by default
+// ConnectionStrings__Default overrides the same key in config files (double underscore means nesting)
+var conn = builder.Configuration.GetConnectionString("Default");
+
+// Logging: console output by default
+builder.Logging.AddConsole();
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# pydantic-settings: read config from environment variables and validate types
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    database_url: str
+    secret_key: str
+
+settings = Settings()   # reads DATABASE_URL, SECRET_KEY
+
+import logging, sys
+logging.basicConfig(stream=sys.stdout, level=logging.INFO)
+```
+</TabItem>
+</Tabs>
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] The repo has no passwords, secrets, or environment-specific addresses
+- [ ] Service instances can be scaled out or replaced at any time
+- [ ] Sessions and uploads live outside the service
+- [ ] Logs go to standard output
+- [ ] The same build artifact can be deployed to every environment

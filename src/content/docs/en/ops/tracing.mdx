@@ -1,0 +1,129 @@
+---
+title: Distributed tracing and OpenTelemetry
+description: "Record an \"itinerary\" for every request, tracking its full path through multiple services and databases and the time spent at each step, to quickly locate where it is slow."
+oneLiner: Give each request an "itinerary" recording which services and databases it passed through and how long each stop took.
+withoutIt: A user says "placing an order is slow", and facing ten services and three databases, you can only guess which link is slow one by one, and troubleshooting can take hours.
+stage: 规模大了再做
+sidebar:
+  order: 3
+impl:
+  csharp: { lib: "OpenTelemetry .NET", maturity: stable, note: "Tracing is stable, and ASP.NET Core and HttpClient have ready-made instrumentation packages" }
+  python: { lib: "opentelemetry-sdk + various instrumentation packages", maturity: growing, note: "Tracing is stable, but automatic instrumentation packages are still iterating" }
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Sequence from '../../../../components/Sequence.astro';
+import BarChart from '../../../../components/BarChart.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why use it
+
+- **Find where it is slow**: a request breaks into many small segments, and the slowest one is visible immediately.
+- **Clarify call relationships**: once you have many services, nobody can say "who calls whom"; the trace graph draws it for you.
+- **Stitch logs together**: with a trace id, find the same request's logs across services.
+
+With one service and one database, [logging](/en/ops/logging/) and [metrics](/en/ops/metrics-monitoring/) are often enough. Tracing becomes valuable after you split services (see [Monolith vs. microservices](/en/architecture/monolith-vs-microservices/)).
+
+## Core concepts
+
+- **Trace**: the full journey of one request, with a unique trace id.
+- **Span**: a small segment of that journey, such as "query the database" or "call the payment service", with a start time and duration. Spans form parent–child relationships.
+- **Context propagation**: when service A calls service B, it puts the trace id in the request headers (the standard is W3C `traceparent`); B continues recording so the segments form one line.
+- **OpenTelemetry (OTel)**: the industry-wide open standard that unifies how traces, metrics, and logs are collected. Your code talks only to OTel; the backend can be swapped for Jaeger, Tempo, or commercial products at any time.
+- **OTLP**: OTel's own transport protocol; almost every backend supports it.
+
+<Sequence
+  title="How a trace id travels between services"
+  actors={["User", "Order service", "Payment service", "Database"]}
+  messages={[
+    { from: 0, to: 1, text: "Place-order request" },
+    { from: 1, to: 1, text: "Create trace id and start a span", tone: "warn" },
+    { from: 1, to: 2, text: "Call payment with traceparent in headers" },
+    { from: 2, to: 3, text: "Query (same trace id)" },
+    { from: 3, to: 2, text: "Result", dashed: true },
+    { from: 2, to: 1, text: "Payment succeeded", dashed: true },
+    { from: 1, to: 0, text: "Order complete", dashed: true, tone: "good" },
+  ]}
+/>
+
+<BarChart
+  title="Duration of each span in one request"
+  unit=" ms"
+  items={[
+    { label: "Order service own work", value: 40 },
+    { label: "Call payment service", value: 120 },
+    { label: "Database query inside payment", value: 900, tone: "bad", sub: "The slowest segment" },
+  ]}
+  note="Illustrative data for magnitude/trend, not measured results."
+/>
+
+## How to do it
+
+1. Add the OTel SDK in every service and enable **auto-instrumentation** (web frameworks, HTTP clients, and database drivers produce spans automatically).
+2. Send data over OTLP to a collector (the OTel Collector or directly to a backend).
+3. In the backend UI, look up by trace id or by slow requests.
+4. Add **manual spans** around key business steps.
+
+<Aside type="caution" title="Common pitfalls">
+- **Sampling**: recording every request is expensive. At high traffic, sample by ratio (for example 10%) and try to keep failing and very slow requests.
+- **Broken context**: message queues, background jobs, and hand-written HTTP calls that do not forward trace headers split the chain in two.
+- **No sensitive data in spans**: as with logs, do not put passwords or tokens into attributes.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Requires OpenTelemetry.Extensions.Hosting,
+// OpenTelemetry.Instrumentation.AspNetCore,
+// OpenTelemetry.Instrumentation.Http,
+// and OpenTelemetry.Exporter.OpenTelemetryProtocol packages
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r => r.AddService("order-service"))
+    .WithTracing(t => t
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddOtlpExporter());   // address via the OTEL_EXPORTER_OTLP_ENDPOINT environment variable
+```
+</TabItem>
+<TabItem label="Python">
+```python
+from opentelemetry import trace
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+
+provider = TracerProvider(resource=Resource.create({"service.name": "order-service"}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+trace.set_tracer_provider(provider)
+
+tracer = trace.get_tracer(__name__)
+with tracer.start_as_current_span("charge-payment"):
+    ...  # this segment's duration is recorded
+```
+</TabItem>
+</Tabs>
+
+<Aside type="note">
+In Python you can also wrap the start command with `opentelemetry-instrument` for auto-instrumentation without code changes; see the official OTel docs for details.
+</Aside>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] All services use OpenTelemetry with clear service names
+- [ ] HTTP calls, databases, and message queues all propagate trace context
+- [ ] A sensible sampling ratio is configured
+- [ ] Logs carry a trace id so you can jump between logs and traces
+- [ ] Span attributes contain no sensitive data

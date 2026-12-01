@@ -1,0 +1,91 @@
+---
+title: Relational vs. NoSQL
+description: "Start with a relational database and introduce NoSQL only with a clear reason; compares where each kind fits, to avoid extremely costly migrations after a wrong choice."
+oneLiner: "Databases fall roughly into two kinds: \"relational\" ones, like Excel tables with a strict format, and \"NoSQL\" ones with free-form data optimized for specific scenarios. Most businesses should start with relational."
+withoutIt: "You pick an unsuitable database from the start, then find it hard to query \"orders linked to users\" or build reports, or consistency breaks as data grows, and migration is extremely costly."
+stage: 建议
+impl:
+  csharp: { lib: "EF Core + PostgreSQL / SQL Server; for NoSQL use MongoDB.Driver", maturity: stable, note: "The most mature ecosystem is relational" }
+  python: { lib: "SQLAlchemy / Django ORM + PostgreSQL; for NoSQL use PyMongo", maturity: stable, note: "Also relational first" }
+sidebar:
+  order: 1
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import Concept from '../../../../components/Concept.astro';
+import Pipeline from '../../../../components/Pipeline.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## Why think it through
+
+The database is the hardest part of a system to replace. Bad code can be rewritten; bad data shapes mean moving millions of rows.
+
+- **Relational** (PostgreSQL, MySQL, SQL Server, and so on): data lives in tables linked by "relations"; they support **transactions** (a group of operations either all succeed or all fail—see [transactions](/en/data/transactions/)) and strong consistency. A good fit for orders, accounts, inventory, and similar business data.
+- **NoSQL**: an umbrella term. Common kinds include:
+  - Document (MongoDB): stores whole JSON-like documents with a flexible shape.
+  - Key-value (Redis): get/set by key, extremely fast, often used as a cache—see [Redis](/en/middleware/redis/).
+  - Search (Elasticsearch): built for full-text search.
+
+## How to do it
+
+1. **Default to PostgreSQL** (or the MySQL / SQL Server your team already knows). It also supports JSON columns, which covers many "flexible shape" needs.
+2. Add NoSQL only with a **clear reason**: full-text search, ultra-fast caching, or data that is naturally "one whole document" with almost no relational queries.
+3. The common pattern is **mixing**: relational as the system of record, Redis for cache, a search engine for search—each does its job.
+
+<Pipeline
+  title="Order of decisions when choosing a database"
+  steps={[
+    {text:"Start with PostgreSQL / MySQL", icon:"🗄️", kind:"start", tone:"good"},
+    {text:"Need full-text search?", kind:"decision", branch:{label:"Yes", text:"Add a search engine", tone:"warn"}},
+    {text:"Need ultra-fast cache?", kind:"decision", branch:{label:"Yes", text:"Add Redis", tone:"warn"}},
+    {text:"Whole documents with few relations?", kind:"decision", branch:{label:"Yes", text:"Consider a document store", tone:"warn"}},
+    {text:"Stay relational", kind:"end", tone:"good"}
+  ]}
+/>
+
+<Aside type="caution" title="The most common pitfall">
+"NoSQL is faster and more modern" is a myth. Many teams pick NoSQL "in case we get big later", then end up hand-joining in application code and hand-enforcing consistency once the business gets complex—not worth it.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+<Tabs syncKey="lang">
+<TabItem label="C#">
+```csharp
+// Relational: EF Core + PostgreSQL (install Npgsql.EntityFrameworkCore.PostgreSQL)
+builder.Services.AddDbContext<AppDb>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// NoSQL example: official MongoDB driver
+var client = new MongoClient("mongodb://localhost:27017");
+var logs = client.GetDatabase("app").GetCollection<BsonDocument>("logs");
+```
+</TabItem>
+<TabItem label="Python">
+```python
+# Relational: SQLAlchemy + PostgreSQL (psycopg driver)
+from sqlalchemy import create_engine
+engine = create_engine("postgresql+psycopg://user:pwd@localhost/app")
+
+# NoSQL example: official MongoDB driver PyMongo
+from pymongo import MongoClient
+logs = MongoClient("mongodb://localhost:27017")["app"]["logs"]
+```
+</TabItem>
+</Tabs>
+
+## Optional component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] Core business data lives in a relational database
+- [ ] Before introducing NoSQL, you can name a concrete reason a relational database cannot solve
+- [ ] Someone owns backups for every database (see [backup and recovery](/en/data/backup-recovery/))
+- [ ] Schema changes go through [migrations](/en/data/migrations/)

@@ -1,0 +1,54 @@
+---
+title: Backend framework
+description: 'Pick the backend language first, then the framework. Compares ASP.NET Core, FastAPI, Django, NestJS, Spring Boot, Go, and more, by how many parts you have to add yourself.'
+oneLiner: 'A framework is the "shell" of a backend: it decides how endpoints are written, how the database is connected, and how users log in. Some come fully furnished (Django), others give only the skeleton (Flask).'
+withoutIt: 'Without a specified framework, the AI may choose a different style each time, or even assemble its own "mini framework" that nobody can maintain later and that cannot reuse proven security and performance solutions.'
+stage: 必须
+impl:
+  csharp: { lib: "ASP.NET Core(Minimal API / Controllers)", maturity: stable, note: "Microsoft's official framework and the only mainstream choice for .NET" }
+  python: { lib: "FastAPI / Django / Flask", maturity: stable, note: "FastAPI for APIs first; choose Django when you need an admin back office" }
+  typescript: { lib: "Fastify / NestJS / Hono; full-stack: Next.js, Nuxt", maturity: stable, note: "NestJS for team collaboration, Fastify for lightweight APIs" }
+  java: { lib: "Spring Boot / Quarkus", maturity: stable, note: "Spring Boot is the de facto enterprise standard" }
+  go: { lib: "net/http + chi / Gin", maturity: stable, note: "Mostly the standard library, with few dependencies" }
+sidebar:
+  order: 0
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Concept from '../../../../components/Concept.astro';
+import ComponentCompare from '../../../../components/ComponentCompare.astro';
+import ImplTable from '../../../../components/ImplTable.astro';
+
+<Concept />
+
+## How to choose
+
+1. **Pick the language first**: language is usually decided by team skills, and it is the premise for almost every later component choice. In the architecture diagram, choose a language first so the framework list is filtered accordingly.
+   - **Python**: broad ecosystem and fast to ship; a natural fit for AI and data work; fill in types with mypy.
+   - **C#**: strong typing, good performance, complete tooling.
+   - **TypeScript**: one language for frontend and backend; Next.js and Nuxt can go full-stack; the dependency ecosystem moves fast, so lean on strict mode and runtime validation.
+   - **Java**: the de facto enterprise backend standard, with the richest ecosystem and talent pool; more boilerplate and higher resource cost.
+   - **Go**: simple to deploy, concurrency-friendly, strong standard library; the ecosystem leans toward "assemble it yourself".
+2. **Do you need a ready-made admin**: internal management systems need lots of CRUD screens; Django's built-in admin saves a lot of time; Spring Boot and NestJS fill the gap through mature ecosystems.
+3. **APIs or pages**: if you mainly serve mini programs, apps, or a frontend, pick an API-first framework (FastAPI, Fastify, Gin, and so on); if the backend also renders pages, see "server-side rendering" and "full-stack frameworks" under [UI approach](/en/frontend/frontend-framework/).
+4. **Team size**: with more people, favor frameworks with stronger conventions (Django, ASP.NET Core Controllers, NestJS, Spring Boot); with fewer people, favor lighter frameworks.
+
+<Aside type="tip">
+The framework choice cascades into many later choices. Django naturally leads to Django ORM and built-in migrations; FastAPI is often paired with SQLAlchemy and Alembic; Spring Boot means Spring Data JPA and Spring Security. The home-page architecture diagram filters out components that do not match the language and framework you pick.
+</Aside>
+
+## Per-language implementation
+
+<ImplTable />
+
+## Component comparison
+
+<ComponentCompare />
+
+## Checklist
+
+- [ ] A framework is explicitly chosen, instead of letting the AI decide afresh each time
+- [ ] The reasons are clear (team familiarity, need for an admin, multi-person collaboration)
+- [ ] Both the framework and the runtime versions are still maintained
+- [ ] The directory layout follows a shared convention and is written into the project docs
+- [ ] Known limitations (see each component's "cons" above) have matching mitigations
