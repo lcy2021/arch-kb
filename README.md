@@ -2,8 +2,6 @@
 
 让 AI 写出稳定、安全、可维护的代码:选定架构与组件,生成 AGENTS.md、skills、CI 门禁与架构决策记录。
 
-站点：https://www.cycontent.top
-
 ## 功能
 
 - 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件,按 AI 工具生成项目文件(AGENTS.md + skills + docs/architecture.md + 启动提示词;选 Cursor 时额外生成 `.cursor/rules/*.mdc`,可打包 zip)
@@ -36,55 +34,20 @@ npm install
 
 搜索仅在 `build` / `preview`（或已部署的站点）中可用，`dev` 下不可用。
 
-可选：如果域名与默认值不同，构建前设置 `SITE_URL`。
+可选：如果站点 URL 与默认值不同，构建前设置 `SITE_URL`。
 
 ```bash
 # Windows PowerShell
-$env:SITE_URL="https://www.cycontent.top"; npm run build
+$env:SITE_URL="https://example.com"; npm run build
 ```
 
 ## 部署
 
 1. 运行 `npm run build`
-2. 把 `dist/` 下的所有文件上传到静态主机 / Nginx 网站根目录
-3. 将域名指向该主机；主站使用 `www.cycontent.top`，裸域建议 301 跳转到 www，且页脚的备案链接可见
+2. 把 `dist/` 下的所有文件上传到静态主机网站根目录
+3. 将域名指向该主机
 
 打包后也可使用现成的压缩包：`arch-kb-dist.zip`（内容为 `dist/`）。
-
-Nginx 配置示例：
-
-```nginx
-server {
-  listen 80;
-  server_name www.cycontent.top;
-  root /var/www/arch-kb;
-  index index.html;
-  location / {
-    try_files $uri $uri/ $uri.html /404.html;
-  }
-}
-
-# 裸域跳转到 www
-server {
-  listen 80;
-  server_name cycontent.top;
-  return 301 https://www.cycontent.top$request_uri;
-}
-```
-
-Caddy 配置示例：
-
-```caddy
-cycontent.top {
-  redir https://www.cycontent.top{uri} permanent
-}
-
-www.cycontent.top {
-  root * /var/www/arch-kb
-  file_server
-  try_files {path} {path}/ {path}.html /404.html
-}
-```
 
 ## 项目结构
 
