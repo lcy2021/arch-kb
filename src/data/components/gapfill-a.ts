@@ -16,7 +16,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'FluentValidation(NuGet 包;具体注册方式以官方文档为准)',
 				recommendedFor: ['api', 'admin', 'shop'],
 			},
 			{
@@ -31,7 +30,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'System.ComponentModel.DataAnnotations(.NET 自带)',
 				recommendedFor: ['webapp', 'admin'],
 			},
 			{
@@ -47,7 +45,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'pydantic(FastAPI 已内置依赖)',
 				recommendedFor: ['api', 'webapp', 'admin'],
 			},
 			{
@@ -63,7 +60,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'py',
-				py: 'DRF Serializer(接口)/ Django Form(页面)',
 				recommendedFor: ['admin', 'webapp'],
 			},
 			{
@@ -96,7 +92,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'AddProblemDetails + IExceptionHandler + UseExceptionHandler(.NET 8+)',
 				recommendedFor: ['api', 'webapp', 'admin', 'shop'],
 			},
 			{
@@ -112,7 +107,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'py',
-				py: 'FastAPI 的 exception_handler(Django REST Framework 项目用其 EXCEPTION_HANDLER 设置)',
 				recommendedFor: ['api', 'webapp'],
 			},
 			{
@@ -144,8 +138,6 @@ export const slots: Slot[] = [
 				avoidWhen: '接口本来就天然幂等(如按 ID 整体替换),不必多此一举。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: '自己写(EF Core + 唯一索引,捕获 DbUpdateException)',
-				py: '自己写(SQLAlchemy + unique 约束,捕获 IntegrityError)',
 				recommendedFor: ['api', 'shop'],
 			},
 			{
@@ -159,8 +151,6 @@ export const slots: Slot[] = [
 				avoidWhen: '涉及金钱且只有 Redis 这一层保护;应同时配合数据库唯一约束。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'StackExchange.Redis(StringSet 带 When.NotExists)',
-				py: 'redis-py(set 带 nx=True 和 ex=过期秒数)',
 				recommendedFor: ['api', 'shop'],
 			},
 			{
@@ -205,8 +195,6 @@ export const slots: Slot[] = [
 				avoidWhen: '百万行以上的大表、信息流、会不断插入新数据的时间线。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'EF Core 的 Skip / Take',
-				py: 'SQLAlchemy 的 offset / limit,或 DRF 的 PageNumberPagination、LimitOffsetPagination',
 				recommendedFor: ['admin', 'webapp'],
 			},
 			{
@@ -220,8 +208,6 @@ export const slots: Slot[] = [
 				avoidWhen: '产品要求"跳转到第 N 页"或显示页码导航。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: '自己写(Where 条件 + OrderBy + Take)',
-				py: 'DRF 内置 CursorPagination;FastAPI 需自己写',
 				recommendedFor: ['api', 'webapp', 'shop'],
 			},
 			{
@@ -235,8 +221,6 @@ export const slots: Slot[] = [
 				avoidWhen: '大表或信息流场景,用户并不关心总数。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'EF Core 的 CountAsync + Skip / Take',
-				py: 'SQLAlchemy 的 count + offset / limit,或 DRF 的 PageNumberPagination(响应自带 count)',
 				recommendedFor: ['admin', 'shop'],
 			},
 		],
@@ -256,7 +240,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'Microsoft.Extensions.Http.Resilience(AddStandardResilienceHandler)',
 				recommendedFor: ['api', 'webapp', 'shop'],
 			},
 			{
@@ -271,7 +254,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'Polly(NuGet 包;v8 起使用 ResiliencePipeline,以官方文档为准)',
 				recommendedFor: ['api', 'shop'],
 			},
 			{
@@ -286,7 +268,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'httpx(timeout 参数)+ tenacity(retry 装饰器)',
 				recommendedFor: ['api', 'webapp'],
 			},
 			{
@@ -318,8 +299,6 @@ export const slots: Slot[] = [
 				avoidWhen: '对网址稳定性要求极高,希望地址永远不变。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'Asp.Versioning(路径版本读取器 UrlSegmentApiVersionReader)',
-				py: 'FastAPI 的 APIRouter(prefix="/v1"),或 DRF 的 URLPathVersioning',
 				recommendedFor: ['api', 'shop', 'webapp'],
 			},
 			{
@@ -333,8 +312,6 @@ export const slots: Slot[] = [
 				avoidWhen: '面向初学者或需要在浏览器里直接试用的接口。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'Asp.Versioning(HeaderApiVersionReader)',
-				py: 'DRF 的 AcceptHeaderVersioning 等;FastAPI 需自己读请求头并分发',
 				recommendedFor: ['api'],
 			},
 			{
@@ -348,8 +325,6 @@ export const slots: Slot[] = [
 				avoidWhen: '依赖 CDN 或网关缓存、而且没法按参数区分缓存的场景。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'Asp.Versioning(QueryStringApiVersionReader,默认参数名 api-version)',
-				py: 'DRF 的 QueryParameterVersioning;FastAPI 需自己读参数并分发',
 				recommendedFor: ['api'],
 			},
 		],

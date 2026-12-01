@@ -15,8 +15,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只有一台 2G 的小服务器且业务很简单,或需要处理每秒几十万条的日志流。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'RabbitMQ.Client,或封装库 MassTransit',
-				py: 'pika,或 Celery(以 RabbitMQ 为 broker)',
 				recommendedFor: ['api', 'shop'],
 			},
 			{
@@ -30,8 +28,6 @@ export const slots: Slot[] = [
 				avoidWhen: '业务量小、团队没人懂运维,只是想发个邮件或处理订单通知。',
 				ops: 'high',
 				cost: '免费开源',
-				cs: 'Confluent.Kafka',
-				py: 'confluent-kafka 或 kafka-python',
 				recommendedFor: [],
 			},
 			{
@@ -45,8 +41,6 @@ export const slots: Slot[] = [
 				avoidWhen: '消息丢失会造成金钱损失(如支付通知),或消息会大量堆积。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'StackExchange.Redis',
-				py: 'redis-py',
 				recommendedFor: ['webapp', 'admin'],
 			},
 			{
@@ -79,7 +73,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'Hangfire(配合数据库存储)',
 				recommendedFor: ['webapp', 'admin', 'shop'],
 			},
 			{
@@ -94,7 +87,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'Quartz.NET',
 				recommendedFor: ['admin'],
 			},
 			{
@@ -109,7 +101,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: '继承 BackgroundService,在 ExecuteAsync 中循环执行',
 				recommendedFor: [],
 			},
 			{
@@ -124,7 +115,6 @@ export const slots: Slot[] = [
 				ops: 'mid',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'celery(以 Redis 或 RabbitMQ 为 broker)',
 				recommendedFor: ['webapp', 'api', 'shop'],
 			},
 			{
@@ -139,7 +129,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'APScheduler',
 				recommendedFor: ['admin'],
 			},
 			{
@@ -154,7 +143,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'ARQ(适合异步框架如 FastAPI)或 RQ',
 				recommendedFor: ['webapp'],
 			},
 			{
@@ -186,8 +174,6 @@ export const slots: Slot[] = [
 				avoidWhen: '团队没人能维护,或需要高可用却无法自己搭集群。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'StackExchange.Redis',
-				py: 'redis-py',
 				recommendedFor: ['webapp', 'api', 'shop'],
 			},
 			{
@@ -201,8 +187,6 @@ export const slots: Slot[] = [
 				avoidWhen: '依赖某些 Redis 专有的新功能或商业模块。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: '使用 Redis 客户端(如 StackExchange.Redis)连接',
-				py: '使用 Redis 客户端(如 redis-py)连接',
 				recommendedFor: [],
 			},
 			{
@@ -216,8 +200,6 @@ export const slots: Slot[] = [
 				avoidWhen: '预算极紧,或项目只是个人小站。',
 				ops: 'low',
 				cost: '按量付费',
-				cs: 'StackExchange.Redis',
-				py: 'redis-py',
 				recommendedFor: ['shop', 'webapp', 'api'],
 			},
 		],
@@ -236,8 +218,6 @@ export const slots: Slot[] = [
 				avoidWhen: '有多台服务器且要求数据一致,或缓存内容很大。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'IMemoryCache(.NET 内置)',
-				py: '标准库 functools.lru_cache,或 cachetools',
 				recommendedFor: ['admin'],
 			},
 			{
@@ -251,8 +231,6 @@ export const slots: Slot[] = [
 				avoidWhen: '单机小项目,数据量和访问量都很小。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'IDistributedCache + Redis 实现,或 StackExchange.Redis',
-				py: 'redis-py,或框架缓存后端(如 Django 缓存配置 Redis)',
 				recommendedFor: ['webapp', 'api', 'shop'],
 			},
 			{
@@ -266,8 +244,6 @@ export const slots: Slot[] = [
 				avoidWhen: '内容因人而异(如个人订单、余额)或必须实时准确。',
 				ops: 'low',
 				cost: '按量付费',
-				cs: '通过响应头(Cache-Control)或 ResponseCaching 中间件设置',
-				py: '通过响应头(Cache-Control)设置',
 				recommendedFor: ['shop'],
 			},
 			{
@@ -299,8 +275,6 @@ export const slots: Slot[] = [
 				avoidWhen: '数据量小、服务器配置低,或只需要简单关键字搜索。',
 				ops: 'high',
 				cost: '免费开源',
-				cs: 'Elastic.Clients.Elasticsearch',
-				py: 'elasticsearch(官方 Python 客户端)',
 				recommendedFor: ['shop'],
 			},
 			{
@@ -314,8 +288,6 @@ export const slots: Slot[] = [
 				avoidWhen: '数据量小,或团队没人维护集群。',
 				ops: 'high',
 				cost: '免费开源',
-				cs: 'OpenSearch.Client(或 OpenSearch.Net)',
-				py: 'opensearch-py',
 				recommendedFor: [],
 			},
 			{
@@ -329,8 +301,6 @@ export const slots: Slot[] = [
 				avoidWhen: '需要复杂统计分析,或数据量非常大。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'Meilisearch .NET SDK',
-				py: 'meilisearch(官方 Python 客户端)',
 				recommendedFor: ['shop'],
 			},
 			{
@@ -344,8 +314,6 @@ export const slots: Slot[] = [
 				avoidWhen: '数据量很大且内存预算有限,或需要日志分析类功能。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: '社区维护的 .NET 客户端(以官方文档为准)',
-				py: 'typesense(官方 Python 客户端)',
 				recommendedFor: [],
 			},
 			{
@@ -359,8 +327,6 @@ export const slots: Slot[] = [
 				avoidWhen: '搜索体验是核心卖点,或数据量很大、搜索访问频繁。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: '通过 EF Core 或原生 SQL 调用数据库全文检索函数',
-				py: '通过 ORM 或原生 SQL 调用数据库全文检索函数',
 				recommendedFor: ['webapp', 'admin', 'api'],
 			},
 		],
@@ -379,8 +345,6 @@ export const slots: Slot[] = [
 				avoidWhen: '主要用户在海外,或项目不使用阿里云生态。',
 				ops: 'low',
 				cost: '按量付费',
-				cs: 'Aliyun.OSS.SDK',
-				py: 'oss2',
 				recommendedFor: ['webapp', 'api', 'shop'],
 			},
 			{
@@ -394,8 +358,6 @@ export const slots: Slot[] = [
 				avoidWhen: '项目不使用腾讯云。',
 				ops: 'low',
 				cost: '按量付费',
-				cs: '腾讯云官方 COS SDK(.NET 版)',
-				py: 'cos-python-sdk-v5',
 				recommendedFor: ['api', 'webapp'],
 			},
 			{
@@ -409,8 +371,6 @@ export const slots: Slot[] = [
 				avoidWhen: '主要用户在国内且没有使用 AWS。',
 				ops: 'low',
 				cost: '按量付费',
-				cs: 'AWSSDK.S3',
-				py: 'boto3',
 				recommendedFor: [],
 			},
 			{
@@ -424,8 +384,6 @@ export const slots: Slot[] = [
 				avoidWhen: '没人负责运维,又不能接受文件丢失的风险。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'Minio 或 AWSSDK.S3(S3 兼容)',
-				py: 'minio 或 boto3(S3 兼容)',
 				recommendedFor: ['admin'],
 			},
 			{
@@ -457,8 +415,6 @@ export const slots: Slot[] = [
 				avoidWhen: '团队只熟悉 MySQL 且项目很简单,或已有强依赖其他数据库的系统。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'Npgsql(EF Core 使用 Npgsql 提供程序)',
-				py: 'psycopg,或通过 SQLAlchemy / Django ORM',
 				recommendedFor: ['webapp', 'api', 'shop', 'admin'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
@@ -473,8 +429,6 @@ export const slots: Slot[] = [
 				avoidWhen: '需要复杂分析查询或大量 JSON/全文检索等高级功能。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'MySqlConnector 或 Pomelo.EntityFrameworkCore.MySql',
-				py: 'mysqlclient 或 PyMySQL,或通过 SQLAlchemy / Django ORM',
 				recommendedFor: ['shop', 'webapp'],
 			},
 			{
@@ -489,7 +443,6 @@ export const slots: Slot[] = [
 				ops: 'mid',
 				cost: '订阅收费',
 				lang: 'cs',
-				cs: 'EF Core 的 SqlServer 提供程序(Microsoft.Data.SqlClient)',
 				recommendedFor: ['admin'],
 			},
 			{
@@ -503,8 +456,6 @@ export const slots: Slot[] = [
 				avoidWhen: '有多个用户同时频繁写入,或需要多台服务器访问同一个库。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'Microsoft.Data.Sqlite(EF Core 也支持)',
-				py: '标准库 sqlite3,或 SQLAlchemy / Django ORM',
 				recommendedFor: [],
 			},
 			{
@@ -518,8 +469,6 @@ export const slots: Slot[] = [
 				avoidWhen: '订单、支付等需要强一致和复杂关联的业务,优先考虑关系型数据库。',
 				ops: 'mid',
 				cost: '免费额度+付费',
-				cs: 'MongoDB.Driver',
-				py: 'pymongo',
 				recommendedFor: [],
 			},
 		],
@@ -539,7 +488,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'dotnet ef migrations(EF Core 工具)',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
@@ -555,7 +503,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'DbUp',
 				recommendedFor: ['shop'],
 			},
 			{
@@ -571,7 +518,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'alembic(配合 SQLAlchemy)',
 				recommendedFor: ['api', 'webapp', 'shop'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
@@ -588,7 +534,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'py',
-				py: 'python manage.py makemigrations / migrate',
 				recommendedFor: ['webapp', 'admin', 'shop'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
@@ -666,8 +611,6 @@ export const slots: Slot[] = [
 				avoidWhen: '数据库压力还不大,先优化索引和缓存更划算。',
 				ops: 'mid',
 				cost: '随框架免费',
-				cs: '配置两个 DbContext 或连接字符串,按场景选择',
-				py: 'Django 可用 DATABASE_ROUTERS,SQLAlchemy 可自定义会话绑定',
 				recommendedFor: [],
 			},
 			{

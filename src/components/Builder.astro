@@ -114,8 +114,8 @@ const payload = {
 	<section class="output">
 		<h2>{t('交给 AI', 'Hand it to AI')}</h2>
 		<p class="out-hint">{locale === 'en'
-			? (<>This generates a set of engineering files for your repo, not a one-off prompt: <b>AGENTS.md</b> carries long-lived constraints, <b>docs/architecture.md</b> records decisions and phasing, <b>skills</b> are on-demand how-to checklists, <b>CI and config</b> turn constraints into machine checks, and a kickoff prompt gets AI started.</>)
-			: (<>生成的是一套放进仓库的工程文件,而不是一段一次性提示词:<b>AGENTS.md</b> 承载长期约束,<b>docs/architecture.md</b> 记录选型决策与分期,<b>skills</b> 提供按需加载的做法清单,<b>CI 与配置</b>把约束变成机器检查,最后用启动提示词让 AI 开工。</>)}</p>
+			? (<>This generates a set of engineering files for your repo, not a one-off prompt: <b>AGENTS.md</b> carries the stack, long-lived constraints and phasing, <b>skills</b> are on-demand how-to checklists, <b>CI and config</b> turn constraints into machine checks, and a kickoff prompt gets AI started.</>)
+			: (<>生成的是一套放进仓库的工程文件,而不是一段一次性提示词:<b>AGENTS.md</b> 承载技术栈、长期约束与实施分期,<b>skills</b> 提供按需加载的做法清单,<b>CI 与配置</b>把约束变成机器检查,最后用启动提示词让 AI 开工。</>)}</p>
 		<div class="out-opts tb-group tb-tpl">
 			<span class="tb-label">{t('选择 AI 工具', 'Choose an AI tool')}</span>
 			<div class="seg" id="toolSeg">
@@ -189,7 +189,7 @@ const payload = {
 		if (slug === FE_SLUG) {
 			if (fw?.ui === 'builtin') return o.group === 'builtin';
 			if (o.group === 'builtin') return false;
-			if (!state[FW_SLUG]?.on && (o.group === 'ssr' || o.group === 'none')) return false; // 没有后端就谈不上服务端渲染
+			if (!state[FW_SLUG]?.on && o.group === 'ssr') return false; // 没有后端就谈不上服务端渲染
 		}
 		return true;
 	};

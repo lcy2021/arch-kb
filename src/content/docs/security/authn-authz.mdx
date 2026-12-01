@@ -8,6 +8,9 @@ sidebar: { order: 1 }
 impl:
   csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "官方方案,授权用 Policy" }
   python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "密码哈希用 argon2 或 bcrypt" }
+  typescript: { lib: "passport + 会话 / JWT 策略", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "alexedwards/scs", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -15,7 +18,6 @@ import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -48,9 +50,12 @@ import ImplTable from '../../../components/ImplTable.astro';
   ]}
 />
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -82,15 +87,59 @@ def get_order(order_id: int, user: User = Depends(get_current_user), db: Session
     return order
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import passport from "passport";
+
+app.get("/orders/:id", passport.authenticate("jwt", { session: false }), async (req, res) => {
+  const user = req.user as { id: number };
+  const order = await db.order.findFirst({
+    where: { id: Number(req.params.id), userId: user.id }, // 授权:属于当前用户
+  });
+  if (!order) return res.status(404).end();              // 越权也返回 404
+  return res.json(order);
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+async fn get_order(
+    Path(id): Path<i64>,
+    user: AuthUser,                                      // 提取器内部校验 JWT
+    State(db): State<PgPool>,
+) -> Result<Json<Order>, StatusCode> {
+    let order = sqlx::query_as::<_, Order>(
+        "SELECT * FROM orders WHERE id = $1 AND user_id = $2",
+    )
+    .bind(id)
+    .bind(user.id)
+    .fetch_optional(&db)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    order.map(Json).ok_or(StatusCode::NOT_FOUND)         // 越权也返回 404
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func getOrder(c *gin.Context) {
+    user := currentUser(c)                               // 中间件已校验 JWT
+    id := c.Param("id")
+    var order Order
+    err := db.Where("id = ? AND user_id = ?", id, user.ID).First(&order).Error
+    if errors.Is(err, gorm.ErrRecordNotFound) {
+        c.Status(http.StatusNotFound)                    // 越权也返回 404
+        return
+    }
+    c.JSON(http.StatusOK, order)
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 越权时返回 404 而不是 403,可以避免泄露"这个资源存在"。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

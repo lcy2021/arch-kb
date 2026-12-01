@@ -7,6 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "EF Core (SaveChanges is transactional by default / BeginTransactionAsync)", maturity: stable }
   python: { lib: "SQLAlchemy (Session.begin) / Django (transaction.atomic)", maturity: stable }
+  typescript: { lib: "Prisma $transaction;Drizzle db.transaction()", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "SQLx begin / commit; rollback", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "database/sql pgx BeginTx; defer Rollback", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 4
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -57,9 +59,12 @@ Transactions give four classic guarantees (ACID for short):
 - A transaction that spans multiple services or databases is beyond ordinary local transactions—you need another approach (for example eventual consistency via a message queue; see [message queue](/en/middleware/message-queue/)).
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -98,11 +103,59 @@ with Session(engine) as session:
 #     ...
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
+
+await prisma.$transaction(async (tx) => {
+  await tx.account.update({
+    where: { id: fromId },
+    data: { balance: { decrement: 100 } },
+  });
+  await tx.account.update({
+    where: { id: toId },
+    data: { balance: { increment: 100 } },
+  });
+}); // exiting cleanly commits; throwing rolls back
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+let mut tx = pool.begin().await?;
+sqlx::query("UPDATE accounts SET balance = balance - $1 WHERE id = $2")
+    .bind(100)
+    .bind(from_id)
+    .execute(&mut *tx)
+    .await?;
+sqlx::query("UPDATE accounts SET balance = balance + $1 WHERE id = $2")
+    .bind(100)
+    .bind(to_id)
+    .execute(&mut *tx)
+    .await?;
+tx.commit().await?; // on error, skip commit; rollback happens when the connection returns
+```
+</TabItem>
+<TabItem label="Go">
+```go
+err := db.Transaction(func(tx *gorm.DB) error {
+	var from, to Account
+	if err := tx.First(&from, fromID).Error; err != nil {
+		return err
+	}
+	if err := tx.First(&to, toID).Error; err != nil {
+		return err
+	}
+	from.Balance -= 100
+	to.Balance += 100
+	if err := tx.Save(&from).Error; err != nil {
+		return err
+	}
+	return tx.Save(&to).Error // nil commits; a returned error rolls back
+})
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

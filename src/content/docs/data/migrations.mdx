@@ -7,6 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "EF Core Migrations", maturity: stable, note: "微软官方,随 EF Core 提供" }
   python: { lib: "Alembic(配 SQLAlchemy)", maturity: stable, note: "Django 项目用自带 migrations" }
+  typescript: { lib: "prisma migrate", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "sqlx-cli (sqlx migrate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "pressly/goose", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 2 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -47,9 +49,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 删除列、改字段类型会丢数据。生产环境应分多步:先加新列 → 双写 → 迁移数据 → 再删旧列。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -66,11 +71,54 @@ alembic revision --autogenerate -m "add user email"   # 生成迁移
 alembic upgrade head                                   # 应用迁移
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { execSync } from "node:child_process";
+
+// Prisma:根据 schema.prisma 生成迁移并应用到本地库
+execSync("npx prisma migrate dev --name add_user_email", { stdio: "inherit" });
+
+// 生产:只应用已提交的迁移,不再生成
+// npx prisma migrate deploy
+
+// Drizzle 对应:
+// npx drizzle-kit generate
+// npx drizzle-kit migrate
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+// SQLx:迁移文件放在 migrations/,文件名带时间戳
+// sqlx migrate add add_user_email
+// sqlx migrate run
+use sqlx::postgres::PgPoolOptions;
+
+let pool = PgPoolOptions::new()
+    .connect(&std::env::var("DATABASE_URL")?)
+    .await?;
+sqlx::migrate!("./migrations").run(&pool).await?;
+// 破坏性变更(删列/改类型)分步进行,生产前先备份
+```
+</TabItem>
+<TabItem label="Go">
+```go
+// Goose:迁移文件放在 migrations/
+// goose -dir migrations postgres "$DATABASE_URL" create add_user_email sql
+// goose -dir migrations postgres "$DATABASE_URL" up
+import (
+	"database/sql"
+	"log"
+	"os"
+	"github.com/pressly/goose/v3"
+)
+
+db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
+if err := goose.Up(db, "migrations"); err != nil {
+	log.Fatal(err)
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "EF Core with two DbContexts (read/write) or a database proxy", maturity: growing, note: "No built-in automatic routing; you must separate read and write connections yourself" }
   python: { lib: "SQLAlchemy with two engines; Django's DATABASE_ROUTERS", maturity: stable, note: "Django has a built-in multi-database routing mechanism" }
+  typescript: { lib: "/ PrismaClient, @prisma/extension-read-replicas", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "SQLx ,", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "*sql.DB,", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 8
 ---
@@ -15,7 +18,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -50,9 +52,12 @@ Sync takes time (usually milliseconds to seconds). A user who just submitted an 
 Get [indexes](/en/data/indexing/) and [caching](/en/performance/caching/) right first—they usually carry a lot of traffic. Read/write splitting adds ops and code complexity; introduce it only when read pressure is the real bottleneck.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -83,11 +88,53 @@ class PrimaryReplicaRouter:
 ```
 With SQLAlchemy, create two `engine`s and pick one when opening a Session, depending on the scenario.
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { PrismaClient } from "@prisma/client";
+
+const writeDb = new PrismaClient({
+  datasources: { db: { url: process.env.DATABASE_URL } },
+});
+const readDb = new PrismaClient({
+  datasources: { db: { url: process.env.DATABASE_REPLICA_URL } },
+});
+
+// Inject readDb into query services and writeDb into command services
+export const db = { read: readDb, write: writeDb };
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use sqlx::postgres::PgPoolOptions;
+
+let write_db = PgPoolOptions::new()
+    .connect(&std::env::var("DATABASE_URL")?)
+    .await?;
+let read_db = PgPoolOptions::new()
+    .connect(&std::env::var("DATABASE_REPLICA_URL")?)
+    .await?;
+// Queries use &read_db, commands use &write_db; read-after-write still hits the primary
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+	"os"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+writeDB, err := gorm.Open(postgres.Open(os.Getenv("DATABASE_URL")), &gorm.Config{})
+readDB, err := gorm.Open(postgres.Open(os.Getenv("DATABASE_REPLICA_URL")), &gorm.Config{})
+
+// Inject readDB into query services and writeDB into command services
+func queryOrders(read *gorm.DB) ([]Order, error) {
+	var orders []Order
+	return orders, read.Find(&orders).Error
+}
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

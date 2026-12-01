@@ -8,13 +8,15 @@ sidebar: { order: 3 }
 impl:
   csharp: { lib: "Cookie authentication (built in) / Microsoft.AspNetCore.Authentication.JwtBearer", maturity: stable, note: "Both are official solutions" }
   python: { lib: "Django Session / PyJWT / FastAPI dependencies", maturity: stable, note: "Django defaults to cookie sessions" }
+  typescript: { lib: "@fastify/session express-session;Next.js iron-session", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "tower-sessions( 、Redis SQL)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "alexedwards/scs gorilla/sessions", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -66,9 +68,12 @@ import ImplTable from '../../../../components/ImplTable.astro';
 Storing a JWT in browser `localStorage` means that if the page has an XSS vulnerability, the token can be stolen directly. In browser scenarios, prefer an HttpOnly Cookie.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -110,15 +115,65 @@ def read_token(token: str) -> dict:
     return jwt.decode(token, SECRET, algorithms=["HS256"])
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import jwt from "jsonwebtoken";
+
+const SECRET = process.env.JWT_SECRET!;                  // read from an environment variable or a secrets service
+
+function makeToken(userId: number): string {
+  return jwt.sign({ sub: String(userId) }, SECRET, {
+    algorithm: "HS256",
+    expiresIn: "15m",
+  });
+}
+function readToken(token: string) {
+  // Explicitly allow only these algorithms; expiry throws TokenExpiredError
+  return jwt.verify(token, SECRET, { algorithms: ["HS256"] });
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Claims { sub: String, exp: usize }
+
+fn make_token(user_id: i64, secret: &[u8]) -> anyhow::Result<String> {
+    let claims = Claims { sub: user_id.to_string(), exp: now_plus_secs(15 * 60) };
+    Ok(encode(&Header::new(Algorithm::HS256), &claims, &EncodingKey::from_secret(secret))?)
+}
+fn read_token(token: &str, secret: &[u8]) -> anyhow::Result<Claims> {
+    let v = Validation::new(Algorithm::HS256);            // allow only this algorithm
+    Ok(decode::<Claims>(token, &DecodingKey::from_secret(secret), &v)?.claims)
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+sessionManager := scs.New()
+sessionManager.Lifetime = 8 * time.Hour
+sessionManager.Cookie.HttpOnly = true
+sessionManager.Cookie.Secure = true
+sessionManager.Cookie.SameSite = http.SameSiteLaxMode
+
+func login(w http.ResponseWriter, r *http.Request) {
+    sessionManager.Put(r.Context(), "user_id", userID)   // server-side session; do not put secrets in the cookie
+}
+
+func me(w http.ResponseWriter, r *http.Request) {
+    userID := sessionManager.GetInt64(r.Context(), "user_id")
+    fmt.Fprint(w, userID)
+}
+```
+You can also issue short-lived access tokens with `github.com/golang-jwt/jwt/v5`; lock verification to `SigningMethodHS256`.
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Django Session defaults to the database; enablement and Cookie security options (`SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, `SESSION_COOKIE_SAMESITE`) are configured in settings. When session volume is high, store them in [Redis](/en/middleware/redis/).
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

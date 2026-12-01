@@ -7,6 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "Built-in database backup (SQL Server BACKUP / pg_dump, etc.) or automatic backups from a cloud database", maturity: stable, note: "Backups happen at the database layer, independent of the application language" }
   python: { lib: "pg_dump / mysqldump or automatic cloud database backups, schedulable with scripts", maturity: stable, note: "Also independent of the language" }
+  typescript: { lib: "dump + (Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "dump + (Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "dump + (Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 7
 ---
@@ -15,7 +18,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -52,11 +54,14 @@ Two key metrics:
 - Keeping backups on the same disk as the database: when the disk dies, both are gone.
 </Aside>
 
+
+## Component comparison
+
+<ComponentCompare />
+
 ## Per-language implementation
 
 Backups are a database and ops concern; they are largely independent of the application language.
-
-<ImplTable />
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -81,11 +86,60 @@ with open(name, "wb") as f:
 # Prefer PGPASSWORD or .pgpass for the password; do not hardcode it
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+// Schedule the system backup command from a script (pg_dump must be installed)
+import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
+
+const name = `app_${new Date().toISOString().slice(0, 10)}.dump`;
+const child = spawn("pg_dump", ["-Fc", "-h", "db", "-U", "app", "app"], {
+  stdio: ["ignore", "pipe", "inherit"],
+  env: { ...process.env }, // Prefer PGPASSWORD or .pgpass; do not hardcode it
+});
+child.stdout.pipe(createWriteStream(name));
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+// Schedule the system backup command from a script (pg_dump must be installed)
+use std::fs::File;
+use std::process::{Command, Stdio};
+use chrono::Local;
+
+let name = format!("app_{}.dump", Local::now().format("%Y-%m-%d"));
+let file = File::create(&name)?;
+let status = Command::new("pg_dump")
+    .args(["-Fc", "-h", "db", "-U", "app", "app"])
+    .stdout(Stdio::from(file))
+    .status()?;
+assert!(status.success());
+// Prefer PGPASSWORD or .pgpass for the password; do not hardcode it
+```
+</TabItem>
+<TabItem label="Go">
+```go
+// Schedule the system backup command from a script (pg_dump must be installed)
+import (
+	"os"
+	"os/exec"
+	"time"
+)
+
+func dump() error {
+	name := "app_" + time.Now().Format("2006-01-02") + ".dump"
+	f, err := os.Create(name)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	cmd := exec.Command("pg_dump", "-Fc", "-h", "db", "-U", "app", "app")
+	cmd.Stdout = f // Prefer PGPASSWORD or .pgpass; do not hardcode it
+	return cmd.Run()
+}
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

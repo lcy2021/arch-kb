@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "Kubernetes / cloud platform deployment + Microsoft.FeatureManagement", maturity: stable, note: "The platform provides deployment strategies; feature flags can use the official library" }
   python: { lib: "Kubernetes / cloud platform deployment + hand-written flags or Unleash / OpenFeature clients", maturity: growing, note: "Python has no unified mainstream feature flag library yet" }
+  typescript: { lib: "( )(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "( )(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "( )(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -63,9 +65,12 @@ import ImplTable from '../../../../components/ImplTable.astro';
 - **Only checking that the process is up**, not business metrics: if the process is fine but the order-failure rate doubles, you should still roll back.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 Rolling, blue-green, and canary are mostly handled by the **deployment platform** (Kubernetes, cloud services, and so on) and have little to do with language. In code, what you mainly implement is **feature flags**:
 
@@ -97,15 +102,62 @@ def checkout():
     return "Old checkout flow"
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+
+const app = express();
+
+function isEnabled(flag: string): boolean {
+  // Simplest approach: read an environment variable; introduce a dedicated flag service when you need per-user rollout
+  return process.env[`FEATURE_${flag.toUpperCase()}`] === "true";
+}
+
+app.get("/checkout", (_req, res) => {
+  res.send(isEnabled("new_checkout") ? "New checkout flow" : "Old checkout flow");
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{routing::get, Router};
+use std::env;
+
+fn is_enabled(flag: &str) -> bool {
+    // Simplest approach: read an environment variable
+    env::var(format!("FEATURE_{}", flag.to_uppercase()))
+        .map(|v| v == "true")
+        .unwrap_or(false)
+}
+
+async fn checkout() -> &'static str {
+    if is_enabled("new_checkout") { "New checkout flow" } else { "Old checkout flow" }
+}
+
+let app = Router::new().route("/checkout", get(checkout));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func isEnabled(flag string) bool {
+    // Simplest approach: read an environment variable
+    return strings.ToLower(os.Getenv("FEATURE_"+strings.ToUpper(flag))) == "true"
+}
+
+func checkout(w http.ResponseWriter, _ *http.Request) {
+    if isEnabled("new_checkout") {
+        w.Write([]byte("New checkout flow"))
+        return
+    }
+    w.Write([]byte("Old checkout flow"))
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Environment-variable flags usually need a restart to take effect. When you need instant toggles without restart, or percentage rollout per user, use a dedicated flag service (such as Unleash, or via the OpenFeature standard).
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

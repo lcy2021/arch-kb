@@ -7,6 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "EF Core(SaveChanges 默认事务 / BeginTransactionAsync)", maturity: stable }
   python: { lib: "SQLAlchemy(Session.begin)/ Django(transaction.atomic)", maturity: stable }
+  typescript: { lib: "Prisma 的 $transaction;Drizzle 的 db.transaction()", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "SQLx 的 begin / commit;错误路径必须 rollback", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "database/sql 或 pgx 的 BeginTx;务必 defer Rollback", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar:
   order: 4
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -57,9 +59,12 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 事务跨了多个服务或多个数据库,普通事务管不了,需要别的方案(如消息队列最终一致,见 [消息队列](/middleware/message-queue/))。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -98,11 +103,59 @@ with Session(engine) as session:
 #     ...
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
+
+await prisma.$transaction(async (tx) => {
+  await tx.account.update({
+    where: { id: fromId },
+    data: { balance: { decrement: 100 } },
+  });
+  await tx.account.update({
+    where: { id: toId },
+    data: { balance: { increment: 100 } },
+  });
+}); // 正常结束自动提交,抛错自动回滚
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+let mut tx = pool.begin().await?;
+sqlx::query("UPDATE accounts SET balance = balance - $1 WHERE id = $2")
+    .bind(100)
+    .bind(from_id)
+    .execute(&mut *tx)
+    .await?;
+sqlx::query("UPDATE accounts SET balance = balance + $1 WHERE id = $2")
+    .bind(100)
+    .bind(to_id)
+    .execute(&mut *tx)
+    .await?;
+tx.commit().await?; // 出错不提交,连接归还时自动回滚
+```
+</TabItem>
+<TabItem label="Go">
+```go
+err := db.Transaction(func(tx *gorm.DB) error {
+	var from, to Account
+	if err := tx.First(&from, fromID).Error; err != nil {
+		return err
+	}
+	if err := tx.First(&to, toID).Error; err != nil {
+		return err
+	}
+	from.Balance -= 100
+	to.Balance += 100
+	if err := tx.Save(&from).Error; err != nil {
+		return err
+	}
+	return tx.Save(&to).Error // 返回 nil 提交,返回 error 回滚
+})
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

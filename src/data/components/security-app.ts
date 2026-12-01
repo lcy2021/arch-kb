@@ -16,7 +16,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'Microsoft.AspNetCore.Identity(框架自带)',
 				recommendedFor: ['webapp', 'admin', 'api', 'shop'],
 			},
 			{
@@ -32,7 +31,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'py',
-				py: 'Django 自带 django.contrib.auth;FastAPI 可用 FastAPI Users',
 				recommendedFor: ['webapp', 'admin', 'api', 'shop'],
 			},
 			{
@@ -90,8 +88,6 @@ export const slots: Slot[] = [
 				avoidWhen: '主要客户端是小程序或原生 App,或后端要拆成很多独立服务。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'ASP.NET Core Cookie 认证(框架自带)',
-				py: 'Django 自带 session;FastAPI 可用 Starlette 的会话中间件',
 				recommendedFor: ['webapp', 'admin', 'shop'],
 			},
 			{
@@ -105,8 +101,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只是普通网站,没有特殊需要时用 Cookie 会话更省事。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'Microsoft.AspNetCore.Authentication.JwtBearer',
-				py: 'PyJWT 等 JWT 库',
 				recommendedFor: ['api'],
 			},
 			{
@@ -177,8 +171,6 @@ export const slots: Slot[] = [
 				avoidWhen: '需要接很多平台,或要多个系统共用登录。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'ASP.NET Core 的外部登录(AddOAuth)机制,部分平台有社区封装包',
-				py: 'Authlib 等 OAuth 库',
 				recommendedFor: ['webapp', 'api'],
 			},
 		],
@@ -197,8 +189,6 @@ export const slots: Slot[] = [
 				avoidWhen: '角色会变多、需要经常调整谁能做什么。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'ASP.NET Core 的 [Authorize(Roles = "...")]',
-				py: 'Django 的 is_staff / 分组,或自己写依赖项检查',
 				recommendedFor: ['webapp'],
 			},
 			{
@@ -212,8 +202,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只有两三种身份的小项目,这样做过度设计。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'ASP.NET Core 的策略授权(Policy)配合自建权限表',
-				py: 'Django 自带的权限与分组模型',
 				recommendedFor: ['admin', 'shop'],
 			},
 			{
@@ -227,7 +215,6 @@ export const slots: Slot[] = [
 				avoidWhen: '规则很简单,用角色就能解决。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'ASP.NET Core 的资源授权(IAuthorizationService)',
 				recommendedFor: ['webapp', 'api'],
 			},
 			{
@@ -241,8 +228,6 @@ export const slots: Slot[] = [
 				avoidWhen: '权限需求简单,用角色表就够。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'Casbin.NET;OpenFGA 有官方 .NET SDK',
-				py: 'PyCasbin;OpenFGA 有官方 Python SDK',
 				recommendedFor: ['admin'],
 			},
 		],
@@ -261,8 +246,6 @@ export const slots: Slot[] = [
 				avoidWhen: '多人协作、服务器很多,或需要审计谁接触过密钥。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: '.NET 配置系统可直接读取环境变量',
-				py: 'os.environ',
 				recommendedFor: [],
 			},
 			{
@@ -276,8 +259,6 @@ export const slots: Slot[] = [
 				avoidWhen: '合规要求严格,需要完整审计和自动轮换。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: '.NET 的 User Secrets(本地开发)加环境变量',
-				py: 'python-dotenv 或 pydantic-settings',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -291,8 +272,6 @@ export const slots: Slot[] = [
 				avoidWhen: '小团队、没有运维人员。',
 				ops: 'high',
 				cost: '免费开源',
-				cs: '社区 .NET 客户端 VaultSharp',
-				py: 'hvac',
 				recommendedFor: ['shop'],
 			},
 			{
@@ -382,7 +361,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'Microsoft.EntityFrameworkCore',
 				recommendedFor: ['webapp', 'admin', 'shop', 'api'],
 			},
 			{
@@ -397,7 +375,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'Dapper',
 				recommendedFor: ['api'],
 			},
 			{
@@ -413,7 +390,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'SQLAlchemy,迁移可用 Alembic',
 				recommendedFor: ['api', 'webapp'],
 			},
 			{
@@ -429,7 +405,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'py',
-				py: 'django.db.models(Django 自带)',
 				recommendedFor: ['webapp', 'admin', 'shop'],
 			},
 			{

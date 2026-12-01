@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "No unified solution: pick connections by shard key yourself, or use built-in database partitioning / a distributed database", maturity: emerging, note: "In most cases prefer the database's native partitioning" }
   python: { lib: "No unified solution: route across multiple SQLAlchemy engines yourself, or use database partitioning / a distributed database", maturity: emerging, note: "Django can implement it with multi-database routing" }
+  typescript: { lib: "( SQL),Prisma / Drizzle", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "( SQL),SQLx", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "(goose SQL),sqlc", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 9
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -59,11 +61,14 @@ When you do shard:
 - Use hashing or ranges to decide which shard holds the data.
 - Generate globally unique primary keys (UUID or a snowflake-style ID); do not let each shard auto-increment on its own.
 
+
+## Component comparison
+
+<ComponentCompare />
+
 ## Per-language implementation
 
 Neither language has an out-of-the-box general solution; you usually pick a connection by shard key in the application.
-
-<ImplTable />
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -89,11 +94,61 @@ def session_for(user_id: int) -> Session:
     return Session(engines[user_id % len(engines)])
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { PrismaClient } from "@prisma/client";
+
+const shards = [
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD0_URL } } }),
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD1_URL } } }),
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD2_URL } } }),
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD3_URL } } }),
+];
+
+function dbFor(userId: number): PrismaClient {
+  return shards[userId % shards.length]; // pick a shard by user ID
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use sqlx::{PgPool, postgres::PgPoolOptions};
+
+// Sketch: build one pool per shard at startup, then pick by user ID
+async fn pools(urls: &[String]) -> sqlx::Result<Vec<PgPool>> {
+    let mut shards = Vec::new();
+    for url in urls {
+        shards.push(PgPoolOptions::new().connect(url).await?);
+    }
+    Ok(shards) // 4 shards
+}
+
+fn pool_for(shards: &[PgPool], user_id: i64) -> &PgPool {
+    &shards[(user_id as usize) % shards.len()]
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func openShards(urls []string) []*gorm.DB {
+	shards := make([]*gorm.DB, len(urls)) // 4 shards
+	for i, url := range urls {
+		shards[i], _ = gorm.Open(postgres.Open(url), &gorm.Config{})
+	}
+	return shards
+}
+
+func dbFor(shards []*gorm.DB, userID int64) *gorm.DB {
+	return shards[userID%int64(len(shards))] // pick a shard by user ID
+}
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

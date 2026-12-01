@@ -122,7 +122,7 @@ function run(tplKey, lang, { fw, ui, tool = 'claude', locale = 'zh', desc = '' }
 		if (slug === FE) {
 			if (f?.ui === 'builtin') return o.group === 'builtin';
 			if (o.group === 'builtin') return false;
-			if (!state[FW]?.on && (o.group === 'ssr' || o.group === 'none')) return false;
+			if (!state[FW]?.on && o.group === 'ssr') return false;
 		}
 		return true;
 	};
@@ -152,15 +152,17 @@ for (const [slug, opts] of Object.entries(optionsBySlug)) for (const o of opts) 
 const out = process.argv[2];
 const cases = [];
 for (const l of languages) for (const t of presets) cases.push([t.key, l.id, {}]);
-cases.push(['webapp', 'py', { fw: 'django' }], ['admin', 'ts', { fw: 'nextjs-fullstack' }], ['webapp', 'ts', { fw: 'nuxt-fullstack' }], ['api', 'ts', { ui: 'api-only' }], ['admin', 'rs', {}], ['admin', 'go', {}]);
+cases.push(['webapp', 'py', { fw: 'django' }], ['admin', 'ts', { fw: 'nextjs-fullstack' }], ['webapp', 'ts', { fw: 'nuxt-fullstack' }], ['admin', 'rs', {}], ['admin', 'go', {}]);
 
 for (const [tpl, lang, o] of cases) {
 	const { files, state } = run(tpl, lang, o);
 	const name = `${tpl}-${lang}${o.fw ? '-' + o.fw : ''}${o.ui ? '-' + o.ui : ''}`;
 	const by = Object.fromEntries(files.map((f) => [f.path, f]));
+	check(!by['AGENTS.md'] && by['CLAUDE.md'], `${name}: claude 模式只应有 CLAUDE.md`);
+	by['AGENTS.md'] = by['CLAUDE.md']; // 以下检查不区分规则文件名
 	const fwId = state[FW].on ? state[FW].opt : '-';
 	console.log(`${name.padEnd(30)} fw=${String(fwId).padEnd(18)} ui=${String(state[FE].opt).padEnd(16)} → ${files.length} 个文件`);
-	check(by['AGENTS.md'] && by['docs/architecture.md'] && by['bootstrap-prompt.md'], `${name}: 缺核心文件`);
+	check(by['AGENTS.md'] && by['bootstrap-prompt.md'], `${name}: 缺核心文件`);
 	check(!/undefined|\[object|NaN/.test(files.map((f) => f.text).join('\n')), `${name}: 出现 undefined`);
 	for (const f of files.filter((x) => x.kind === 'skill')) check(/^---\nname: [a-z-]+\ndescription: .+\n---\n/.test(f.text), `${name}: ${f.path} frontmatter`);
 	if (state[FW].on) {
@@ -214,10 +216,10 @@ for (const [tpl, lang, o] of cases) {
 		const stray = [...new Set((all.replace(DESC, '').match(CJK) ?? []).filter((x) => !corpus.includes(x)))];
 		if (stray.length) { enResidual++; check(false, `${name}: ${f.path} 含 pack.ts 写死的中文: ${stray.join(' / ')}`); }
 	}
-	check(r.files.find((f) => f.path === 'AGENTS.md').text.includes(DESC), `${name}: desc 应原样写入`);
+	check(r.files.find((f) => f.path === 'AGENTS.md' || f.path === 'CLAUDE.md').text.includes(DESC), `${name}: desc 应原样写入`);
 	check(!/undefined|\[object|NaN/.test(r.files.map((f) => f.text).join('\n')), `${name}: 出现 undefined`);
 	for (const f of r.files.filter((x) => x.kind === 'skill')) check(/^---\nname: [a-z-]+\ndescription: .+\n---\n/.test(f.text), `${name}: ${f.path} frontmatter`);
-	check(/## Architecture constraints/.test(r.files.find((f) => f.path === 'AGENTS.md').text), `${name}: AGENTS 应为英文章节`);
+	check(/## Architecture constraints/.test(r.files.find((f) => f.path === 'AGENTS.md' || f.path === 'CLAUDE.md').text), `${name}: AGENTS 应为英文章节`);
 	if (out) for (const f of r.files) { const p = join(out, 'en-' + name.slice(5), f.path); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, f.text); }
 }
 console.log(`en 断言:${enCases} 组,含 pack.ts 硬编码中文的文件 ${enResidual} 个`);

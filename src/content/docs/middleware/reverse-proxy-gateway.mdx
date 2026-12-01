@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "Nginx / Caddy 在前;YARP(.NET 反向代理库)", maturity: stable, note: "Kestrel 前面通常仍放 Nginx 或云负载均衡" }
   python: { lib: "Nginx / Caddy 在前;uvicorn / gunicorn 在后", maturity: stable, note: "Python 应用服务器不应直接面向公网" }
+  typescript: { lib: "Nginx(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "Nginx(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "Nginx(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 7 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -52,9 +54,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 应用躲在代理后面时,它看到的"客户端 IP"和"协议"都是代理的。必须让代理传递 `X-Forwarded-For`、`X-Forwarded-Proto`,并让应用**只信任自己的代理**,否则日志里的 IP、限流、生成的链接(http 还是 https)都会出错。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -90,11 +95,56 @@ server {
 ```
 应用端启动时用 `uvicorn main:app --proxy-headers --forwarded-allow-ips 127.0.0.1`,只信任本机代理。Caddy 则更短:`example.com { reverse_proxy 127.0.0.1:8000 }`。
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+import { createProxyMiddleware } from "http-proxy-middleware";
+
+const app = express();
+app.set("trust proxy", 1);                               // 只信任第一层代理
+
+app.use("/", createProxyMiddleware({
+  target: "http://127.0.0.1:3000",
+  changeOrigin: true,
+  xfwd: true,                                            // 传递 X-Forwarded-*
+}));
+app.listen(80);
+```
+生产环境更常见的是 Nginx/Caddy 做入口,Node 应用只设置 `trust proxy` 并校验来源。
+</TabItem>
+<TabItem label="Rust">
+```nginx
+# Caddy 作为入口,TLS 在此终止,再转到本机 axum
+# example.com {
+#     reverse_proxy 127.0.0.1:3000
+# }
+```
+```rust
+use axum::extract::ConnectInfo;
+use axum::http::HeaderMap;
+use std::net::SocketAddr;
+
+async fn handler(ConnectInfo(addr): ConnectInfo<SocketAddr>, headers: HeaderMap) {
+    // 真实客户端 IP 来自 X-Forwarded-For,且仅当 addr 是本机代理时才采信
+    let _fwd = headers.get("x-forwarded-for");
+    let _ = addr;
+}
+```
+不要对公网开启无条件信任 `X-Forwarded-*`。
+</TabItem>
+<TabItem label="Go">
+```go
+r := gin.New()
+_ = r.SetTrustedProxies([]string{"127.0.0.1"})           // 只信任本机 Nginx
+
+r.GET("/health", func(c *gin.Context) {
+    clientIP := c.ClientIP()                             // 来自 X-Forwarded-For
+    c.JSON(200, gin.H{"ip": clientIP})
+})
+```
+Nginx 需设置 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` 与 `X-Forwarded-Proto`。
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

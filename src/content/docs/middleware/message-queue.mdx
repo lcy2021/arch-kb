@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "RabbitMQ.Client / Azure.Messaging.ServiceBus / Confluent.Kafka", maturity: stable, note: "高层封装可选 MassTransit、Wolverine,注意核对其许可方式" }
   python: { lib: "pika(RabbitMQ)/ confluent-kafka / redis-py(Streams)/ boto3(SQS)", maturity: stable, note: "多数项目通过 Celery 间接使用队列" }
+  typescript: { lib: "amqplib,或 NestJS microservices 的 RMQ 传输", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "lapin", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "rabbitmq/amqp091-go", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 1 }
 ---
 
@@ -15,7 +18,6 @@ import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -66,9 +68,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 如果"写数据库"和"发消息"要同时成功,见 [事务发件箱](/middleware/outbox-pattern/)。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -100,11 +105,60 @@ ch.basic_consume(queue="orders", on_message_callback=handle)
 ch.start_consuming()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import amqp from "amqplib";
+
+const conn = await amqp.connect("amqp://localhost");
+const ch = await conn.createChannel();
+await ch.assertQueue("orders", { durable: true });
+
+await ch.consume("orders", async (msg) => {
+  if (!msg) return;
+  console.log("处理", msg.content.toString());           // 这里要做幂等判断
+  ch.ack(msg);                                           // 处理完再确认
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use lapin::{options::*, types::FieldTable, Connection, ConnectionProperties};
+
+let conn = Connection::connect("amqp://localhost", ConnectionProperties::default()).await?;
+let ch = conn.create_channel().await?;
+ch.queue_declare(
+    "orders",
+    QueueDeclareOptions { durable: true, ..Default::default() },
+    FieldTable::default(),
+).await?;
+
+let mut consumer = ch.basic_consume("orders", "c1", BasicConsumeOptions::default(), FieldTable::default()).await?;
+while let Some(delivery) = consumer.next().await {
+    let d = delivery?;
+    println!("处理 {:?}", d.data);                        // 这里要做幂等判断
+    d.ack(BasicAckOptions::default()).await?;             // 处理完再确认
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import amqp "github.com/rabbitmq/amqp091-go"
+
+conn, err := amqp.Dial("amqp://localhost")
+must(err)
+defer conn.Close()
+ch, err := conn.Channel()
+must(err)
+
+q, _ := ch.QueueDeclare("orders", true, false, false, false, nil)
+msgs, _ := ch.Consume(q.Name, "", false, false, false, false, nil)
+for d := range msgs {
+    log.Printf("处理 %s", d.Body)                         // 这里要做幂等判断
+    d.Ack(false)                                          // 处理完再确认
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

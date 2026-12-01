@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core configuration system (environment variables) + built-in logging", maturity: stable }
   python: { lib: "os.environ / pydantic-settings; standard library logging", maturity: stable, note: "pydantic-settings is a separate third-party package" }
+  typescript: { lib: "process.env zod ( @nestjs/config)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "figment envy( )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "os.Getenv, caarlos0/env、knadh/koanf", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 3
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Pipeline from '../../../../components/Pipeline.astro';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -46,9 +48,12 @@ Following these practices lets the app move across development, test, and produc
 Storing uploaded images on the server's local disk: after scaling to two machines, users sometimes see the file and sometimes do not. Store them in object storage (such as a cloud vendor's storage service).
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -76,11 +81,59 @@ import logging, sys
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { z } from "zod";
+import pino from "pino";
+
+const settings = z.object({
+  databaseUrl: z.string(),
+  secretKey: z.string(),
+}).parse({
+  databaseUrl: process.env.DATABASE_URL, // read from env, never hardcode
+  secretKey: process.env.SECRET_KEY,
+});
+
+const log = pino(); // writes to stdout by default
+log.info("boot");
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use figment::{Figment, providers::Env};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Settings {
+    database_url: String,
+    secret_key: String,
+}
+
+let settings: Settings = Figment::new()
+    .merge(Env::raw()) // read config from environment variables
+    .extract()?;
+
+tracing_subscriber::fmt().init(); // logs go to stdout
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+    "log/slog"
+    "os"
+    "github.com/caarlos0/env/v11"
+)
+
+type Settings struct {
+    DatabaseURL string `env:"DATABASE_URL,required"`
+    SecretKey   string `env:"SECRET_KEY,required"`
+}
+
+cfg, _ := env.ParseAs[Settings]()
+slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil))) // logs go to stdout
+```
+</TabItem>
 </Tabs>
-
-## Component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

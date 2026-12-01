@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "RabbitMQ.Client / Azure.Messaging.ServiceBus / Confluent.Kafka", maturity: stable, note: "MassTransit and Wolverine are options for higher-level wrappers; check their licensing" }
   python: { lib: "pika (RabbitMQ) / confluent-kafka / redis-py (Streams) / boto3 (SQS)", maturity: stable, note: "Most projects use queues indirectly through Celery" }
+  typescript: { lib: "amqplib, NestJS microservices RMQ", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "lapin", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "rabbitmq/amqp091-go", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 1 }
 ---
 
@@ -15,7 +18,6 @@ import Flow from '../../../../components/Flow.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -66,9 +68,12 @@ Do not assume "each message arrives only once". Network retries and consumer cra
 If "write to the database" and "publish a message" must both succeed, see [Transactional outbox](/en/middleware/outbox-pattern/).
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -100,11 +105,60 @@ ch.basic_consume(queue="orders", on_message_callback=handle)
 ch.start_consuming()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import amqp from "amqplib";
+
+const conn = await amqp.connect("amqp://localhost");
+const ch = await conn.createChannel();
+await ch.assertQueue("orders", { durable: true });
+
+await ch.consume("orders", async (msg) => {
+  if (!msg) return;
+  console.log("process", msg.content.toString());        // make an idempotency check here
+  ch.ack(msg);                                           // ack only after processing
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use lapin::{options::*, types::FieldTable, Connection, ConnectionProperties};
+
+let conn = Connection::connect("amqp://localhost", ConnectionProperties::default()).await?;
+let ch = conn.create_channel().await?;
+ch.queue_declare(
+    "orders",
+    QueueDeclareOptions { durable: true, ..Default::default() },
+    FieldTable::default(),
+).await?;
+
+let mut consumer = ch.basic_consume("orders", "c1", BasicConsumeOptions::default(), FieldTable::default()).await?;
+while let Some(delivery) = consumer.next().await {
+    let d = delivery?;
+    println!("process {:?}", d.data);                     // make an idempotency check here
+    d.ack(BasicAckOptions::default()).await?;             // ack only after processing
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import amqp "github.com/rabbitmq/amqp091-go"
+
+conn, err := amqp.Dial("amqp://localhost")
+must(err)
+defer conn.Close()
+ch, err := conn.Channel()
+must(err)
+
+q, _ := ch.QueueDeclare("orders", true, false, false, false, nil)
+msgs, _ := ch.Consume(q.Name, "", false, false, false, false, nil)
+for d := range msgs {
+    log.Printf("process %s", d.Body)                      // make an idempotency check here
+    d.Ack(false)                                          // ack only after processing
+}
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core(模块化单体);微服务可用 gRPC / HTTP 通信", maturity: stable }
   python: { lib: "FastAPI / Django(模块化单体);微服务可用 HTTP / gRPC 通信", maturity: stable }
+  typescript: { lib: "单体应用(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "单体应用(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "单体应用(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar:
   order: 1
 ---
@@ -15,7 +18,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -53,9 +55,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 **分布式单体**:拆成了多个服务,却仍共用同一个数据库、必须一起发布。得到微服务所有的麻烦,却没有它的好处。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -81,11 +86,40 @@ myshop/
 # Django 则对应为一个项目下的多个 app
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```text
+# 模块化单体:一个仓库,按业务分 NestJS Module
+myshop/
+├─ src/main.ts           # Nest 入口,只做组装
+├─ src/orders/           # 订单模块(entity、service、controller)
+├─ src/users/            # 用户模块
+└─ src/payments/         # 支付模块
+# 模块间只依赖对方公开的接口,不直接访问对方的数据表
+```
+</TabItem>
+<TabItem label="Rust">
+```text
+# 模块化单体:一个 crate,按业务分模块
+myshop/
+├─ src/main.rs           # 入口,只做组装
+├─ src/orders/           # 订单模块(model、service、handler)
+├─ src/users/            # 用户模块
+└─ src/payments/         # 支付模块
+# 模块间只依赖对方公开的接口,不直接访问对方的数据表
+```
+</TabItem>
+<TabItem label="Go">
+```text
+# 模块化单体:一个模块,按业务分包
+myshop/
+├─ cmd/api/main.go       # 入口,只做组装
+├─ internal/orders/      # 订单模块(model、service、handler)
+├─ internal/users/       # 用户模块
+└─ internal/payments/    # 支付模块
+# 模块间只调用对方暴露的函数/接口,不直接读写对方的表
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

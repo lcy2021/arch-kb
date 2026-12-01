@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "Kubernetes / 云平台部署 + Microsoft.FeatureManagement", maturity: stable, note: "发布策略由平台提供,特性开关可用官方库" }
   python: { lib: "Kubernetes / 云平台部署 + 自写开关或 Unleash / OpenFeature 客户端", maturity: growing, note: "Python 暂无统一的主流特性开关库" }
+  typescript: { lib: "直接覆盖(停机更新)(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "直接覆盖(停机更新)(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "直接覆盖(停机更新)(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -63,9 +65,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **只看服务有没有起来**,不看业务指标:进程正常但下单失败率翻倍也该回滚。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 滚动、蓝绿、金丝雀主要由**部署平台**(如 Kubernetes、云服务)完成,与语言关系不大,代码层面主要落地的是**特性开关**:
 
@@ -97,15 +102,62 @@ def checkout():
     return "旧结算流程"
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+
+const app = express();
+
+function isEnabled(flag: string): boolean {
+  // 最简单的做法:读环境变量;需要按用户灰度时再引入专门的开关服务
+  return process.env[`FEATURE_${flag.toUpperCase()}`] === "true";
+}
+
+app.get("/checkout", (_req, res) => {
+  res.send(isEnabled("new_checkout") ? "新结算流程" : "旧结算流程");
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{routing::get, Router};
+use std::env;
+
+fn is_enabled(flag: &str) -> bool {
+    // 最简单的做法:读环境变量
+    env::var(format!("FEATURE_{}", flag.to_uppercase()))
+        .map(|v| v == "true")
+        .unwrap_or(false)
+}
+
+async fn checkout() -> &'static str {
+    if is_enabled("new_checkout") { "新结算流程" } else { "旧结算流程" }
+}
+
+let app = Router::new().route("/checkout", get(checkout));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func isEnabled(flag string) bool {
+    // 最简单的做法:读环境变量
+    return strings.ToLower(os.Getenv("FEATURE_"+strings.ToUpper(flag))) == "true"
+}
+
+func checkout(w http.ResponseWriter, _ *http.Request) {
+    if isEnabled("new_checkout") {
+        w.Write([]byte("新结算流程"))
+        return
+    }
+    w.Write([]byte("旧结算流程"))
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 环境变量式开关改动后通常需要重启服务才生效;需要不重启即时切换或按用户比例放量时,应使用专门的开关服务(如 Unleash,或通过 OpenFeature 标准接入)。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

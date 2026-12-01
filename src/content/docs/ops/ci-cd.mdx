@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "GitHub Actions / Azure DevOps + dotnet CLI", maturity: stable, note: "dotnet restore、build、test、publish 即完整流程" }
   python: { lib: "GitHub Actions / GitLab CI + pytest", maturity: stable, note: "常配合 ruff、mypy 做代码检查" }
+  typescript: { lib: "GitHub Actions(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "GitHub Actions(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "GitHub Actions(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -63,9 +65,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **没有回滚办法**:部署前要想好如何回到上一个版本。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 以 GitHub Actions 为例(放在 `.github/workflows/ci.yml`):
 
@@ -104,15 +109,58 @@ jobs:
       - run: pytest
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+```
+</TabItem>
+<TabItem label="Rust">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+```
+</TabItem>
+<TabItem label="Go">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+      - run: go test ./...
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 上面只展示了"持续集成"部分。构建镜像、推送制品、部署的步骤取决于你的平台(云厂商、Kubernetes 等),请参照对应平台文档添加。Action 的版本号可能更新,以官方文档为准。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

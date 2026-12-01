@@ -29,7 +29,6 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 | Content-first; being found by search engines matters | Separate frontend (content / SSR) | Astro, Next.js, Nuxt |
 | Logged-in systems with rich interaction | Separate frontend (SPA) | React + Vite, Vue 3 + Vite |
 | WeChat mini programs / mobile apps | Separate frontend (cross-platform) | uni-app |
-| Pure backend / public APIs | No UI | —— |
 
 ## How frontend and backend work together
 
@@ -47,7 +46,7 @@ In a "backend + separate frontend" setup, frameworks that include their own serv
 
 ## Checklist
 
-- [ ] The UI approach is explicit: server-side rendering, full-stack framework, separate frontend, or no UI
+- [ ] The UI approach is explicit: server-side rendering, full-stack framework, or separate frontend
 - [ ] With a separate frontend, the backend allows only its own frontend origins (CORS), not `*`
 - [ ] With a separate frontend, both sides agree on APIs through OpenAPI docs; change the docs before changing the API
 - [ ] The browser does not store secrets; token storage follows security guidance; server-rendered templates keep default escaping

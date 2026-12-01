@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "Elastic.Clients.Elasticsearch / OpenSearch.Client / Meilisearch .NET SDK", maturity: stable, note: "The official Elasticsearch client has been replaced by a new generation; choose the new client for new projects" }
   python: { lib: "elasticsearch / opensearch-py / meilisearch", maturity: stable }
+  typescript: { lib: "@elastic/elasticsearch", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "elasticsearch crate( )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "elastic/go-elasticsearch", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 5 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -64,9 +66,12 @@ A search engine is not the system of record; it is a **replica**:
 There is **lag** between the search index and the database; freshly written data may not be searchable yet. Do not make critical business logic (such as "is this username taken?") depend on it. Also prepare a way to **rebuild the whole index from the database**.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 The samples below use Meilisearch; Elasticsearch follows the same pattern: create an index, write documents, query by keyword.
 
@@ -106,11 +111,57 @@ for hit in result["hits"]:
     print(hit["title"])
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { MeiliSearch } from "meilisearch";
+
+const client = new MeiliSearch({ host: "http://localhost:7700", apiKey: "masterKey" });
+const index = client.index("products");
+
+await index.addDocuments([
+  { id: 1, title: "Mechanical keyboard" },
+  { id: 2, title: "Wireless mouse" },
+]);
+
+const result = await index.search("keyboard");
+for (const hit of result.hits) console.log(hit.title);
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use meilisearch_sdk::client::Client;
+
+let client = Client::new("http://localhost:7700", Some("masterKey"))?;
+let index = client.index("products");
+index.add_documents(&[
+    serde_json::json!({"id": 1, "title": "Mechanical keyboard"}),
+    serde_json::json!({"id": 2, "title": "Wireless mouse"}),
+], Some("id")).await?;
+
+let result = index.search().with_query("keyboard").execute::<serde_json::Value>().await?;
+for hit in result.hits {
+    println!("{:?}", hit.result["title"]);
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+client := meilisearch.New("http://localhost:7700", meilisearch.WithAPIKey("masterKey"))
+index := client.Index("products")
+
+docs := []map[string]any{
+    {"id": 1, "title": "Mechanical keyboard"},
+    {"id": 2, "title": "Wireless mouse"},
+}
+_, _ = index.AddDocuments(docs, nil)
+
+res, _ := index.Search("keyboard", &meilisearch.SearchRequest{})
+for _, hit := range res.Hits {
+    log.Println(hit)
+}
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

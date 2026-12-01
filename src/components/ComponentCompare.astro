@@ -1,5 +1,8 @@
 ---
 // 教程页里的"可选组件对比",数据与首页架构图共用(src/data/components)
+// 先选后端语言,只显示该语言能用的组件:语言专属的组件(如 FastAPI)只在对应语言下出现,
+// 语言通用的组件(如 Redis)始终显示,但接入方式只展示所选语言的。
+// 过滤靠 data-only 属性 + 客户端脚本切换 hidden;无 JS 时全部显示。
 import { getOptionsBySlug, getLanguages, getLangById } from '../i18n/data';
 import { localeOf, pick, slugOf } from '../i18n/index';
 
@@ -10,32 +13,118 @@ const langById = getLangById(locale);
 const id = slugOf(Astro.locals.starlightRoute.entry.id);
 const all = getOptionsBySlug(locale)[id] ?? [];
 const OPS: Record<string, string> = { low: t('低', 'Low'), mid: t('中', 'Medium'), high: t('高', 'High') };
+const OPS_N: Record<string, number> = { low: 1, mid: 2, high: 3 };
+// 只有"语言专属组件占多数"的页面(如后端框架、ORM)才按语言分标签页;
+// 其余页面(如前端框架)全部直接展示,语言专属的组件用"仅 X"标签标出。
+const tabs = all.filter((o) => o.lang).length * 2 > all.length;
+// 标签页模式下,语言专属组件才带 data-only;通用组件不带,始终显示
+const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 ---
 {all.length > 0 && (
-	<div class="compare">
-		{all.map((o) => (
-			<details class="cmp-card" open>
-				<summary>
-					<strong>{o.name}</strong>
-					<span class="tag">{o.kind}</span>
-					<span class={`tag ops-${o.ops}`}>{t('运维负担:', 'Ops burden: ')}{OPS[o.ops]}</span>
-					<span class="tag">{o.cost}</span>
-					{o.lang && <span class="tag lang">{t('仅 ', 'Only ')}{langById[o.lang].name}</span>}
-				</summary>
-				<p>{o.summary}</p>
-				<div class="pc">
-					<ul class="pros">{o.pros.map((x) => <li>{x}</li>)}</ul>
-					<ul class="cons">{o.cons.map((x) => <li>{x}</li>)}</ul>
-				</div>
-				<p class="fit"><b>{t('适合:', 'Best for: ')}</b>{o.bestFor}</p>
-				<p class="fit avoid"><b>{t('别选:', 'Avoid when: ')}</b>{o.avoidWhen}</p>
-				{languages.some((l) => o[l.id]) && (
-					<p class="lib">
-						{languages.filter((l) => o[l.id]).map((l) => <span><b>{l.name}{t(' 接入:', ' integration: ')}</b>{o[l.id]}　</span>)}
-					</p>
-				)}
-				{o.docs && <p class="lib"><a href={o.docs} target="_blank" rel="noopener noreferrer">{t('官方资料 ↗', 'Official docs ↗')}</a></p>}
-			</details>
-		))}
+	<div class="cmp2-wrap" data-tabs={tabs ? '1' : undefined} data-langs={JSON.stringify(languages.map((l) => l.id))} data-default={languages[0].id}>
+		{tabs && <div class="cmp2-bar">
+			<div class="cmp2-langs" role="tablist" aria-label={t('选择后端语言', 'Choose a backend language')}>
+				{languages.map((l) => <button type="button" role="tab" aria-selected="false" data-lang={l.id}><span>{l.name}</span><em>{all.filter((o) => !o.lang || o.lang === l.id).length}</em></button>)}
+			</div>
+		</div>}
+		{tabs && <p class="cmp2-empty" hidden>{t('该语言下暂无此项的组件数据,可以在首页选"暂不决定",让 AI 给出推荐。', 'No component data for this language yet. On the home page choose "Decide later" and let AI recommend one.')}</p>}
+		<div class="cmp2-list">
+			{all.map((o) => (
+				<article class="cmp2" id={'cmp-' + o.id} {...only(o)}>
+					<header class="cmp2-head">
+						<h4>{o.name}</h4>
+						<span class="tag">{o.kind}</span>
+						{!tabs && o.lang && <span class="tag lang">{t('仅 ', 'Only ')}{langById[o.lang].name}</span>}
+						<span class="cmp2-meta">
+							<span class={`cmp2-ops ops-${o.ops}`} title={t('运维负担:', 'Ops burden: ') + OPS[o.ops]}>
+								{t('运维', 'Ops')}
+								<i class="meter" aria-hidden="true">{[1, 2, 3].map((n) => <b class={n <= OPS_N[o.ops] ? 'on' : ''}></b>)}</i>
+								<span class="sr-only">{OPS[o.ops]}</span>
+							</span>
+							<span class="cmp2-cost">{o.cost}</span>
+						</span>
+					</header>
+					<p class="cmp2-sum">{o.summary}</p>
+					<div class="cmp2-fit">
+						<p class="fit-yes"><b>{t('适合', 'Best for')}</b>{o.bestFor}</p>
+						<p class="fit-no"><b>{t('别选', 'Avoid when')}</b>{o.avoidWhen}</p>
+					</div>
+					<details class="cmp2-more" open>
+						<summary>{languages.some((l) => o[l.id]) ? t('优缺点与接入方式', 'Pros, cons and integration') : t('优缺点', 'Pros and cons')}</summary>
+						<div class="pc">
+							<ul class="pros">{o.pros.map((x: string) => <li>{x}</li>)}</ul>
+							<ul class="cons">{o.cons.map((x: string) => <li>{x}</li>)}</ul>
+						</div>
+						{languages.some((l) => o[l.id]) && (
+							<ul class="cmp2-lib">
+								{languages.filter((l) => o[l.id]).map((l) => <li {...(tabs ? { 'data-only': l.id } : {})}><b>{l.name} {t('接入', 'integration')}</b>{o[l.id]}</li>)}
+							</ul>
+						)}
+						{o.docs && <p class="cmp2-docs"><a href={o.docs} target="_blank" rel="noopener noreferrer">{t('官方资料 ↗', 'Official docs ↗')}</a></p>}
+					</details>
+				</article>
+			))}
+		</div>
 	</div>
 )}
+
+<script>
+	// 语言选择:与「各语言落地」Starlight Tabs(syncKey=lang)共用同一状态
+	const KEY = 'arch-kb-lang';
+	const SL_KEY = 'starlight-synced-tabs__lang';
+	const LABEL: Record<string, string> = { py: 'Python', cs: 'C#', rs: 'Rust', go: 'Go', ts: 'TypeScript' };
+	const FROM: Record<string, string> = { Python: 'py', 'C#': 'cs', Rust: 'rs', Go: 'go', TypeScript: 'ts' };
+	const stored = (): string | null => {
+		try {
+			const own = localStorage.getItem(KEY);
+			if (own) return own;
+			const sl = localStorage.getItem(SL_KEY);
+			if (sl && FROM[sl]) return FROM[sl];
+			const b = JSON.parse(localStorage.getItem('arch-kb-builder') ?? 'null');
+			return b?.l ?? null;
+		} catch { return null; }
+	};
+	const remember = (lang: string) => {
+		try {
+			localStorage.setItem(KEY, lang);
+			if (LABEL[lang]) localStorage.setItem(SL_KEY, LABEL[lang]);
+		} catch { /* private mode */ }
+	};
+	const wraps = Array.from(document.querySelectorAll<HTMLElement>('.cmp2-wrap[data-tabs]'));
+	const applyCmp = (lang: string) => {
+		for (const w of wraps) {
+			w.querySelectorAll<HTMLElement>('.cmp2-langs button').forEach((b) => {
+				const on = b.dataset.lang === lang;
+				b.classList.toggle('on', on);
+				b.setAttribute('aria-selected', String(on));
+			});
+			w.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== lang; });
+			const n = w.querySelectorAll('article.cmp2:not([hidden])').length;
+			(w.querySelector('.cmp2-empty') as HTMLElement).hidden = n > 0;
+		}
+	};
+	const applyStarlight = (lang: string) => {
+		const label = LABEL[lang];
+		if (!label) return;
+		document.querySelectorAll<HTMLElement>('starlight-tabs[data-sync-key="lang"] [role="tab"]').forEach((tab) => {
+			if (tab.textContent?.trim() === label && tab.getAttribute('aria-selected') !== 'true') tab.click();
+		});
+	};
+	const apply = (lang: string, fromStarlight = false) => {
+		remember(lang);
+		applyCmp(lang);
+		if (!fromStarlight) applyStarlight(lang);
+	};
+	for (const w of wraps) {
+		const langs: string[] = JSON.parse(w.dataset.langs ?? '[]');
+		w.querySelectorAll<HTMLElement>('.cmp2-langs button').forEach((b) => b.addEventListener('click', () => apply(b.dataset.lang!)));
+		const s = stored();
+		if (wraps.indexOf(w) === 0) apply(s && langs.includes(s) ? s : w.dataset.default!);
+	}
+	document.addEventListener('click', (e) => {
+		const tab = (e.target as HTMLElement | null)?.closest?.('starlight-tabs[data-sync-key="lang"] [role="tab"]') as HTMLElement | null;
+		if (!tab) return;
+		const id = FROM[tab.textContent?.trim() ?? ''];
+		if (id) apply(id, true);
+	});
+</script>

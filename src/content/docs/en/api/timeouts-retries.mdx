@@ -8,11 +8,13 @@ sidebar: { order: 8 }
 impl:
   csharp: { lib: "Microsoft.Extensions.Http.Resilience (based on Polly v8)", maturity: stable, note: "Older projects commonly use Polly directly" }
   python: { lib: "httpx timeouts + tenacity retries", maturity: growing, note: "No standard library for circuit breakers; third-party libraries such as pybreaker can be used" }
+  typescript: { lib: "cockatiel", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "tower", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "context + cenkalti/backoff", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import BarChart from '../../../../components/BarChart.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -75,9 +77,12 @@ Networks and other people's services will fail sometimes. Without these three co
 Retries amplify traffic. If every layer retries 3 times, three layers of calls put 27× pressure on the bottom. Usually retry only at the layer closest to the external call.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -106,15 +111,58 @@ def call_payment():
     return r.json()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { ExponentialBackoff, handleAll, retry, timeout, TimeoutStrategy, wrap } from "cockatiel";
+
+const policy = wrap(
+  retry(handleAll, { maxAttempts: 3, backoff: new ExponentialBackoff() }), // exponential backoff
+  timeout(3000, TimeoutStrategy.Aggressive),                               // per-attempt timeout
+);
+
+async function callPayment() {
+  return policy.execute(async () => {
+    const r = await fetch("https://pay.example.com/status");
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  });
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use std::time::Duration;
+use tower::ServiceBuilder;
+
+let client = ServiceBuilder::new()
+    .timeout(Duration::from_secs(3))     // per-attempt timeout
+    .retry(RetryTransient::new(3))       // retry only self-healing errors; backoff lives in Policy
+    .service(http_client);
+```
+</TabItem>
+<TabItem label="Go">
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second) // set a timeout
+defer cancel()
+
+op := func() error {
+    req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://pay.example.com/status", nil)
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        return err
+    }
+    defer resp.Body.Close()
+    return nil
+}
+b := backoff.WithContext(backoff.NewExponentialBackOff(), ctx) // exponential backoff
+err := backoff.Retry(op, backoff.WithMaxRetries(b, 3))
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 `httpx` defaults to a 5-second timeout; the `requests` library has no default timeout, so you must pass `timeout=` explicitly. For circuit breaking in Python, third-party libraries such as pybreaker exist; they are less mature than .NET's Resilience stack—evaluate before adopting.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

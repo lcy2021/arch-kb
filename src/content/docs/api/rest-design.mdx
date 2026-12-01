@@ -8,12 +8,14 @@ sidebar: { order: 1 }
 impl:
   csharp: { lib: "ASP.NET Core Minimal API / Controllers", maturity: stable, note: "官方内置,Results 辅助返回状态码" }
   python: { lib: "FastAPI / Django REST Framework", maturity: stable, note: "FastAPI 可自动生成接口文档" }
+  typescript: { lib: "Fastify / NestJS / Hono 路由,配合 OpenAPI 插件生成文档", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "Axum / Actix Web 路由,用 utoipa 生成 OpenAPI 文档", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "net/http + chi 或 Gin;用 oapi-codegen 或 swaggo 保持 OpenAPI 一致", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 
 <Concept />
@@ -80,9 +82,12 @@ import Pipeline from '../../../components/Pipeline.astro';
 
 **4. 嵌套表达从属关系**:`GET /users/5/orders` 表示用户 5 的订单。嵌套不超过两层。
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -125,15 +130,67 @@ def delete_order(order_id: int):
     remove(order_id)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+app.get("/orders/:id", async (req, reply) => {
+  const order = fakeDb.get(Number(req.params.id));
+  if (!order) return reply.code(404).send({ detail: "订单不存在" });
+  return order;
+});
+
+app.post("/orders", async (req, reply) => {
+  return reply.code(201).send(save(req.body));
+});
+
+app.delete("/orders/:id", async (_req, reply) => {
+  return reply.code(204).send();
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+async fn get_order(Path(id): Path<i32>) -> Result<Json<Order>, StatusCode> {
+    fake_db.get(&id).cloned().map(Json).ok_or(StatusCode::NOT_FOUND)
+}
+
+async fn create_order(Json(dto): Json<OrderDto>) -> (StatusCode, Json<Order>) {
+    (StatusCode::CREATED, Json(save(dto)))
+}
+
+async fn delete_order(Path(_id): Path<i32>) -> StatusCode {
+    StatusCode::NO_CONTENT
+}
+
+Router::new()
+    .route("/orders/{id}", get(get_order).delete(delete_order))
+    .route("/orders", post(create_order));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+r := chi.NewRouter()
+r.Get("/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
+    order, ok := fakeDB[chi.URLParam(r, "id")]
+    if !ok {
+        http.Error(w, "订单不存在", http.StatusNotFound)
+        return
+    }
+    json.NewEncoder(w).Encode(order)
+})
+r.Post("/orders", func(w http.ResponseWriter, r *http.Request) {
+    w.WriteHeader(http.StatusCreated)
+    json.NewEncoder(w).Encode(save(r.Body))
+})
+r.Delete("/orders/{id}", func(w http.ResponseWriter, _ *http.Request) {
+    w.WriteHeader(http.StatusNoContent)
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 列表接口务必考虑分页(见 [分页](/api/pagination/)),错误响应用统一格式(见 [错误处理](/api/error-handling/)),接口将来要改时参见 [版本管理](/api/versioning/)。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

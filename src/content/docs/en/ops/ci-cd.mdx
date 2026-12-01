@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "GitHub Actions / Azure DevOps + dotnet CLI", maturity: stable, note: "dotnet restore, build, test, and publish make up the complete flow" }
   python: { lib: "GitHub Actions / GitLab CI + pytest", maturity: stable, note: "Often paired with ruff and mypy for code checks" }
+  typescript: { lib: "GitHub Actions(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "GitHub Actions(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "GitHub Actions(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -63,9 +65,12 @@ A typical flow, in order; stop on any failure:
 - **No rollback plan**: before you deploy, know how to return to the previous version.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 Using GitHub Actions as an example (place it in `.github/workflows/ci.yml`):
 
@@ -104,15 +109,58 @@ jobs:
       - run: pytest
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+```
+</TabItem>
+<TabItem label="Rust">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+```
+</TabItem>
+<TabItem label="Go">
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+      - run: go test ./...
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 The sample above covers only the "continuous integration" part. Building images, pushing artifacts, and deploying depend on your platform (cloud vendor, Kubernetes, and so on)—add those steps from the matching docs. Action version numbers change; follow the official documentation.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

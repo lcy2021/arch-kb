@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core can connect through the Redis implementation of IDistributedCache" }
   python: { lib: "redis-py", maturity: stable, note: "Async usage lives in redis.asyncio" }
+  typescript: { lib: "ioredis node-redis", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "redis crate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "redis/go-redis", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 2 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -62,9 +64,12 @@ Do not use Redis as the only database for important data. Orders, balances, and 
 Distributed locks must have an **expiry**. Otherwise a crashed holder never releases the lock. When releasing, confirm the lock is still yours.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -101,11 +106,54 @@ with r.lock("lock:report2", timeout=30):
     do_work()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import Redis from "ioredis";
+
+const r = new Redis({ host: "localhost", port: 6379 });
+
+await r.set("user:1", jsonStr, "EX", 600);               // cache, expire in 10 minutes
+const views = await r.incr("page:home:views");           // counter
+
+// Simple lock: NX means set only if the key is missing; expires in 30s
+const got = await r.set("lock:report", "worker-1", "EX", 30, "NX");
+if (got === "OK") {
+  try { await doWork(); } finally { await r.del("lock:report"); }
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use redis::Commands;
+
+let client = redis::Client::open("redis://127.0.0.1/")?;
+let mut con = client.get_connection()?;
+
+let _: () = con.set_ex("user:1", json_str, 600)?;        // cache, expire in 10 minutes
+let views: i64 = con.incr("page:home:views", 1)?;        // counter
+
+// Simple lock: NX + EX
+let got: Option<String> = redis::cmd("SET")
+    .arg("lock:report").arg("worker-1").arg("EX").arg(30).arg("NX")
+    .query(&mut con)?;
+```
+</TabItem>
+<TabItem label="Go">
+```go
+rdb := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+
+rdb.Set(ctx, "user:1", jsonStr, 10*time.Minute)          // cache, expire in 10 minutes
+views, _ := rdb.Incr(ctx, "page:home:views").Result()    // counter
+
+// Simple lock: NX means set only if the key is missing
+ok, _ := rdb.SetNX(ctx, "lock:report", "worker-1", 30*time.Second).Result()
+if ok {
+    defer rdb.Del(ctx, "lock:report")
+    doWork()
+}
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

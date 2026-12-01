@@ -8,12 +8,14 @@ sidebar: { order: 9 }
 impl:
   csharp: { lib: "EF Core SaveChanges interceptor / Serilog / custom audit table", maturity: stable, note: "Third-party libraries such as Audit.NET also exist; evaluate before using" }
   python: { lib: "Django signals / django-simple-history / custom audit table", maturity: growing, note: "FastAPI usually records this itself through dependencies or middleware" }
+  typescript: { lib: "+ ;NestJS ,Fastify onResponse", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "+ service Tower", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "+ HTTP service", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -61,9 +63,12 @@ Audit logs themselves hold a lot of personal data. Restrict who can read them, h
   note="The audit table write account gets append-only permission; nobody can alter history."
 />
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -105,15 +110,63 @@ def refund(order_id: int, request: Request, user=Depends(get_current_user), db=D
     db.commit()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+async function writeAudit(tx, user, action, targetType, targetId, req) {
+  await tx.auditLog.create({
+    data: {
+      actorId: user.id,
+      action,                                            // e.g. "order.refund"
+      targetType,
+      targetId,
+      ip: req.ip,
+    },
+  });
+}
+
+app.post("/orders/:id/refund", async (req, res) => {
+  await prisma.$transaction(async (tx) => {
+    await doRefund(tx, req.params.id);
+    await writeAudit(tx, req.user, "order.refund", "order", req.params.id, req);
+  });                                                    // same transaction as the business op
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+let mut tx = pool.begin().await?;
+do_refund(&mut tx, order_id).await?;
+sqlx::query(
+    "INSERT INTO audit_log (actor_id, action, target_type, target_id, ip)
+     VALUES ($1,$2,$3,$4,$5)",
+)
+.bind(user.id)
+.bind("order.refund")
+.bind("order")
+.bind(order_id)
+.bind(client_ip)
+.execute(&mut *tx)
+.await?;
+tx.commit().await?;                                      // same transaction as the business op
+```
+</TabItem>
+<TabItem label="Go">
+```go
+tx, _ := db.BeginTx(ctx, nil)
+doRefund(ctx, tx, orderID)
+tx.ExecContext(ctx,
+    `INSERT INTO audit_log (actor_id, action, target_type, target_id, ip)
+     VALUES ($1,$2,$3,$4,$5)`,
+    user.ID, "order.refund", "order", orderID, clientIP,
+)
+tx.Commit()                                              // same transaction as the business op
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 The C# sample must register the interceptor on the DbContext with `AddInterceptors`. In production you should also skip changes to `AuditLog` itself and record field diffs; this sample is simplified to show the idea. Django projects can use django-simple-history to save model change history automatically.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

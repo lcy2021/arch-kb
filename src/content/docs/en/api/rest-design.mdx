@@ -8,12 +8,14 @@ sidebar: { order: 1 }
 impl:
   csharp: { lib: "ASP.NET Core Minimal API / Controllers", maturity: stable, note: "Built in; Results helpers return status codes" }
   python: { lib: "FastAPI / Django REST Framework", maturity: stable, note: "FastAPI can generate API docs automatically" }
+  typescript: { lib: "Fastify / NestJS / Hono , OpenAPI generated", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "Axum / Actix Web , utoipa generated OpenAPI", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "net/http + chi Gin; oapi-codegen swaggo OpenAPI", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 
 <Concept />
@@ -80,9 +82,12 @@ The most common trap: always return 200 and hide errors in the body. Monitoring,
 
 **4. Nesting for ownership**: `GET /users/5/orders` means user 5's orders. Keep nesting to at most two levels.
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -125,15 +130,67 @@ def delete_order(order_id: int):
     remove(order_id)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+app.get("/orders/:id", async (req, reply) => {
+  const order = fakeDb.get(Number(req.params.id));
+  if (!order) return reply.code(404).send({ detail: "Order not found" });
+  return order;
+});
+
+app.post("/orders", async (req, reply) => {
+  return reply.code(201).send(save(req.body));
+});
+
+app.delete("/orders/:id", async (_req, reply) => {
+  return reply.code(204).send();
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+async fn get_order(Path(id): Path<i32>) -> Result<Json<Order>, StatusCode> {
+    fake_db.get(&id).cloned().map(Json).ok_or(StatusCode::NOT_FOUND)
+}
+
+async fn create_order(Json(dto): Json<OrderDto>) -> (StatusCode, Json<Order>) {
+    (StatusCode::CREATED, Json(save(dto)))
+}
+
+async fn delete_order(Path(_id): Path<i32>) -> StatusCode {
+    StatusCode::NO_CONTENT
+}
+
+Router::new()
+    .route("/orders/{id}", get(get_order).delete(delete_order))
+    .route("/orders", post(create_order));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+r := chi.NewRouter()
+r.Get("/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
+    order, ok := fakeDB[chi.URLParam(r, "id")]
+    if !ok {
+        http.Error(w, "Order not found", http.StatusNotFound)
+        return
+    }
+    json.NewEncoder(w).Encode(order)
+})
+r.Post("/orders", func(w http.ResponseWriter, r *http.Request) {
+    w.WriteHeader(http.StatusCreated)
+    json.NewEncoder(w).Encode(save(r.Body))
+})
+r.Delete("/orders/{id}", func(w http.ResponseWriter, _ *http.Request) {
+    w.WriteHeader(http.StatusNoContent)
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 List endpoints must consider pagination (see [Pagination](/en/api/pagination/)), use a unified error format (see [Error handling](/en/api/error-handling/)), and for future breaking changes see [API versioning](/en/api/versioning/).
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

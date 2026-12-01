@@ -15,8 +15,6 @@ export const slots: Slot[] = [
 				avoidWhen: '内存极小的服务器或老旧环境里库不好装;用 ASP.NET Identity 且不想自己替换哈希器时。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'Konscious.Security.Cryptography(Argon2),或 Isopoh.Cryptography.Argon2',
-				py: 'argon2-cffi;Django 可通过 Argon2PasswordHasher 启用(需装 argon2-cffi)',
 				recommendedFor: ['webapp', 'api', 'shop', 'admin'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
@@ -31,8 +29,6 @@ export const slots: Slot[] = [
 				avoidWhen: '新项目且能用 Argon2id 时;需要支持超长口令时。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'BCrypt.Net-Next',
-				py: 'bcrypt 包,或 passlib',
 				recommendedFor: ['webapp', 'api'],
 			},
 			{
@@ -46,8 +42,6 @@ export const slots: Slot[] = [
 				avoidWhen: '有较高安全要求、想使用 Argon2id 又不想受框架默认值限制时(Django 可改配置切换,Identity 需要自定义哈希器)。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'ASP.NET Core Identity 的 PasswordHasher<TUser>',
-				py: 'Django 的 make_password / check_password(默认 PBKDF2,可在 PASSWORD_HASHERS 里调整)',
 				recommendedFor: ['webapp', 'admin'],
 			},
 			{
@@ -62,7 +56,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: '标准库 hashlib.scrypt',
 				recommendedFor: [],
 			},
 		],
@@ -81,8 +74,6 @@ export const slots: Slot[] = [
 				avoidWhen: '不存在"不选"的情况;但不要只靠它,需要配合其他手段。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'EF Core 参数化查询、Razor 自动编码、ASP.NET Core Antiforgery、CORS 中间件',
-				py: 'Django ORM、模板自动转义、CsrfViewMiddleware;FastAPI 搭配 SQLAlchemy 参数化与 CORSMiddleware',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -96,8 +87,6 @@ export const slots: Slot[] = [
 				avoidWhen: '纯后端接口、没有网页输出时收益有限。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: '自己写中间件添加响应头,或使用社区包 NetEscapades.AspNetCore.SecurityHeaders',
-				py: 'Django 自带 SecurityMiddleware(部分头),CSP 可用 django-csp;FastAPI 可自写中间件',
 				recommendedFor: ['webapp', 'shop', 'admin'],
 			},
 			{
@@ -111,8 +100,6 @@ export const slots: Slot[] = [
 				avoidWhen: '不存在不适合,但不要把它当作全部的安全手段。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'dotnet list package --vulnerable(.NET 自带命令)',
-				py: 'pip-audit',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 		],
@@ -131,8 +118,6 @@ export const slots: Slot[] = [
 				avoidWhen: '需要自动追踪所有数据表的每一次改动时。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: '自建审计表 + 服务层或 MediatR 管道行为统一记录',
-				py: '自建审计表 + Django 中间件或 FastAPI 依赖项统一记录',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -146,8 +131,6 @@ export const slots: Slot[] = [
 				avoidWhen: '大量使用批量更新或原生 SQL 的场景,或还要记录非数据变更的业务动作。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'EF Core SaveChangesInterceptor(或重写 SaveChanges)',
-				py: 'Django signals(post_save / post_delete 等)',
 				recommendedFor: ['webapp', 'admin', 'shop'],
 			},
 			{
@@ -161,8 +144,6 @@ export const slots: Slot[] = [
 				avoidWhen: '审计需求很简单,或合规要求对记录格式有严格限定时。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'Audit.NET(含 Audit.EntityFramework 扩展)',
-				py: 'django-simple-history(仅适用于 Django 模型)',
 				recommendedFor: ['admin', 'shop'],
 			},
 			{
@@ -221,7 +202,6 @@ export const slots: Slot[] = [
 				avoidWhen: '团队对这种组织方式毫无经验且没人带头定规则时。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: '常与 MediatR 或 Minimal API 搭配(并非必须)',
 				recommendedFor: ['webapp', 'api', 'admin'],
 			},
 		],
@@ -240,8 +220,6 @@ export const slots: Slot[] = [
 				avoidWhen: '配置项很多、需要审计和动态修改时,应加配置中心。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: 'ASP.NET Core 配置系统(支持环境变量提供程序)',
-				py: 'os.environ,或 pydantic-settings',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -268,7 +246,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只有一两个服务,用环境变量就够了的项目。',
 				ops: 'mid',
 				cost: '免费额度+付费',
-				cs: '可选 Azure App Configuration、Consul 等(具体接入以官方文档为准)',
 				recommendedFor: [],
 			},
 		],
@@ -287,8 +264,6 @@ export const slots: Slot[] = [
 				avoidWhen: '消息量很大,或不想自己维护重试和清理逻辑时。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'EF Core + BackgroundService 轮询',
-				py: 'SQLAlchemy + 独立轮询进程',
 				recommendedFor: ['api', 'shop'],
 			},
 			{
@@ -303,7 +278,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'MassTransit(EntityFramework 发件箱集成)',
 				recommendedFor: ['api', 'shop'],
 			},
 			{
@@ -318,7 +292,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'cs',
-				cs: 'WolverineFx(配合 EF Core 或 Marten 的发件箱)',
 				recommendedFor: ['api'],
 			},
 			{

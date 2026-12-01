@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "Nginx / cloud load balancer / YARP; app side: shared Data Protection keys + distributed cache", maturity: stable, note: "The key is that the application is stateless, not any particular library" }
   python: { lib: "Nginx / cloud load balancer; app side: external session store (Redis)", maturity: stable, note: "gunicorn with multiple processes also requires statelessness" }
+  typescript: { lib: "Nginx upstream(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "Nginx upstream(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "Nginx upstream(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 3 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -61,9 +63,12 @@ import ImplTable from '../../../../components/ImplTable.astro';
 Do not forget the database: after scaling the app to 10 instances, database connections may run out first. Cap each instance's pool so the total stays within what the database can handle.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -102,11 +107,62 @@ def cart(request: Request):
     return r.hgetall(f"cart:{sid}")
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+import { createClient } from "redis";
+
+const app = express();
+const r = createClient();
+await r.connect();
+
+app.get("/health", (_req, res) => res.json({ status: "ok" }));
+
+app.get("/cart", async (req, res) => {
+  // Store the cart in Redis, not process memory;
+  // readable no matter which machine or process handles the request
+  const sid = req.cookies?.sid;
+  res.json(await r.hGetAll(`cart:${sid}`));
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{extract::CookieJar, routing::get, Json, Router};
+use redis::AsyncCommands;
+
+async fn health() -> Json<serde_json::Value> {
+    Json(serde_json::json!({"status": "ok"}))
+}
+
+async fn cart(jar: CookieJar, mut redis: redis::aio::Connection) -> Json<std::collections::HashMap<String, String>> {
+    // Store the cart in Redis, not process memory
+    let sid = jar.get("sid").map(|c| c.value()).unwrap_or("");
+    Json(redis.hgetall(format!("cart:{sid}")).await.unwrap())
+}
+
+let app = Router::new().route("/health", get(health)).route("/cart", get(cart));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import "github.com/redis/go-redis/v9"
+
+r := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+
+http.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
+    w.Write([]byte(`{"status":"ok"}`))
+})
+
+http.HandleFunc("/cart", func(w http.ResponseWriter, req *http.Request) {
+    // Store the cart in Redis, not process memory
+    sid, _ := req.Cookie("sid")
+    cart, _ := r.HGetAll(req.Context(), "cart:"+sid.Value).Result()
+    json.NewEncoder(w).Encode(cart)
+})
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

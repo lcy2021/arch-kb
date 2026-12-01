@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "IMemoryCache(单机)/ IDistributedCache + Redis(多机)", maturity: stable, note: ".NET 9 起可用 HybridCache" }
   python: { lib: "cachetools(单机)/ redis-py(多机)", maturity: stable, note: "Django 内置缓存框架" }
+  typescript: { lib: "lru-cache,或 Map 加 TTL 封装", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "moka", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "ristretto 或 otter;sync.Map 只适合简单场景", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 1 }
 ---
 
@@ -15,7 +18,6 @@ import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -52,9 +54,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 先别急着加缓存。**先确认慢在哪里**(缺索引?查询写得差?),很多时候优化查询比加缓存更有效。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -81,11 +86,60 @@ def get_product(product_id: int):
     return db.query(Product).get(product_id)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { LRUCache } from "lru-cache";
+
+const productCache = new LRUCache<number, Product>({
+  max: 1000,                 // 最多 1000 条
+  ttl: 5 * 60 * 1000,        // 5 分钟过期
+});
+
+async function getProduct(id: number) {
+  const hit = productCache.get(id);
+  if (hit) return hit;
+  const product = await db.product.findUnique({ where: { id } });
+  if (product) productCache.set(id, product);
+  return product;
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use moka::future::Cache;
+use std::time::Duration;
+
+let cache: Cache<i32, Product> = Cache::builder()
+    .max_capacity(1000)                          // 最多 1000 条
+    .time_to_live(Duration::from_secs(300))      // 5 分钟过期
+    .build();
+
+async fn get_product(id: i32) -> Option<Product> {
+    cache.get_with(id, async { db.find(id).await }).await
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import "github.com/dgraph-io/ristretto/v2"
+
+cache, _ := ristretto.NewCache(&ristretto.Config[int, *Product]{
+    NumCounters: 10_000,
+    MaxCost:     1_000, // 最多约 1000 条
+    BufferItems: 64,
+})
+
+func getProduct(id int) *Product {
+    if v, ok := cache.Get(id); ok {
+        return v
+    }
+    p := db.Find(id)
+    cache.SetWithTTL(id, p, 1, 5*time.Minute)
+    return p
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

@@ -153,7 +153,12 @@ export const docsLinks: Record<string, string> = {
 	'scs 会话管理': 'https://github.com/alexedwards/scs',
 	'cockatiel': 'https://github.com/connor4312/cockatiel',
 	'/healthz 手写探针': 'https://docs.rs/axum',
+	'Go /healthz 手写探针': 'https://pkg.go.dev/net/http',
 	'NestJS Terminus': 'https://docs.nestjs.com/recipes/terminus',
 	'SQLx Outbox 表': 'https://docs.rs/sqlx',
 	'Socket.IO': 'https://socket.io/docs/v4/',
+	'SQLx migrate': 'https://github.com/launchbadge/sqlx/tree/main/sqlx-cli',
+	'Outbox 表 + Worker': 'https://microservices.io/patterns/data/transactional-outbox.html',
+	'Axum WebSocket': 'https://docs.rs/axum/latest/axum/extract/ws/index.html',
+	'Go WebSocket': 'https://pkg.go.dev/github.com/coder/websocket',
 };

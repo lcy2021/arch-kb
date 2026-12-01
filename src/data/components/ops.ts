@@ -16,7 +16,6 @@ export const slots: Slot[] = [
 				ops: 'mid',
 				cost: '免费额度+付费',
 				lang: 'cs',
-				cs: 'Serilog(配合 Serilog.Sinks.Seq 输出到 Seq)',
 				recommendedFor: ['webapp', 'admin', 'api', 'shop'],
 			},
 			{
@@ -31,7 +30,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'py',
-				py: '标准库 logging(RotatingFileHandler / TimedRotatingFileHandler),或 structlog 输出 JSON 格式',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -89,8 +87,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只有一台 2G 小服务器且没人看仪表盘,此时先用存活探测就够了。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'prometheus-net 或 OpenTelemetry 指标导出',
-				py: 'prometheus-client',
 				recommendedFor: ['webapp', 'api', 'shop', 'admin'],
 			},
 			{
@@ -135,8 +131,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只有单个服务,日志和指标就能定位问题的小项目。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'OpenTelemetry .NET SDK',
-				py: 'opentelemetry-sdk 及对应的 instrumentation 包',
 				recommendedFor: ['api'],
 			},
 			{
@@ -150,8 +144,6 @@ export const slots: Slot[] = [
 				avoidWhen: '还没有任何监控体系的小项目。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'OpenTelemetry .NET SDK',
-				py: 'opentelemetry-sdk 及对应的 instrumentation 包',
 				recommendedFor: [],
 			},
 			{
@@ -196,8 +188,6 @@ export const slots: Slot[] = [
 				avoidWhen: '有严格数据不出境要求且没有能力自托管。',
 				ops: 'low',
 				cost: '免费额度+付费',
-				cs: 'Sentry.AspNetCore',
-				py: 'sentry-sdk',
 				recommendedFor: ['webapp', 'api', 'shop', 'admin'],
 			},
 			{
@@ -211,8 +201,6 @@ export const slots: Slot[] = [
 				avoidWhen: '需要 Sentry 的全部高级功能,或没人愿意维护一个额外服务。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: '使用 Sentry 的 .NET SDK,把地址指向 GlitchTip',
-				py: '使用 sentry-sdk,把地址指向 GlitchTip',
 				recommendedFor: ['admin', 'webapp'],
 			},
 			{
@@ -431,8 +419,6 @@ export const slots: Slot[] = [
 				avoidWhen: '配置项很多且层次复杂,或需要运行中动态修改配置。',
 				ops: 'low',
 				cost: '随框架免费',
-				cs: '.NET 内置的配置系统可直接读取环境变量',
-				py: 'python-dotenv 加载 .env 文件,用 os.environ 读取',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -447,7 +433,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'ASP.NET Core 内置的配置系统(IConfiguration 与 Options 模式)',
 				recommendedFor: ['webapp', 'admin', 'api', 'shop'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},
@@ -464,7 +449,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'pydantic-settings',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 				defaultFor: ['webapp', 'api', 'admin', 'shop'],
 			},

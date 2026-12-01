@@ -17,7 +17,6 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -36,10 +35,6 @@ import ImplTable from '../../../components/ImplTable.astro';
 <Aside type="tip">
 选框架会影响后面很多选择。比如选了 Django,数据库访问自然用 Django ORM 和自带的迁移;选了 FastAPI,常搭配 SQLAlchemy 和 Alembic;选了 Axum,常搭配 SQLx 与提取器鉴权。首页的架构图会随语言和框架自动过滤对不上的组件。
 </Aside>
-
-## 各语言落地
-
-<ImplTable />
 
 ## 可选组件对比
 

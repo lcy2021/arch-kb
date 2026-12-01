@@ -1,4 +1,4 @@
-// 后端框架与界面方案(服务端渲染 / 独立前端 / 框架内置 / 无界面)的组件对比。内容为 AI 辅助整理,关键决定前请对照官方文档确认。
+// 后端框架与界面方案(服务端渲染 / 独立前端 / 框架内置)的组件对比。内容为 AI 辅助整理,关键决定前请对照官方文档确认。
 import type { Slot } from '../types';
 
 export const slots: Slot[] = [
@@ -499,21 +499,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				stackPrompt: '界面由全栈框架内置,不单独建前端项目',
-				recommendedFor: [],
-			},
-			{
-				id: 'api-only',
-				name: '无界面(纯接口)',
-				kind: '无界面',
-				group: 'none',
-				summary: '只提供接口,没有页面;客户端(App、小程序、第三方)由别处实现。',
-				pros: ['职责单一,攻击面小', '接口可供多个客户端复用', '不需要前端构建与部署'],
-				cons: ['需要另有客户端才能使用', '接口文档(OpenAPI)必须完整,否则对接成本高'],
-				bestFor: '纯后端服务、开放接口、给小程序 / App 提供数据。',
-				avoidWhen: '需要现成的管理页面或网页入口。',
-				ops: 'low',
-				cost: '无',
-				stackPrompt: '无界面,仅提供 HTTP 接口(OpenAPI 文档为对接契约)',
 				recommendedFor: [],
 			},
 		],

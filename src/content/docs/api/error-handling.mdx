@@ -8,11 +8,13 @@ sidebar: { order: 5 }
 impl:
   csharp: { lib: "ASP.NET Core ProblemDetails + IExceptionHandler", maturity: stable, note: ".NET 8 起提供 IExceptionHandler" }
   python: { lib: "FastAPI exception_handler / DRF exception handler", maturity: stable, note: "需自行把错误整理成统一结构" }
+  typescript: { lib: "框架统一异常处理钩子", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "thiserror + axum IntoResponse", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "错误中间件 + errors.Is / As", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
@@ -63,9 +65,12 @@ RFC 9457(取代了 RFC 7807)是一份行业标准,规定错误响应体长这样
 别把异常消息(`ex.Message`、`str(e)`)原样返回给客户端。里面可能含有数据库表名、文件路径甚至密码。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -115,15 +120,56 @@ async def global_handler(request: Request, exc: Exception):
     )
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+app.setErrorHandler((err, req, reply) => {
+  req.log.error(err);                              // 详情进日志
+  reply
+    .code(500)
+    .type("application/problem+json")
+    .send({ title: "服务器内部错误", status: 500 }); // 对外不暴露细节
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+#[derive(thiserror::Error, Debug)]
+enum AppError {
+    #[error("internal")]
+    Internal(#[from] anyhow::Error),
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        tracing::error!(error = ?self, "未处理异常"); // 详情进日志
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            [(header::CONTENT_TYPE, "application/problem+json")],
+            Json(json!({ "title": "服务器内部错误", "status": 500 })),
+        ).into_response()
+    }
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func writeError(w http.ResponseWriter, err error) {
+    log.Printf("未处理异常: %v", err) // 详情进日志
+    status, title := http.StatusInternalServerError, "服务器内部错误"
+    if errors.Is(err, sql.ErrNoRows) {
+        status, title = http.StatusNotFound, "资源不存在"
+    }
+    w.Header().Set("Content-Type", "application/problem+json")
+    w.WriteHeader(status)
+    json.NewEncoder(w).Encode(map[string]any{"title": title, "status": status})
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 FastAPI 默认的校验错误和 `HTTPException` 格式并不是 Problem Details,如需统一,要自行注册对应的处理器转换。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

@@ -8,13 +8,15 @@ sidebar: { order: 5 }
 impl:
   csharp: { lib: "ASP.NET Core 授权(Roles / Policy)", maturity: stable, note: "复杂规则用 Policy 与 Requirement" }
   python: { lib: "Django Groups & Permissions / FastAPI 依赖项 / Casbin", maturity: stable, note: "Django 内置;Casbin 适合独立权限引擎" }
+  typescript: { lib: "自己写守卫:NestJS 的 Guards + 装饰器,Fastify 的 preHandler 钩子", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "Axum 提取器或中间件检查角色", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "自己写中间件检查角色", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -57,9 +59,12 @@ import ImplTable from '../../../components/ImplTable.astro';
   ]}
 />
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -89,15 +94,64 @@ def refund(order_id: int, user: User = Depends(require_permission("order:refund"
     return {"ok": True}
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+function requirePermission(perm: string) {
+  return (req, res, next) => {
+    const user = req.user as { permissions: string[] };
+    if (!user.permissions.includes(perm)) {              // 权限由角色展开
+      return res.status(403).end();
+    }
+    next();
+  };
+}
+
+app.post("/orders/:id/refund", requirePermission("order:refund"), (_req, res) => {
+  res.json({ ok: true });
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+fn require_perm(perm: &'static str) -> impl Fn(AuthUser) -> Result<AuthUser, StatusCode> {
+    move |user| {
+        if user.permissions.iter().any(|p| p == perm) {  // 权限由角色展开,不写死角色名
+            Ok(user)
+        } else {
+            Err(StatusCode::FORBIDDEN)
+        }
+    }
+}
+
+async fn refund(user: AuthUser) -> StatusCode {
+    if require_perm("order:refund")(user).is_err() {
+        return StatusCode::FORBIDDEN;
+    }
+    StatusCode::OK
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func requirePermission(perm string) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        user := currentUser(c)
+        if !contains(user.Permissions, perm) {           // 权限由角色展开
+            c.AbortWithStatus(http.StatusForbidden)
+            return
+        }
+        c.Next()
+    }
+}
+
+r.POST("/orders/:id/refund", requirePermission("order:refund"), refund)
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 Django 内置了用户组(Group)与权限(Permission),视图里可用 `@permission_required("app.refund_order")` 之类装饰器,不必自己造轮子。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

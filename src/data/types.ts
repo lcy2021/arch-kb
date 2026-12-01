@@ -28,8 +28,8 @@ export interface OptBase {
 	lang?: LangId;
 	/** 仅这些后端框架(框架 option 的 id)可用;不填表示不限框架 */
 	fw?: string[];
-	/** 仅「界面方案」使用:ssr = 后端直接渲染页面(无需单独前端),spa = 独立前端,builtin = 由全栈框架内置,none = 无界面 */
-	group?: 'ssr' | 'spa' | 'builtin' | 'none';
+	/** 仅「界面方案」使用:ssr = 后端直接渲染页面(无需单独前端),spa = 独立前端,builtin = 由全栈框架内置 */
+	group?: 'ssr' | 'spa' | 'builtin';
 	/** 仅后端框架使用:builtin = 框架自带界面层(如 Next.js 全栈),不再单独选前端 */
 	ui?: 'builtin';
 	/** 写进提示词的技术栈描述(仅后端框架、前端方案使用) */

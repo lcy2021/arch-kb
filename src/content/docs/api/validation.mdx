@@ -8,11 +8,13 @@ sidebar: { order: 4 }
 impl:
   csharp: { lib: "FluentValidation / DataAnnotations", maturity: stable, note: "简单规则用特性标注,复杂规则用 FluentValidation" }
   python: { lib: "Pydantic(FastAPI 内置)/ Django Forms、Serializers", maturity: stable, note: "FastAPI 自动返回 422" }
+  typescript: { lib: "zod", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "validator", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "go-playground/validator", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
@@ -48,9 +50,12 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 校验不等于防注入。拼接 SQL 的代码即使校验过也可能出事,数据库查询必须使用参数化,详见 [常见攻击](/security/web-attacks/)。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -93,15 +98,69 @@ def create_user(dto: CreateUser):
 # 不合格时 FastAPI 自动返回 422,并指出出错字段
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { z } from "zod";
+
+const CreateUser = z.object({
+  name: z.string().min(1).max(50),
+  email: z.string().email(),
+  age: z.number().int().min(0).max(150),
+});
+
+app.post("/users", async (req, reply) => {
+  const parsed = CreateUser.safeParse(req.body);
+  if (!parsed.success) return reply.code(422).send(parsed.error.flatten());
+  return { ok: true }; // 能走到这里,说明数据已通过校验
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use validator::Validate;
+
+#[derive(Deserialize, Validate)]
+struct CreateUser {
+    #[validate(length(min = 1, max = 50))]
+    name: String,
+    #[validate(email)]
+    email: String,
+    #[validate(range(min = 0, max = 150))]
+    age: i32,
+}
+
+async fn create_user(Json(dto): Json<CreateUser>) -> Result<StatusCode, (StatusCode, String)> {
+    dto.validate().map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e.to_string()))?;
+    Ok(StatusCode::OK) // 能走到这里,说明数据已通过校验
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+type CreateUser struct {
+    Name  string `json:"name"  validate:"required,min=1,max=50"`
+    Email string `json:"email" validate:"required,email"`
+    Age   int    `json:"age"   validate:"gte=0,lte=150"`
+}
+
+var validate = validator.New()
+
+func createUser(w http.ResponseWriter, r *http.Request) {
+    var dto CreateUser
+    json.NewDecoder(r.Body).Decode(&dto)
+    if err := validate.Struct(dto); err != nil {
+        http.Error(w, err.Error(), http.StatusUnprocessableEntity) // 指出出错字段
+        return
+    }
+    w.Write([]byte(`{"ok":true}`))
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Pydantic 的 `EmailStr` 需要额外安装 `email-validator` 包。FluentValidation 的注册方式(如 `AddValidatorsFromAssemblyContaining`)请以其官方文档为准。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "EF Core (HasIndex / [Index] attribute)", maturity: stable, note: "Indexes are created through migrations" }
   python: { lib: "SQLAlchemy (Index / index=True); Django (db_index / Meta.indexes)", maturity: stable }
+  typescript: { lib: "Prisma @@index / @unique;Drizzle index() / unique()", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "SQL CREATE INDEX(sqlx migrate refinery)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "CREATE INDEX(goose + sqlc )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 3
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import BarChart from '../../../../components/BarChart.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -49,9 +51,12 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 - Foreign-key columns are often forgotten, even though they are used in joins constantly.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -86,11 +91,57 @@ class Order(Base):
 ```
 In Django, set `db_index=True` on fields or declare indexes in `Meta.indexes`.
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { pgTable, serial, varchar, timestamp, integer, uniqueIndex, index } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 255 }).notNull(),
+}, (t) => [uniqueIndex("users_email_uidx").on(t.email)]); // unique index
+
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  createdAt: timestamp("created_at").notNull(),
+}, (t) => [index("ix_orders_user_created").on(t.userId, t.createdAt)]); // composite index
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use sea_orm::entity::prelude::*;
+
+#[derive(Clone, Debug, DeriveEntityModel)]
+#[sea_orm(table_name = "users")]
+pub struct Model {
+    #[sea_orm(primary_key)]
+    pub id: i32,
+    #[sea_orm(unique)] // unique index
+    pub email: String,
+}
+
+// Declare the orders composite index in a migration:
+// Index::create().name("ix_orders_user_created")
+//     .table(Orders).col(user_id).col(created_at)
+```
+</TabItem>
+<TabItem label="Go">
+```go
+type User struct {
+	ID    uint   `gorm:"primaryKey"`
+	Email string `gorm:"uniqueIndex;size:255"` // unique index
+}
+
+type Order struct {
+	ID        uint
+	UserID    uint      `gorm:"index:ix_orders_user_created"`
+	CreatedAt time.Time `gorm:"index:ix_orders_user_created"` // composite index
+}
+
+db.AutoMigrate(&User{}, &Order{})
+```
+</TabItem>
 </Tabs>
-
-## Component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

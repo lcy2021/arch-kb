@@ -8,11 +8,13 @@ sidebar: { order: 4 }
 impl:
   csharp: { lib: "FluentValidation / DataAnnotations", maturity: stable, note: "Use attributes for simple rules and FluentValidation for complex ones" }
   python: { lib: "Pydantic (built into FastAPI) / Django Forms, Serializers", maturity: stable, note: "FastAPI automatically returns 422" }
+  typescript: { lib: "zod", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "validator", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "go-playground/validator", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
@@ -48,9 +50,12 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 Validation is not injection defense. Code that concatenates SQL can still fail even after validation; database queries must be parameterized—see [Common attacks](/en/security/web-attacks/).
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -93,15 +98,69 @@ def create_user(dto: CreateUser):
 # On failure FastAPI automatically returns 422 and names the bad fields
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { z } from "zod";
+
+const CreateUser = z.object({
+  name: z.string().min(1).max(50),
+  email: z.string().email(),
+  age: z.number().int().min(0).max(150),
+});
+
+app.post("/users", async (req, reply) => {
+  const parsed = CreateUser.safeParse(req.body);
+  if (!parsed.success) return reply.code(422).send(parsed.error.flatten());
+  return { ok: true }; // reaching here means the data already passed validation
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use validator::Validate;
+
+#[derive(Deserialize, Validate)]
+struct CreateUser {
+    #[validate(length(min = 1, max = 50))]
+    name: String,
+    #[validate(email)]
+    email: String,
+    #[validate(range(min = 0, max = 150))]
+    age: i32,
+}
+
+async fn create_user(Json(dto): Json<CreateUser>) -> Result<StatusCode, (StatusCode, String)> {
+    dto.validate().map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e.to_string()))?;
+    Ok(StatusCode::OK) // reaching here means the data already passed validation
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+type CreateUser struct {
+    Name  string `json:"name"  validate:"required,min=1,max=50"`
+    Email string `json:"email" validate:"required,email"`
+    Age   int    `json:"age"   validate:"gte=0,lte=150"`
+}
+
+var validate = validator.New()
+
+func createUser(w http.ResponseWriter, r *http.Request) {
+    var dto CreateUser
+    json.NewDecoder(r.Body).Decode(&dto)
+    if err := validate.Struct(dto); err != nil {
+        http.Error(w, err.Error(), http.StatusUnprocessableEntity) // names the bad fields
+        return
+    }
+    w.Write([]byte(`{"ok":true}`))
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Pydantic's `EmailStr` needs the extra `email-validator` package. For FluentValidation registration (e.g. `AddValidatorsFromAssemblyContaining`), follow its official docs.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

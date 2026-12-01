@@ -9,12 +9,14 @@ sidebar:
 impl:
   csharp: { lib: "xUnit + Testcontainers for .NET", maturity: stable, note: "Integration tests can start the whole app with WebApplicationFactory" }
   python: { lib: "pytest + testcontainers-python", maturity: stable, note: "testcontainers-python is slightly less mature than the .NET version" }
+  typescript: { lib: "Vitest( Jest), vi.fn /", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "cargo test", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "testing( ), testify", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import BarChart from '../../../../components/BarChart.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -65,9 +67,12 @@ Turning it upside down (lots of E2E, almost no unit tests) is the "ice-cream con
 - **Leaving flaky tests alone**: people get used to ignoring red builds.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -107,15 +112,64 @@ def db_url():
         yield pg.get_connection_url()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { describe, expect, it } from "vitest";
+
+function applyDiscount(price: number, rate: number) {
+  return price * (1 - rate);
+}
+
+describe("applyDiscount", () => {
+  it.each([
+    [100, 0.1, 90],
+    [200, 0.0, 200],
+  ])("price %i rate %f => %i", (price, rate, expected) => {
+    expect(applyDiscount(price, rate)).toBe(expected);
+  });
+});
+// Integration test: start real PostgreSQL with Testcontainers
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+fn apply_discount(price: f64, rate: f64) -> f64 {
+    price * (1.0 - rate)
+}
+
+#[test]
+fn apply_discount_returns_expected() {
+    for (price, rate, expected) in [(100.0, 0.1, 90.0), (200.0, 0.0, 200.0)] {
+        assert!((apply_discount(price, rate) - expected).abs() < f64::EPSILON);
+    }
+}
+// Integration test: start real PostgreSQL with testcontainers-rs
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func applyDiscount(price, rate float64) float64 {
+    return price * (1 - rate)
+}
+
+func TestApplyDiscount(t *testing.T) {
+    cases := []struct{ price, rate, expected float64 }{
+        {100, 0.1, 90},
+        {200, 0.0, 200},
+    }
+    for _, c := range cases {
+        if got := applyDiscount(c.price, c.rate); got != c.expected {
+            t.Fatalf("got %v want %v", got, c.expected)
+        }
+    }
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Testcontainers needs Docker on the machine that runs tests (including CI). Class and package names in the .NET and Python editions shift slightly across versions; follow each project's official docs.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

@@ -8,13 +8,15 @@ sidebar: { order: 7 }
 impl:
   csharp: { lib: "Kestrel HTTPS / UseHttpsRedirection / UseHsts", maturity: stable, note: "In production TLS is usually terminated by Nginx or a cloud load balancer" }
   python: { lib: "Handled by the reverse proxy (Nginx/Caddy) + Django SECURE_* settings", maturity: stable, note: "Python applications generally do not handle certificates themselves" }
+  typescript: { lib: "Caddy (Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "Caddy (Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "Caddy (Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -59,9 +61,12 @@ Certificate expiry is one of the most common "silly outages" and can take the wh
   note="Simplified diagram; TLS 1.3 message details are omitted."
 />
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -87,15 +92,54 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 ```
 FastAPI usually lets Nginx, Caddy, or a cloud load balancer handle HTTPS; when running uvicorn yourself you can pass certificates, but that is not recommended in production.
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+import helmet from "helmet";
+import session from "express-session";
+
+const app = express();
+app.set("trust proxy", 1);                               // app sits behind an HTTPS proxy
+app.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: true }));
+app.use((req, res, next) => {
+  if (req.secure) return next();
+  res.redirect(301, `https://${req.headers.host}${req.url}`);
+});
+app.use(session({ cookie: { secure: true, httpOnly: true } }));
+```
+In production, Nginx/Caddy terminates TLS; the Node app only sets HSTS and Secure cookies.
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::http::{header, HeaderValue};
+use tower_http::set_header::SetResponseHeaderLayer;
+
+let app = Router::new().layer(SetResponseHeaderLayer::if_not_present(
+    header::STRICT_TRANSPORT_SECURITY,
+    HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+));
+// Nginx/Caddy terminates TLS in production
+// Trust X-Forwarded-Proto only when you know the proxy overwrites that header
+```
+</TabItem>
+<TabItem label="Go">
+```go
+r := gin.New()
+_ = r.SetTrustedProxies([]string{"127.0.0.1"})
+r.Use(func(c *gin.Context) {
+    c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    // Cookies must be Secure; TLS terminates at Nginx/Caddy
+    c.SetSameSite(http.SameSiteLaxMode)
+    c.SetCookie("sid", sid, 3600, "/", "", true, true)
+    c.Next()
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 Set `SECURE_PROXY_SSL_HEADER` only when you are sure the proxy overwrites that header; otherwise clients can spoof it. For containerized edge setup, see [Containers](/en/ops/containers/).
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "appsettings.json + 环境变量 + IOptions", maturity: stable, note: ".NET 内置配置系统,后面的来源覆盖前面的" }
   python: { lib: "pydantic-settings", maturity: stable, note: "需 pydantic v2 配套的 pydantic-settings 包;Django 项目用 settings 模块 + 环境变量" }
+  typescript: { lib: "zod + dotenv", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "figment 或 envy", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "caarlos0/env", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -52,9 +54,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 - 各环境配置差异太大,"测试能过、生产不行"。尽量让环境只在值上不同,而不是结构上不同。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -90,15 +95,63 @@ class Settings(BaseSettings):
 settings = Settings()   # 读取 APP_DATABASE_URL 等环境变量
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import "dotenv/config";
+import { z } from "zod";
+
+const settings = z.object({
+  databaseUrl: z.string().min(1),          // 必填,缺了启动即报错
+  debug: z.coerce.boolean().default(false),
+  timeoutSeconds: z.coerce.number().int().min(1).default(10),
+}).parse({
+  databaseUrl: process.env.APP_DATABASE_URL,
+  debug: process.env.APP_DEBUG,
+  timeoutSeconds: process.env.APP_TIMEOUT_SECONDS,
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use figment::{Figment, providers::Env};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Settings {
+    database_url: String,                  // 必填,缺了启动即报错
+    #[serde(default)]
+    debug: bool,
+    #[serde(default = "default_timeout")]
+    timeout_seconds: u64,
+}
+fn default_timeout() -> u64 { 10 }
+
+let settings: Settings = Figment::new()
+    .merge(Env::prefixed("APP_"))
+    .extract()?;
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import "github.com/caarlos0/env/v11"
+
+type Settings struct {
+    DatabaseURL    string `env:"APP_DATABASE_URL,required"` // 必填
+    Debug          bool   `env:"APP_DEBUG"`
+    TimeoutSeconds int    `env:"APP_TIMEOUT_SECONDS" envDefault:"10"`
+}
+
+cfg, err := env.ParseAs[Settings]()
+if err != nil {
+    log.Fatal(err) // 缺了必需配置则拒绝启动
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 .NET 通过环境变量 `ASPNETCORE_ENVIRONMENT`(或 `DOTNET_ENVIRONMENT`)区分环境,并会额外加载 `appsettings.Production.json` 这类对应文件。开发期的密钥可用 `dotnet user-secrets`,线上使用云厂商的密钥服务。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

@@ -8,12 +8,14 @@ sidebar: { order: 6 }
 impl:
   csharp: { lib: "EF Core parameterization / Razor auto-encoding / Antiforgery / CORS middleware", maturity: stable, note: "Framework defaults block most of it; the key is not to bypass them" }
   python: { lib: "Django ORM / template auto-escaping / CSRF middleware / CORSMiddleware", maturity: stable, note: "Likewise, do not bypass the framework's default protections" }
+  typescript: { lib: "Prisma / Drizzle ;helmet(Fastify @fastify/helmet)、cors;React", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "SQLx ;tower-http CORS;Askama", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "database/sql ;html/template ;CSRF Go 1.25+ http.CrossOriginProtection ,CORS rs/cors", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -119,11 +121,7 @@ app.add_middleware(
 The overarching rule against attacks: **treat all external input as untrusted** (see [Input validation](/en/api/validation/)), **use the framework's security defaults**, and do not bypass them for convenience.
 </Aside>
 
-## Per-language implementation
-
-<ImplTable />
-
-## Optional component comparison
+## Component comparison
 
 <ComponentCompare />
 

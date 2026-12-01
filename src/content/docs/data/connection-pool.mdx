@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ADO.NET 内置连接池(Npgsql / SqlClient);EF Core 的 AddDbContextPool", maturity: stable, note: "默认已开启,重点是正确使用和调参" }
   python: { lib: "SQLAlchemy 内置 QueuePool;Django 的 CONN_MAX_AGE", maturity: stable, note: "Django 默认每请求新建连接,需配置复用" }
+  typescript: { lib: "node-postgres 的 Pool(max 参数);Prisma 的连接池由连接串的 connection_limit 控制", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "SQLx 内置池(max_connections)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "database/sql 内置池(SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime);pgx 有 pgxpool", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar:
   order: 5
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -50,9 +52,12 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 服务扩容到 10 个实例,每个池 50,总共 500 条连接,可能直接压垮数据库。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -80,11 +85,52 @@ engine = create_engine(
 # Django:在 DATABASES 配置里设置 CONN_MAX_AGE 复用连接
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { Pool } from "pg";
+import { PrismaClient } from "@prisma/client";
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10, // 常驻连接数
+  connectionTimeoutMillis: 30_000, // 借不到连接时最多等几秒
+});
+const prisma = new PrismaClient({
+  datasources: { db: { url: `${process.env.DATABASE_URL}?connection_limit=10` } },
+});
+// 用完必须归还:const c = await pool.connect(); try { ... } finally { c.release(); }
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use std::time::Duration;
+use sqlx::postgres::PgPoolOptions;
+
+let pool = PgPoolOptions::new()
+    .max_connections(10) // 常驻连接数
+    .acquire_timeout(Duration::from_secs(30)) // 借不到连接时最多等几秒
+    .connect(&std::env::var("DATABASE_URL")?)
+    .await?;
+// 池由 SQLx 管理,查询用 &pool 即可,不要手动反复创建连接
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+	"database/sql"
+	"os"
+	"time"
+	_ "github.com/jackc/pgx/v5/stdlib"
+)
+
+db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
+db.SetMaxOpenConns(10)           // 常驻连接上限
+db.SetMaxIdleConns(5)            // 空闲连接
+db.SetConnMaxLifetime(time.Hour) // 连接最长存活,避免被服务端踢掉
+// database/sql 内置池:用完归还由 Rows.Close / 短生命周期保证
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

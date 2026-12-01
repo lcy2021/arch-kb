@@ -10,7 +10,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects with many rules or cross-field checks.',
 		avoidWhen: 'You only have a few simple "required, length" rules and the built-in attributes are enough.',
 		cost: 'Free & open source',
-		cs: 'FluentValidation (NuGet package; follow the official docs for registration)',
 	},
 	'api/validation/dataannotations': {
 		name: 'DataAnnotations (attributes)',
@@ -21,7 +20,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects with simple rules that use MVC controllers.',
 		avoidWhen: 'Validation rules are complex, or the same data class needs different rules in different scenarios.',
 		cost: 'Free with the framework',
-		cs: 'System.ComponentModel.DataAnnotations (built into .NET)',
 	},
 	'api/validation/pydantic': {
 		kind: 'Self-hosted open source',
@@ -31,7 +29,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects using FastAPI (or another Python API service).',
 		avoidWhen: 'The project uses Django, whose forms and serializers already include validation.',
 		cost: 'Free & open source',
-		py: 'pydantic (already a FastAPI dependency)',
 	},
 	'api/validation/drf-serializers': {
 		name: 'DRF serializers / Django forms',
@@ -42,7 +39,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects that build APIs or admin backends with Django (including DRF).',
 		avoidWhen: 'The project is not Django, or it uses FastAPI (use Pydantic).',
 		cost: 'Free with the framework',
-		py: 'DRF Serializer (APIs) / Django Form (pages)',
 	},
 	'api/validation/hand-written': {
 		name: 'Hand-written if checks',
@@ -74,7 +70,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python API projects that use FastAPI.',
 		avoidWhen: 'The project uses Django REST Framework; use its own exception handler mechanism instead.',
 		cost: 'Free with the framework',
-		py: 'FastAPI exception_handler (Django REST Framework projects use its EXCEPTION_HANDLER setting)',
 	},
 	'api/error-handling/custom-envelope': {
 		name: 'Hand-written unified envelope ({ code, message, data })',
@@ -97,8 +92,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Endpoints that must execute exactly once, such as payments, orders, and transfers.',
 		avoidWhen: 'The endpoint is naturally idempotent already (such as replacing a whole resource by ID), so this is unnecessary.',
 		cost: 'Free & open source',
-		cs: 'Write it yourself (EF Core + unique index, catch DbUpdateException)',
-		py: 'Write it yourself (SQLAlchemy + unique constraint, catch IntegrityError)',
 	},
 	'api/idempotency/redis-dedup-key': {
 		name: 'Redis dedup key',
@@ -109,8 +102,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects that already have Redis and want to block most short-window duplicate submissions first.',
 		avoidWhen: 'Money is involved and Redis is the only layer of protection; combine it with a database unique constraint.',
 		cost: 'Free & open source',
-		cs: 'StackExchange.Redis (StringSet with When.NotExists)',
-		py: 'redis-py (set with nx=True and ex=expiry seconds)',
 	},
 	'api/idempotency/natural-unique-constraint': {
 		name: 'Unique constraint on a business field',
@@ -143,8 +134,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Admin tables and lists with modest data volume.',
 		avoidWhen: 'Tables with millions of rows, feeds, and timelines that keep receiving new data.',
 		cost: 'Free with the framework',
-		cs: 'EF Core Skip / Take',
-		py: 'SQLAlchemy offset / limit, or DRF PageNumberPagination and LimitOffsetPagination',
 	},
 	'api/pagination/keyset-cursor': {
 		name: 'Cursor / keyset pagination',
@@ -155,8 +144,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Feeds, timelines, large tables, and public list endpoints.',
 		avoidWhen: 'The product requires "jump to page N" or page number navigation.',
 		cost: 'Free & open source',
-		cs: 'Write it yourself (Where condition + OrderBy + Take)',
-		py: 'DRF built-in CursorPagination; write it yourself for FastAPI',
 	},
 	'api/pagination/page-with-total': {
 		name: 'Page numbers + total count',
@@ -167,8 +154,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Admin lists with small to medium data volume that need to show the total and page numbers.',
 		avoidWhen: 'Large tables or feeds, where users do not care about the total.',
 		cost: 'Free with the framework',
-		cs: 'EF Core CountAsync + Skip / Take',
-		py: 'SQLAlchemy count + offset / limit, or DRF PageNumberPagination (the response includes count)',
 	},
 
 	// ---------- api/timeouts-retries ----------
@@ -189,7 +174,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects that need to protect non-HTTP calls or need finely customized policies.',
 		avoidWhen: 'You only want standard protection on a plain HttpClient; the official Resilience package is easier.',
 		cost: 'Free & open source',
-		cs: 'Polly (NuGet package; v8 and later use ResiliencePipeline, follow the official docs)',
 	},
 	'api/timeouts-retries/httpx-tenacity': {
 		name: 'httpx timeout + tenacity retry',
@@ -200,7 +184,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python services calling external HTTP APIs that need simple timeouts and retries.',
 		avoidWhen: 'You need mature circuit breaking and fallback, or the call chain is complex and requires a global unified policy.',
 		cost: 'Free & open source',
-		py: 'httpx (timeout parameter) + tenacity (retry decorator)',
 	},
 	'api/timeouts-retries/hand-rolled-retry': {
 		name: 'Hand-written retry loop',
@@ -223,8 +206,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Most public APIs, especially for teams without dedicated ops.',
 		avoidWhen: 'URL stability is critical and addresses must never change.',
 		cost: 'Free with the framework',
-		cs: 'Asp.Versioning (path version reader UrlSegmentApiVersionReader)',
-		py: 'FastAPI APIRouter(prefix="/v1"), or DRF URLPathVersioning',
 	},
 	'api/versioning/header-version': {
 		name: 'Request header version (such as X-Api-Version)',
@@ -235,7 +216,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Internal or partner APIs that have mature clients and toolchains and value URL stability.',
 		avoidWhen: 'Endpoints aimed at beginners or that must be tried directly in a browser.',
 		cost: 'Free with the framework',
-		py: 'DRF AcceptHeaderVersioning and others; for FastAPI, read the header and dispatch yourself',
 	},
 	'api/versioning/query-version': {
 		name: 'Query parameter version (?api-version=2)',
@@ -246,8 +226,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'APIs that want a smooth transition from unversioned and need a default version as a fallback.',
 		avoidWhen: 'You rely on CDN or gateway caching and cannot vary the cache by parameter.',
 		cost: 'Free with the framework',
-		cs: 'Asp.Versioning (QueryStringApiVersionReader, default parameter name api-version)',
-		py: 'DRF QueryParameterVersioning; for FastAPI, read the parameter and dispatch yourself',
 	},
 
 	// ---------- gapfill-b: security/password-hashing ----------
@@ -259,8 +237,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'New projects that manage user passwords themselves and want the most recommended algorithm from the start.',
 		avoidWhen: 'Servers with very little memory or legacy environments where the library is hard to install; using ASP.NET Identity without wanting to replace the hasher yourself.',
 		cost: 'Free & open source',
-		cs: 'Konscious.Security.Cryptography (Argon2), or Isopoh.Cryptography.Argon2',
-		py: 'argon2-cffi; Django can enable it via Argon2PasswordHasher (requires argon2-cffi)',
 	},
 	'security/password-hashing/bcrypt': {
 		kind: 'Self-hosted open source',
@@ -270,7 +246,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects that want something mature and safe with easy-to-find libraries and simple configuration, or legacy systems with existing bcrypt data.',
 		avoidWhen: 'New projects where Argon2id is available; when very long passphrases must be supported.',
 		cost: 'Free & open source',
-		py: 'the bcrypt package, or passlib',
 	},
 	'security/password-hashing/pbkdf2-builtin': {
 		name: 'Built into the framework (ASP.NET Identity PasswordHasher / Django default PBKDF2)',
@@ -281,8 +256,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects already using ASP.NET Core Identity or Django\'s built-in user system that want less to worry about.',
 		avoidWhen: 'You have higher security requirements and want Argon2id without being limited by framework defaults (Django can switch via settings; Identity needs a custom hasher).',
 		cost: 'Free with the framework',
-		cs: 'ASP.NET Core Identity PasswordHasher<TUser>',
-		py: 'Django make_password / check_password (PBKDF2 by default, adjustable in PASSWORD_HASHERS)',
 	},
 	'security/password-hashing/scrypt': {
 		kind: 'Self-hosted open source',
@@ -292,7 +265,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Platforms that already have ready-made scrypt support (such as Python\'s standard library hashlib), or compatibility with existing scrypt data.',
 		avoidWhen: 'New projects with no special reason.',
 		cost: 'Free & open source',
-		py: 'standard library hashlib.scrypt',
 	},
 
 	// ---------- security/web-attacks ----------
@@ -305,8 +277,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'The starting point of every project; it must be used correctly first.',
 		avoidWhen: 'There is no case for not choosing it; but do not rely on it alone, and combine it with other measures.',
 		cost: 'Free with the framework',
-		cs: 'EF Core parameterized queries, Razor automatic encoding, ASP.NET Core Antiforgery, CORS middleware',
-		py: 'Django ORM, template auto-escaping, CsrfViewMiddleware; FastAPI with SQLAlchemy parameterization and CORSMiddleware',
 	},
 	'security/web-attacks/security-headers': {
 		name: 'Security response headers middleware',
@@ -317,8 +287,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects with a web frontend that want an extra safeguard against XSS.',
 		avoidWhen: 'Pure backend APIs with no web output, where the benefit is limited.',
 		cost: 'Free & open source',
-		cs: 'Write your own middleware to add response headers, or use the community package NetEscapades.AspNetCore.SecurityHeaders',
-		py: 'Django ships SecurityMiddleware (some headers), and CSP can use django-csp; for FastAPI write your own middleware',
 	},
 	'security/web-attacks/dependency-scan': {
 		name: 'Dependency vulnerability scanning',
@@ -329,7 +297,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Any project using third-party libraries; recommended as a routine process.',
 		avoidWhen: 'It is never unsuitable, but do not treat it as the whole of your security measures.',
 		cost: 'Free & open source',
-		cs: 'dotnet list package --vulnerable (built-in .NET command)',
 	},
 
 	// ---------- security/audit-log ----------
@@ -342,8 +309,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects with few kinds of operations to record, and that need business semantics (login, export, permission changes).',
 		avoidWhen: 'You need to automatically track every change to every table.',
 		cost: 'Free & open source',
-		cs: 'Custom audit table + record centrally in the service layer or a MediatR pipeline behavior',
-		py: 'Custom audit table + record centrally in Django middleware or a FastAPI dependency',
 	},
 	'security/audit-log/orm-hook': {
 		name: 'ORM interceptors / signals (EF Core SaveChanges interceptor, Django signals)',
@@ -354,8 +319,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects that want automatic data change history without adding recording code at every business spot.',
 		avoidWhen: 'Heavy use of bulk updates or raw SQL, or when you also need to record business actions that are not data changes.',
 		cost: 'Free with the framework',
-		cs: 'EF Core SaveChangesInterceptor (or override SaveChanges)',
-		py: 'Django signals (post_save / post_delete, etc.)',
 	},
 	'security/audit-log/audit-lib': {
 		name: 'Dedicated audit library (Audit.NET / django-simple-history)',
@@ -366,8 +329,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Teams that want complete change history live quickly without maintaining audit code themselves.',
 		avoidWhen: 'Audit needs are very simple, or compliance requirements strictly constrain the record format.',
 		cost: 'Free & open source',
-		cs: 'Audit.NET (including the Audit.EntityFramework extension)',
-		py: 'django-simple-history (Django models only)',
 	},
 	'security/audit-log/db-trigger': {
 		name: 'Database triggers',
@@ -410,7 +371,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects with many features of widely varying complexity, and teams that want to reduce cross-layer changes.',
 		avoidWhen: 'The team has no experience with this style of organization and nobody leads in setting rules.',
 		cost: 'Free & open source',
-		cs: 'Often paired with MediatR or Minimal APIs (not required)',
 	},
 
 	// ---------- architecture/twelve-factor ----------
@@ -423,8 +383,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'The starting point of almost every project, with few settings and deployment on few servers.',
 		avoidWhen: 'There are many settings and you need auditing and dynamic changes; add a configuration center.',
 		cost: 'Free with the framework',
-		cs: 'ASP.NET Core configuration system (supports the environment variables provider)',
-		py: 'os.environ, or pydantic-settings',
 	},
 	'architecture/twelve-factor/container-stateless': {
 		name: 'Containerization + stateless services',
@@ -445,7 +403,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Teams with many microservices, frequently changing configuration, and auditing needs.',
 		avoidWhen: 'Projects with only one or two services, where environment variables are enough.',
 		cost: 'Free tier + paid',
-		cs: 'Optionally Azure App Configuration, Consul, and so on (follow the official docs for integration)',
 	},
 
 	// ---------- middleware/outbox-pattern ----------
@@ -458,8 +415,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects with low message volume that want to validate the idea cheaply first; Python projects usually do it this way too.',
 		avoidWhen: 'Message volume is very high, or you do not want to maintain retry and cleanup logic.',
 		cost: 'Free & open source',
-		cs: 'EF Core + BackgroundService polling',
-		py: 'SQLAlchemy + a separate polling process',
 	},
 	'middleware/outbox-pattern/masstransit-outbox': {
 		kind: 'Self-hosted open source',
@@ -469,7 +424,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects that already use or plan to use MassTransit.',
 		avoidWhen: 'The project is Python, or you do not want to introduce a full messaging framework.',
 		cost: 'Free & open source',
-		cs: 'MassTransit (EntityFramework outbox integration)',
 	},
 	'middleware/outbox-pattern/wolverine': {
 		kind: 'Self-hosted open source',
@@ -479,7 +433,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects willing to try a newer framework and wanting to write less boilerplate.',
 		avoidWhen: 'You need plenty of ready-made tutorials and community answers, or the project is Python.',
 		cost: 'Free & open source',
-		cs: 'WolverineFx (outbox with EF Core or Marten)',
 	},
 	'middleware/outbox-pattern/debezium-cdc': {
 		name: 'Debezium CDC (reading database logs)',
@@ -502,8 +455,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Monoliths or services with few instances, where getting the pool size and timeouts right is enough.',
 		avoidWhen: 'There are many app instances, or serverless functions cold-start frequently, so total connections would exceed the database limit.',
 		cost: 'Free with the framework',
-		cs: 'Npgsql / SqlClient drivers include a pool (set Maximum Pool Size in the connection string); EF Core can use AddDbContextPool to reuse DbContext objects',
-		py: 'SQLAlchemy QueuePool (pool_size / max_overflow in create_engine); Django sets CONN_MAX_AGE to reuse connections',
 	},
 	'data/connection-pool/pgbouncer': {
 		kind: 'Self-hosted open source',
@@ -513,8 +464,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects using PostgreSQL with many app instances or connection counts approaching the limit.',
 		avoidWhen: 'There are few instances and connections are nowhere near the limit, or you do not use PostgreSQL.',
 		cost: 'Free & open source',
-		cs: 'No application code changes; point the Npgsql connection address at PgBouncer; in transaction mode watch the Npgsql prepared statement settings',
-		py: 'No application code changes; point the psycopg / asyncpg connection address at PgBouncer; in transaction mode watch the prepared statement settings',
 	},
 	'data/connection-pool/proxysql': {
 		kind: 'Self-hosted open source',
@@ -524,8 +473,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Teams using MySQL with a primary/replica setup who want to solve connection management and read/write splitting together.',
 		avoidWhen: 'A single MySQL instance with no connection pressure, or nobody willing to maintain it long term.',
 		cost: 'Free & open source',
-		cs: 'Basically no application changes; point the MySQL connection address at ProxySQL (drivers such as MySqlConnector)',
-		py: 'Basically no application changes; point the MySQL connection address at ProxySQL (drivers such as PyMySQL, mysqlclient)',
 	},
 
 	// ---------- data/indexing ----------
@@ -538,8 +485,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Single columns that frequently appear in WHERE, JOIN, and ORDER BY, such as email and foreign key columns.',
 		avoidWhen: 'The column has very low cardinality, the table is tiny, or the table is written far more than read.',
 		cost: 'Free with the framework',
-		cs: 'EF Core HasIndex(...) or the [Index] attribute, created through migrations; add IsUnique() for a unique index',
-		py: 'SQLAlchemy Index / index=True; Django db_index=True or Meta.indexes',
 	},
 	'data/indexing/composite': {
 		name: 'Composite index (multi-column index)',
@@ -550,8 +495,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Fixed multi-condition query patterns, such as list pages filtered and paginated "by user + time".',
 		avoidWhen: 'Query conditions are all over the place with no fixed pattern; look at the slow query log first and do not pile on indexes blindly.',
 		cost: 'Free with the framework',
-		cs: 'EF Core HasIndex(o => new { o.UserId, o.CreatedAt })',
-		py: 'SQLAlchemy Index("ix_name", col_a, col_b); Django Meta.indexes = [models.Index(fields=[...])]',
 	},
 	'data/indexing/partial-covering': {
 		name: 'Partial index / covering index',
@@ -562,8 +505,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Large tables where only a small part of the data is frequently queried (such as pending orders), or a hot query needing extreme optimization.',
 		avoidWhen: 'You have not used EXPLAIN to prove a regular index is insufficient, or you use MySQL (partial indexes unavailable).',
 		cost: 'Free with the framework',
-		cs: 'EF Core HasFilter("...") configures a partial index; use IncludeProperties for covering columns (supported by the SQL Server / Npgsql providers)',
-		py: 'SQLAlchemy Index(..., postgresql_where=..., postgresql_include=[...]); Django models.Index(condition=Q(...)) and include=[...] (the database must support it)',
 	},
 	'data/indexing/fulltext': {
 		name: 'Full-text index',
@@ -574,8 +515,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Lightweight "search articles or notes" features in blogs and internal admin tools, with modest data volume.',
 		avoidWhen: 'Search is a core product feature and needs Chinese segmentation, typo correction, and complex ranking; consider a professional search engine then.',
 		cost: 'Free with the framework',
-		cs: 'Via the database\'s own capabilities: PostgreSQL uses tsvector + GIN index, SQL Server uses full-text catalogs; in EF Core mostly call them through raw SQL or provider extension methods',
-		py: 'Django has django.contrib.postgres.search and GinIndex (PostgreSQL); SQLAlchemy can use PostgreSQL tsvector with a GIN index',
 	},
 
 	// ---------- data/transactions ----------
@@ -588,8 +527,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Multi-step writes inside one database, such as order + order lines, or debit + bookkeeping.',
 		avoidWhen: 'The operation spans multiple services or databases and needs an eventually consistent approach.',
 		cost: 'Free with the framework',
-		cs: 'EF Core: SaveChanges already runs in a single transaction by default; use BeginTransactionAsync for multiple saves',
-		py: 'Django uses transaction.atomic(); SQLAlchemy uses with session.begin()',
 	},
 	'data/transactions/optimistic-lock': {
 		name: 'Optimistic locking (version number)',
@@ -600,8 +537,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Admin edit forms, document collaboration, and ordinary business where stock contention is not fierce.',
 		avoidWhen: 'The same row is modified concurrently at high frequency (such as hot product stock), where retries pile up.',
 		cost: 'Free with the framework',
-		cs: 'EF Core concurrency tokens: [Timestamp] or IsRowVersion(), throwing DbUpdateConcurrencyException on conflict',
-		py: 'SQLAlchemy version_id_col; Django has no built-in support, so usually write filter(id=..., version=...).update(...) yourself and check the affected row count',
 	},
 	'data/transactions/pessimistic-lock': {
 		name: 'Pessimistic locking (SELECT ... FOR UPDATE)',
@@ -612,8 +547,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Strongly consistent updates to hot data, such as deducting stock or balance.',
 		avoidWhen: 'The transaction does slow work (calling external APIs), or conflicts are rare and optimistic locking is enough.',
 		cost: 'Free with the framework',
-		cs: 'EF Core has no built-in syntax; usually use raw SQL (such as PostgreSQL FOR UPDATE, SQL Server UPDLOCK hint)',
-		py: 'Django select_for_update(); SQLAlchemy with_for_update()',
 	},
 	'data/transactions/saga': {
 		name: 'Saga (step-by-step execution + compensation)',
@@ -624,8 +557,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Order-inventory-payment flows genuinely split into multiple services, each with its own database.',
 		avoidWhen: 'The business is still within one database: a local transaction is simpler and more reliable, and introducing Saga too early is over-engineering.',
 		cost: 'Free & open source',
-		cs: 'MassTransit Saga state machines (requires a message queue); or the .NET SDK of a workflow engine such as Temporal',
-		py: 'No standard library; use the Temporal Python SDK, or orchestrate with a task queue such as Celery and write compensation yourself',
 	},
 
 	// ---------- data/sharding ----------
@@ -638,8 +569,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Large tables that grow over time, such as logs, ledgers, and orders, where you want easier archiving and speedups.',
 		avoidWhen: 'The bottleneck is single-machine writes or capacity already maxed out, which partitioning cannot solve.',
 		cost: 'Free with the framework',
-		cs: 'Create partitioned tables in the database (PostgreSQL declarative partitioning, MySQL partitioning, SQL Server partitioning) and EF Core accesses them as usual; the partitions themselves are usually created with SQL migration scripts',
-		py: 'Create partitioned tables in the database and SQLAlchemy / Django access them as usual; partitions are usually created with raw SQL migrations',
 	},
 	'data/sharding/app-sharding': {
 		name: 'Application-level sharding',
@@ -650,8 +579,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Systems where data is naturally isolated by tenant or user and cross-shard queries are rare.',
 		avoidWhen: 'You have not exhausted cheaper measures such as indexes, caching, read/write splitting, and partitioning, or you have many cross-user statistics.',
 		cost: 'Free & open source',
-		cs: 'No standard solution: choose different connection strings by shard key and create a corresponding DbContext for each shard',
-		py: 'No standard solution: SQLAlchemy can route to multiple engines itself; Django can use DATABASE_ROUTERS for multiple databases',
 	},
 	'data/sharding/vitess-citus': {
 		name: 'Sharding middleware (Vitess / Citus)',
@@ -662,8 +589,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Teams already on MySQL or PostgreSQL whose data has outgrown a single machine and who do not want to switch database engines.',
 		avoidWhen: 'Data volume has not hit the single-machine bottleneck, or the team lacks people to operate a distributed cluster.',
 		cost: 'Free & open source',
-		cs: 'The application connects to the middleware entry point with regular drivers (MySqlConnector for MySQL, Npgsql for PostgreSQL)',
-		py: 'The application connects to the middleware entry point with regular drivers (PyMySQL / psycopg)',
 	},
 	'data/sharding/distributed-db': {
 		name: 'Distributed database (TiDB / CockroachDB)',
@@ -674,8 +599,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Large systems whose data and write volume truly exceed single-machine limits and that want to change little application code.',
 		avoidWhen: 'Data volume is small to medium with plenty of headroom on one database, or the team has no experience operating distributed databases.',
 		cost: 'Free & open source',
-		cs: 'TiDB uses MySQL drivers (such as MySqlConnector), CockroachDB uses Npgsql; for uncertain features follow the official compatibility docs',
-		py: 'TiDB uses MySQL drivers such as PyMySQL, CockroachDB uses psycopg; for uncertain features follow the official compatibility docs',
 	},
 
 	// ---------- ops/health-check ----------
@@ -688,7 +611,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects using ASP.NET Core that want the standard way to separate liveness and readiness probes.',
 		avoidWhen: 'The project is Python or on another non-.NET stack.',
 		cost: 'Free with the framework',
-		cs: 'AddHealthChecks() registers checks and MapHealthChecks("/health/ready") exposes the endpoint; use a Predicate to filter tags to separate live / ready',
 	},
 	'ops/health-check/handwritten-healthz': {
 		name: 'Hand-written /healthz endpoint',
@@ -699,8 +621,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python services or small projects that only need the most basic "is the process alive" check.',
 		avoidWhen: 'There are many services needing a unified standard, or a built-in framework solution is already available.',
 		cost: 'Free with the framework',
-		cs: 'In a Minimal API, MapGet("/healthz", () => Results.Ok()) is enough',
-		py: 'Add a route returning 200 in FastAPI / Flask / Django; do the database connectivity check in the readiness endpoint',
 	},
 	'ops/health-check/container-k8s-probes': {
 		name: 'Container HEALTHCHECK and Kubernetes probes',
@@ -711,8 +631,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Services already deployed with Docker or Kubernetes that want automatic restarts and removal of failed instances.',
 		avoidWhen: 'Running directly on virtual machines without containers; use a process supervisor or the load balancer\'s own checks instead.',
 		cost: 'Free with the framework',
-		cs: 'The app exposes /health/live and /health/ready and probes point at them; if using HEALTHCHECK in the image, confirm the image has a check tool such as curl',
-		py: 'The app exposes health endpoints and probes point at them; note slim images may lack curl, in which case check with a Python script',
 	},
 
 	// ---------- ops/testing-strategy ----------
@@ -725,11 +643,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'The business rules and pure logic of every project; the foundation of testing.',
 		avoidWhen: 'You want to verify that SQL, caches, and APIs work together, which needs integration tests.',
 		cost: 'Free & open source',
-		cs: 'xUnit (NUnit and MSTest are also options), with Moq or NSubstitute for mocking',
-		py: 'pytest; mocking can use the standard library unittest.mock',
-		ts: 'Vitest (Jest also works), mock with vi.fn / dependency-injected stubs',
-		rs: 'cargo test',
-		go: 'Standard library testing (table-driven tests), assertions can use testify',
 	},
 	'ops/testing-strategy/integration-testcontainers': {
 		name: 'Integration tests (Testcontainers)',
@@ -740,11 +653,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'API-style projects that need to verify database queries, migrations, caches, and message queues working together.',
 		avoidWhen: 'Docker cannot be used in the dev or CI environment, or the project has no external dependencies and unit tests suffice.',
 		cost: 'Free & open source',
-		cs: 'Testcontainers for .NET, often used with ASP.NET Core WebApplicationFactory to start the whole app and connect it to a containerized database',
-		py: 'testcontainers-python, with pytest fixtures managing containers; FastAPI can use TestClient',
-		ts: 'Testcontainers for Node.js, starting containers in Vitest global setup',
-		rs: 'testcontainers-rs, or the testcontainers crate',
-		go: 'testcontainers-go, started and reused in TestMain',
 	},
 	'ops/testing-strategy/e2e-playwright': {
 		name: 'End-to-end tests (Playwright)',
@@ -755,8 +663,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Websites or admin backends with pages, covering only a few key flows such as "register - log in - place order".',
 		avoidWhen: 'Pure backend API projects, or when you want it to cover every detailed branch (leave that to unit and integration tests).',
 		cost: 'Free & open source',
-		cs: 'Microsoft.Playwright (NuGet package), with the official NUnit or MSTest integration',
-		py: 'playwright, with the pytest-playwright plugin',
 	},
 	'ops/testing-strategy/contract-test': {
 		name: 'Contract tests (Pact)',
@@ -778,7 +684,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'A single C# web application or backend, with user data in your own database.',
 		avoidWhen: 'You need unified login across several systems, or nobody on the team wants to maintain the security details.',
 		cost: 'Free with the framework',
-		cs: 'Microsoft.AspNetCore.Identity (built into the framework)',
 	},
 	'security/authn-authz/django-auth-fastapi-users': {
 		kind: 'Built into the framework',
@@ -788,7 +693,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'A single Python web application or internal backend.',
 		avoidWhen: 'You need unified login across systems, or many third-party login methods.',
 		cost: 'Free with the framework',
-		py: 'Django ships django.contrib.auth; FastAPI can use FastAPI Users',
 	},
 	'security/authn-authz/keycloak': {
 		kind: 'Self-hosted open source',
@@ -830,8 +734,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Server-rendered sites or same-domain frontend/backend websites and admin systems.',
 		avoidWhen: 'The main clients are mini-programs or native apps, or the backend will be split into many independent services.',
 		cost: 'Free with the framework',
-		cs: 'ASP.NET Core cookie authentication (built into the framework)',
-		py: 'Django ships sessions; FastAPI can use Starlette\'s session middleware',
 	},
 	'security/jwt-session/jwt-refresh': {
 		name: 'JWT access token + refresh token',
@@ -842,7 +744,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Backends that provide APIs to mini-programs, apps, or other services.',
 		avoidWhen: 'It is an ordinary website with no special needs; cookie sessions are easier.',
 		cost: 'Free & open source',
-		py: 'JWT libraries such as PyJWT',
 	},
 	'security/jwt-session/short-jwt-cookie': {
 		name: 'Short-lived JWT + HttpOnly cookie',
@@ -893,8 +794,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small projects that need only one or two third-party logins.',
 		avoidWhen: 'You need to integrate many platforms, or share login across multiple systems.',
 		cost: 'Free & open source',
-		cs: 'ASP.NET Core external login (AddOAuth) mechanism; some platforms have community wrapper packages',
-		py: 'OAuth libraries such as Authlib',
 	},
 
 	// ---------- security/rbac ----------
@@ -907,8 +806,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small projects with only two or three identities, such as "admin / regular user".',
 		avoidWhen: 'Roles will multiply, or you need to frequently adjust who can do what.',
 		cost: 'Free with the framework',
-		cs: 'ASP.NET Core [Authorize(Roles = "...")]',
-		py: 'Django is_staff / groups, or write your own dependency checks',
 	},
 	'security/rbac/rbac-table': {
 		name: 'RBAC (roles + permission table)',
@@ -919,8 +816,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Internal management systems and admin backends used by various job roles.',
 		avoidWhen: 'Small projects with only two or three identities, where this is over-engineering.',
 		cost: 'Free & open source',
-		cs: 'ASP.NET Core policy-based authorization (Policy) with a custom permission table',
-		py: 'Django\'s built-in permission and group models',
 	},
 	'security/rbac/abac': {
 		name: 'ABAC (attribute-based decisions)',
@@ -931,7 +826,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Multi-tenant applications with clear data ownership (such as "can only see your own orders").',
 		avoidWhen: 'The rules are simple and roles solve them.',
 		cost: 'Free & open source',
-		cs: 'ASP.NET Core resource-based authorization (IAuthorizationService)',
 	},
 	'security/rbac/casbin-openfga': {
 		name: 'Casbin / OpenFGA (permission engines)',
@@ -942,8 +836,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Systems with complex, frequently changing permission rules, or that need unified permissions across multiple services.',
 		avoidWhen: 'Permission needs are simple and a role table is enough.',
 		cost: 'Free & open source',
-		cs: 'Casbin.NET; OpenFGA has an official .NET SDK',
-		py: 'PyCasbin; OpenFGA has an official Python SDK',
 	},
 
 	// ---------- security/secrets-management ----------
@@ -956,7 +848,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small projects with one or two servers.',
 		avoidWhen: 'Many collaborators, many servers, or a need to audit who has touched the keys.',
 		cost: 'Free with the framework',
-		cs: 'The .NET configuration system can read environment variables directly',
 	},
 	'security/secrets-management/env-file-platform': {
 		name: '.env file + deployment platform secrets',
@@ -967,8 +858,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small and medium projects, and teams deploying with Docker or cloud platforms.',
 		avoidWhen: 'Strict compliance requirements that need full auditing and automatic rotation.',
 		cost: 'Free with the framework',
-		cs: '.NET User Secrets (local development) plus environment variables',
-		py: 'python-dotenv or pydantic-settings',
 	},
 	'security/secrets-management/vault': {
 		kind: 'Self-hosted open source',
@@ -978,7 +867,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Teams with dedicated ops, many secrets, and high compliance requirements.',
 		avoidWhen: 'Small teams with no ops staff.',
 		cost: 'Free & open source',
-		cs: 'The community .NET client VaultSharp',
 	},
 	'security/secrets-management/cloud-kms': {
 		name: 'Cloud provider key management services (KMS / Secrets Manager)',
@@ -1060,7 +948,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python projects using FastAPI or Flask.',
 		avoidWhen: 'You already use Django, where its built-in ORM is easier.',
 		cost: 'Free & open source',
-		py: 'SQLAlchemy, with Alembic for migrations',
 	},
 	'data/orm/django-orm': {
 		kind: 'Built into the framework',
@@ -1070,7 +957,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Websites, admin backends, and e-commerce projects built with Django.',
 		avoidWhen: 'The project does not use the Django framework.',
 		cost: 'Free with the framework',
-		py: 'django.db.models (built into Django)',
 	},
 	'data/orm/raw-sql': {
 		name: 'Hand-written SQL',

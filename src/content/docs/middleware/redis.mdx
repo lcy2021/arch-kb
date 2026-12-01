@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core 可通过 IDistributedCache 的 Redis 实现接入" }
   python: { lib: "redis-py", maturity: stable, note: "异步用法在 redis.asyncio 中" }
+  typescript: { lib: "ioredis 或 node-redis", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "redis crate", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "redis/go-redis", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 2 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -62,9 +64,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 分布式锁必须设**过期时间**,否则持锁的程序崩溃后锁永远不释放。释放时要确认锁还是自己的。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -101,11 +106,54 @@ with r.lock("lock:report2", timeout=30):
     do_work()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import Redis from "ioredis";
+
+const r = new Redis({ host: "localhost", port: 6379 });
+
+await r.set("user:1", jsonStr, "EX", 600);               // 缓存,10 分钟过期
+const views = await r.incr("page:home:views");           // 计数器
+
+// 简易锁:NX 表示 key 不存在才设置,30 秒后自动过期
+const got = await r.set("lock:report", "worker-1", "EX", 30, "NX");
+if (got === "OK") {
+  try { await doWork(); } finally { await r.del("lock:report"); }
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use redis::Commands;
+
+let client = redis::Client::open("redis://127.0.0.1/")?;
+let mut con = client.get_connection()?;
+
+let _: () = con.set_ex("user:1", json_str, 600)?;        // 缓存,10 分钟过期
+let views: i64 = con.incr("page:home:views", 1)?;        // 计数器
+
+// 简易锁:NX + EX
+let got: Option<String> = redis::cmd("SET")
+    .arg("lock:report").arg("worker-1").arg("EX").arg(30).arg("NX")
+    .query(&mut con)?;
+```
+</TabItem>
+<TabItem label="Go">
+```go
+rdb := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+
+rdb.Set(ctx, "user:1", jsonStr, 10*time.Minute)          // 缓存,10 分钟过期
+views, _ := rdb.Incr(ctx, "page:home:views").Result()    // 计数器
+
+// 简易锁:NX 表示 key 不存在才设置
+ok, _ := rdb.SetNX(ctx, "lock:report", "worker-1", 30*time.Second).Result()
+if ok {
+    defer rdb.Del(ctx, "lock:report")
+    doWork()
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

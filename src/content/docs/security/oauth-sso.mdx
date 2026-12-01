@@ -8,13 +8,15 @@ sidebar: { order: 4 }
 impl:
   csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth 及各平台包", maturity: stable, note: "自建身份服务可选 Keycloak、Duende IdentityServer(商业授权)" }
   python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "优先用成熟身份服务,不要自己实现协议" }
+  typescript: { lib: "openid-client,或 Passport 的 OIDC 策略对接", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "openidconnect + oauth2 crate 对接", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "coreos/go-oidc 配合 golang.org/x/oauth2", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -62,9 +64,12 @@ import ImplTable from '../../../components/ImplTable.astro';
   note="密码只交给身份提供方,你的应用全程拿不到。"
 />
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -104,15 +109,63 @@ async def login(request: Request):
     return await oauth.idp.authorize_redirect(request, REDIRECT_URI)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { Issuer, generators } from "openid-client";
+
+const issuer = await Issuer.discover("https://idp.example.com");
+const client = new issuer.Client({
+  client_id: process.env.OIDC_CLIENT_ID!,
+  client_secret: process.env.OIDC_CLIENT_SECRET!,        // 从环境变量读取
+  redirect_uris: [REDIRECT_URI],
+  response_types: ["code"],                              // 授权码流程
+});
+app.get("/login", (_req, res) => {
+  const verifier = generators.codeVerifier();            // PKCE
+  const challenge = generators.codeChallenge(verifier);
+  res.redirect(client.authorizationUrl({
+    scope: "openid email profile",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  }));
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use openidconnect::core::{CoreClient, CoreProviderMetadata};
+use openidconnect::{ClientId, ClientSecret, IssuerUrl};
+
+let issuer = IssuerUrl::new("https://idp.example.com".into())?;
+let meta = CoreProviderMetadata::discover_async(issuer, http_client).await?;
+let client = CoreClient::from_provider_metadata(
+    meta,
+    ClientId::new(std::env::var("OIDC_CLIENT_ID")?),
+    Some(ClientSecret::new(std::env::var("OIDC_CLIENT_SECRET")?)),
+);
+// 授权码 + PKCE:生成 code_verifier,重定向到 authorization_endpoint
+```
+</TabItem>
+<TabItem label="Go">
+```go
+conf := &oauth2.Config{
+    ClientID:     os.Getenv("OIDC_CLIENT_ID"),
+    ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),       // 从环境变量读取
+    RedirectURL:  REDIRECT_URI,
+    Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
+    Endpoint:     provider.Endpoint(),
+}
+http.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
+    url := conf.AuthCodeURL(state, oauth2.SetAuthURLParam("code_challenge_method", "S256"))
+    http.Redirect(w, r, url, http.StatusFound)
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 上面只展示登录发起部分。回调处理(用 `authorize_access_token` 换取令牌并建立本地会话)以及 FastAPI 需配合 `SessionMiddleware`,请参考 Authlib 官方文档。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

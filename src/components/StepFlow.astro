@@ -1,0 +1,22 @@
+---
+// 横向步骤流程图:一串先后步骤,每步有标题、说明和"在哪里操作"标签。窄屏自动换行为竖排。
+interface Step { title: string; sub?: string; where?: string }
+interface Props { title?: string; steps: Step[]; note?: string }
+const { title, steps, note } = Astro.props;
+import { localeOf, pick } from '../i18n/index';
+const t = pick(localeOf(Astro.url.pathname));
+---
+<figure class="viz stepflow" role="group" aria-label={title ?? t('步骤流程图', 'Step flow')}>
+	{title && <figcaption class="viz-title">🧭 {title}</figcaption>}
+	<ol class="sf-list">
+		{steps.map((s, i) => (
+			<li class="sf-item">
+				<span class="sf-n">{i + 1}</span>
+				<strong>{s.title}</strong>
+				{s.sub && <small>{s.sub}</small>}
+				{s.where && <em>{s.where}</em>}
+			</li>
+		))}
+	</ol>
+	{note && <p class="viz-note">{note}</p>}
+</figure>

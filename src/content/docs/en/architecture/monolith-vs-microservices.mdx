@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core (modular monolith); microservices can communicate via gRPC / HTTP", maturity: stable }
   python: { lib: "FastAPI / Django (modular monolith); microservices can communicate via HTTP / gRPC", maturity: stable }
+  typescript: { lib: "(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 1
 ---
@@ -15,7 +18,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -53,9 +55,12 @@ Microservices mainly solve **organization and scale** problems (many teams waiti
 **Distributed monolith**: you split into many services, but they still share one database and must ship together. You get every microservice headache without the benefits.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -81,11 +86,40 @@ myshop/
 # In Django, this is multiple apps under one project
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```text
+# Modular monolith: one repo, NestJS modules by business
+myshop/
+├─ src/main.ts           # Nest entry; assembly only
+├─ src/orders/           # Orders module (entity, service, controller)
+├─ src/users/            # Users module
+└─ src/payments/         # Payments module
+# Modules depend only on each other's public interfaces, never on each other's tables
+```
+</TabItem>
+<TabItem label="Rust">
+```text
+# Modular monolith: one crate, modules by business
+myshop/
+├─ src/main.rs           # Entry; assembly only
+├─ src/orders/           # Orders module (model, service, handler)
+├─ src/users/            # Users module
+└─ src/payments/         # Payments module
+# Modules depend only on each other's public interfaces, never on each other's tables
+```
+</TabItem>
+<TabItem label="Go">
+```text
+# Modular monolith: one module, packages by business
+myshop/
+├─ cmd/api/main.go       # Entry; assembly only
+├─ internal/orders/      # Orders module (model, service, handler)
+├─ internal/users/       # Users module
+└─ internal/payments/    # Payments module
+# Modules call only each other's exposed functions/interfaces; never read or write each other's tables
+```
+</TabItem>
 </Tabs>
-
-## Component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

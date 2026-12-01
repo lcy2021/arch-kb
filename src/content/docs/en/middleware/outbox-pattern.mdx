@@ -7,13 +7,15 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "Custom (EF Core + background polling) / MassTransit Outbox / Wolverine / CAP", maturity: growing, note: "Framework built-in outboxes save effort; check versions and licensing when choosing" }
   python: { lib: "Custom (SQLAlchemy + polling process)", maturity: emerging, note: "No de facto standard library; usually written by hand, and the logic is not complicated" }
+  typescript: { lib: "Prisma / Drizzle +", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "sqlx +", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "database/sql +", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 4 }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -56,9 +58,12 @@ Do not reach for this immediately. For a monolith with a single downstream that 
 There are two relay styles: poll the outbox table on a timer (simple), or read the database change log (CDC, such as Debezium — better performance, heavier to operate).
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -93,11 +98,58 @@ with Session(engine) as s:
 ```
 When multiple relay processes run in parallel, use the database's `FOR UPDATE SKIP LOCKED` so they do not grab the same row.
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+await prisma.$transaction(async (tx) => {
+  const order = await tx.order.create({ data: { amount: 100 } });
+  await tx.outbox.create({
+    data: {
+      type: "OrderCreated",
+      payload: JSON.stringify({ id: order.id }),
+    },
+  });
+});                                                      // both land together
+
+// Relay process: loop over rows with empty sentAt -> publish to the queue -> mark sentAt
+```
+When multiple relay processes run in parallel, use `SELECT … FOR UPDATE SKIP LOCKED` so they do not grab the same row.
+</TabItem>
+<TabItem label="Rust">
+```rust
+let mut tx = pool.begin().await?;
+let order_id: i64 = sqlx::query_scalar(
+    "INSERT INTO orders (amount) VALUES ($1) RETURNING id",
+)
+.bind(100)
+.fetch_one(&mut *tx)
+.await?;
+sqlx::query("INSERT INTO outbox (type, payload) VALUES ($1, $2)")
+    .bind("OrderCreated")
+    .bind(serde_json::json!({ "id": order_id }))
+    .execute(&mut *tx)
+    .await?;
+tx.commit().await?;                                      // both land together
+// Relay process: loop over rows with empty sent_at -> publish -> mark sent_at
+```
+</TabItem>
+<TabItem label="Go">
+```go
+tx, _ := db.BeginTx(ctx, nil)
+var orderID int64
+tx.QueryRowContext(ctx,
+    "INSERT INTO orders (amount) VALUES ($1) RETURNING id", 100,
+).Scan(&orderID)
+payload, _ := json.Marshal(map[string]int64{"id": orderID})
+tx.ExecContext(ctx,
+    "INSERT INTO outbox (type, payload) VALUES ($1, $2)",
+    "OrderCreated", payload,
+)
+tx.Commit()                                              // both land together
+
+// Relay process: loop over rows with empty sent_at -> publish to the queue -> mark sent_at
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

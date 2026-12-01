@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "Docker + 微软官方 .NET 镜像(mcr.microsoft.com/dotnet/*)", maturity: stable, note: "SDK 镜像用于构建,aspnet 镜像用于运行" }
   python: { lib: "Docker + 官方 python 镜像(python:3.12-slim 等)", maturity: stable, note: "依赖较多时建议用 uv 或 pip 锁定版本" }
+  typescript: { lib: "Docker Compose(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "Docker Compose(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "Docker Compose(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -58,9 +60,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 - 先复制依赖清单、安装依赖,再复制源码,才能利用构建缓存;顺序反了每次都重装依赖。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -95,6 +100,58 @@ COPY . .
 USER appuser
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+</TabItem>
+<TabItem label="TypeScript">
+```dockerfile
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package*.json .
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:22-slim
+RUN useradd --create-home appuser
+WORKDIR /app
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/node_modules ./node_modules
+USER appuser
+EXPOSE 3000
+CMD ["node", "dist/main.js"]
+```
+</TabItem>
+<TabItem label="Rust">
+```dockerfile
+FROM rust:1.83 AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+RUN useradd --create-home appuser
+WORKDIR /app
+COPY --from=build /src/target/release/myapi .
+USER appuser
+EXPOSE 8080
+CMD ["./myapi"]
+```
+</TabItem>
+<TabItem label="Go">
+```dockerfile
+FROM golang:1.23 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /app
+
+FROM gcr.io/distroless/static
+COPY --from=build /app /app
+USER nonroot
+EXPOSE 8080
+CMD ["/app"]
 ```
 </TabItem>
 </Tabs>
@@ -132,10 +189,6 @@ obj/
 __pycache__/
 .venv/
 ```
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

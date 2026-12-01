@@ -9,12 +9,14 @@ sidebar:
 impl:
   csharp: { lib: "ASP.NET Core Health Checks(内置)", maturity: stable, note: "优雅停机由 Host 内置支持,可配置等待时长" }
   python: { lib: "FastAPI 自写健康端点 + uvicorn/gunicorn 信号处理", maturity: stable, note: "无统一标准库,通常手写简单端点" }
+  typescript: { lib: "@nestjs/terminus", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "axum 路由", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "net/http /healthz", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -58,9 +60,12 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
   ]}
 />
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -102,15 +107,71 @@ def ready_check(response: Response):
     return {"ready": ready["db"]}
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { Controller, Get } from "@nestjs/common";
+import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from "@nestjs/terminus";
+
+@Controller("health")
+export class HealthController {
+  constructor(
+    private health: HealthCheckService,
+    private db: TypeOrmHealthIndicator,
+  ) {}
+
+  @Get("live")
+  live() {
+    return { status: "ok" }; // 存活:不依赖外部服务
+  }
+
+  @Get("ready")
+  @HealthCheck()
+  ready() {
+    return this.health.check([() => this.db.pingCheck("db")]);
+  }
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{http::StatusCode, routing::get, Router};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static DB_READY: AtomicBool = AtomicBool::new(false);
+
+async fn live() -> &'static str { "ok" } // 存活:不依赖外部服务
+
+async fn ready() -> StatusCode {
+    if DB_READY.load(Ordering::Relaxed) { StatusCode::OK } else { StatusCode::SERVICE_UNAVAILABLE }
+}
+
+let app = Router::new()
+    .route("/health/live", get(live))
+    .route("/health/ready", get(ready));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+var dbReady atomic.Bool
+
+http.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+    w.Write([]byte("ok")) // 存活:不依赖外部服务
+})
+
+http.HandleFunc("/health/ready", func(w http.ResponseWriter, _ *http.Request) {
+    if !dbReady.Load() {
+        http.Error(w, "not ready", http.StatusServiceUnavailable)
+        return
+    }
+    w.Write([]byte("ok"))
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 uvicorn 和 gunicorn 收到 SIGTERM 后会先停止接收新连接、等待在途请求,可用 `--timeout-graceful-shutdown`(uvicorn)或 `--graceful-timeout`(gunicorn)调整等待时间。新版 FastAPI 推荐用 lifespan 代替 `on_event`,思路相同。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

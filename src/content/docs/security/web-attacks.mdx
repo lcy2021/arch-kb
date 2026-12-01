@@ -1,4 +1,5 @@
 ---
+
 title: 常见攻击:SQL 注入、XSS、CSRF、CORS
 description: "讲清注入、XSS、CSRF、CORS 四类最常见 Web 攻击的原理、后果与防守办法。"
 oneLiner: 这四个名词是 Web 安全的入门必修课:别把用户输入当代码执行(注入、XSS),别让别人冒充用户发请求(CSRF),别随便放开跨站访问(CORS)。
@@ -8,12 +9,14 @@ sidebar: { order: 6 }
 impl:
   csharp: { lib: "EF Core 参数化 / Razor 自动编码 / Antiforgery / CORS 中间件", maturity: stable, note: "框架默认就能挡住大部分,关键是别绕开" }
   python: { lib: "Django ORM / 模板自动转义 / CSRF 中间件 / CORSMiddleware", maturity: stable, note: "同样是别绕开框架默认保护" }
+  typescript: { lib: "Prisma / Drizzle 参数化查询;helmet(Fastify 用 @fastify/helmet)、cors;React 与模板默认转义", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "SQLx 参数化查询;tower-http 的安全响应头与 CORS;Askama 自动转义", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "database/sql 占位符参数化;html/template 自动转义;CSRF 用 Go 1.25+ 标准库 http.CrossOriginProtection 或成熟中间件,CORS 用 rs/cors", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -118,10 +121,6 @@ app.add_middleware(
 <Aside type="caution">
 防攻击的总原则:**所有外部输入都不可信**(见 [输入校验](/api/validation/)),**默认使用框架的安全机制**,不要为了"省事"绕过它。
 </Aside>
-
-## 各语言落地
-
-<ImplTable />
 
 ## 可选组件对比
 

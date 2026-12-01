@@ -8,11 +8,13 @@ sidebar: { order: 6 }
 impl:
   csharp: { lib: "EF Core Skip/Take + custom cursor", maturity: stable, note: "No unified official pagination library; the core is ORDER BY plus a condition" }
   python: { lib: "FastAPI query parameters / DRF Pagination classes", maturity: stable, note: "DRF ships with LimitOffset and Cursor pagination" }
+  typescript: { lib: "Prisma skip/take; Drizzle limit/offset", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "SQLx LIMIT/OFFSET; SeaORM paginate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "SQL LIMIT/OFFSET (via sqlc)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import BarChart from '../../../../components/BarChart.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -74,9 +76,12 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 A total count (`COUNT(*)`) is expensive on large tables. Feeds usually do not need a total—only whether there is a next page.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -117,15 +122,54 @@ def feed(after: int | None = None, limit: int = Query(20, ge=1, le=100),
     return q.limit(limit).all()
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+app.get("/orders", async (req) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const size = Math.min(100, Math.max(1, Number(req.query.size) || 20));
+  return prisma.order.findMany({
+    orderBy: { id: "asc" }, skip: (page - 1) * size, take: size,
+  });
+});
+
+app.get("/feed", async (req) => {
+  const after = req.query.after ? Number(req.query.after) : undefined;
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+  return prisma.order.findMany({
+    where: after ? { id: { gt: after } } : {},
+    orderBy: { id: "asc" }, take: limit,
+  });
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+let size = size.clamp(1, 100);
+let offset = sqlx::query_as!(Order,
+    "SELECT * FROM orders ORDER BY id LIMIT $1 OFFSET $2", size, (page - 1) * size)
+    .fetch_all(&pool).await?;
+
+let limit = limit.clamp(1, 100);
+let cursor = sqlx::query_as!(Order,
+    "SELECT * FROM orders WHERE ($1::bigint IS NULL OR id > $1) ORDER BY id LIMIT $2",
+    after, limit)
+    .fetch_all(&pool).await?;
+```
+</TabItem>
+<TabItem label="Go">
+```go
+// sqlc: ListOrders :many  SELECT * FROM orders ORDER BY id LIMIT $1 OFFSET $2
+orders, _ := q.ListOrders(ctx, ListOrdersParams{Limit: size, Offset: (page - 1) * size})
+
+// sqlc: Feed :many  SELECT * FROM orders WHERE id > sqlc.narg('after') ORDER BY id LIMIT $1
+feed, _ := q.Feed(ctx, FeedParams{After: after, Limit: limit})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 The samples use an auto-increment Id as the cursor only to show the idea. If you sort by time, the cursor must include both time and Id so equal timestamps do not skip rows. Django REST Framework ships with `CursorPagination` you can use directly.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

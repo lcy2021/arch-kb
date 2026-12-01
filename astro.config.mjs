@@ -49,6 +49,7 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'GitHub', href: GITHUB_URL }],
 			markdown: { headingLinks: false },
 			lastUpdated: false,
+			tableOfContents: false,
 			sidebar: [
 				group('怎么用', [{ slug: 'start' }]),
 				group('前端', [{ autogenerate: { directory: 'frontend' } }]),

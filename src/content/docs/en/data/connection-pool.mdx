@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "Built-in ADO.NET connection pool (Npgsql / SqlClient); EF Core's AddDbContextPool", maturity: stable, note: "Enabled by default; the focus is using and tuning it correctly" }
   python: { lib: "SQLAlchemy built-in QueuePool; Django's CONN_MAX_AGE", maturity: stable, note: "Django opens a new connection per request by default; configure it for reuse" }
+  typescript: { lib: "node-postgres Pool(max );Prisma connection_limit", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "SQLx (max_connections)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "database/sql (SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime);pgx pgxpool", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar:
   order: 5
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -50,9 +52,12 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 - Scaling to 10 instances with pool size 50 each means 500 connections and can crush the database.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -80,11 +85,52 @@ engine = create_engine(
 # Django: set CONN_MAX_AGE in DATABASES to reuse connections
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { Pool } from "pg";
+import { PrismaClient } from "@prisma/client";
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10, // persistent connections
+  connectionTimeoutMillis: 30_000, // max milliseconds to wait for a connection
+});
+const prisma = new PrismaClient({
+  datasources: { db: { url: `${process.env.DATABASE_URL}?connection_limit=10` } },
+});
+// Always release: const c = await pool.connect(); try { ... } finally { c.release(); }
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use std::time::Duration;
+use sqlx::postgres::PgPoolOptions;
+
+let pool = PgPoolOptions::new()
+    .max_connections(10) // persistent connections
+    .acquire_timeout(Duration::from_secs(30)) // max seconds to wait for a connection
+    .connect(&std::env::var("DATABASE_URL")?)
+    .await?;
+// SQLx manages the pool; pass &pool to queries — do not open connections by hand
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+	"database/sql"
+	"os"
+	"time"
+	_ "github.com/jackc/pgx/v5/stdlib"
+)
+
+db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
+db.SetMaxOpenConns(10)           // max open connections
+db.SetMaxIdleConns(5)            // idle connections
+db.SetConnMaxLifetime(time.Hour) // recycle before the server kills the connection
+// database/sql pools internally; return connections via Rows.Close / short lifetimes
+```
+</TabItem>
 </Tabs>
-
-## Component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

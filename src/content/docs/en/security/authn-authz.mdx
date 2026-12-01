@@ -8,6 +8,9 @@ sidebar: { order: 1 }
 impl:
   csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "The official solution; use Policy for authorization" }
   python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "Use argon2 or bcrypt for password hashing" }
+  typescript: { lib: "passport + / JWT", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "alexedwards/scs", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -15,7 +18,6 @@ import Flow from '../../../../components/Flow.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -48,9 +50,12 @@ The most common real vulnerability is not "access without logging in", but **aft
   ]}
 />
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -82,15 +87,59 @@ def get_order(order_id: int, user: User = Depends(get_current_user), db: Session
     return order
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import passport from "passport";
+
+app.get("/orders/:id", passport.authenticate("jwt", { session: false }), async (req, res) => {
+  const user = req.user as { id: number };
+  const order = await db.order.findFirst({
+    where: { id: Number(req.params.id), userId: user.id }, // authorize: belongs to current user
+  });
+  if (!order) return res.status(404).end();              // return 404 on overreach too
+  return res.json(order);
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+async fn get_order(
+    Path(id): Path<i64>,
+    user: AuthUser,                                      // extractor validates the JWT
+    State(db): State<PgPool>,
+) -> Result<Json<Order>, StatusCode> {
+    let order = sqlx::query_as::<_, Order>(
+        "SELECT * FROM orders WHERE id = $1 AND user_id = $2",
+    )
+    .bind(id)
+    .bind(user.id)
+    .fetch_optional(&db)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    order.map(Json).ok_or(StatusCode::NOT_FOUND)         // return 404 on overreach too
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func getOrder(c *gin.Context) {
+    user := currentUser(c)                               // middleware already validated the JWT
+    id := c.Param("id")
+    var order Order
+    err := db.Where("id = ? AND user_id = ?", id, user.ID).First(&order).Error
+    if errors.Is(err, gorm.ErrRecordNotFound) {
+        c.Status(http.StatusNotFound)                    // return 404 on overreach too
+        return
+    }
+    c.JSON(http.StatusOK, order)
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="tip">
 On an authorization failure, return 404 instead of 403 to avoid revealing that the resource exists.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

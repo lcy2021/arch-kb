@@ -8,6 +8,9 @@ sidebar: { order: 2 }
 impl:
   csharp: { lib: "Custom Idempotency-Key middleware + unique index", maturity: stable, note: "No unified official library; the core is a database unique constraint" }
   python: { lib: "Custom Idempotency-Key + unique constraint", maturity: stable, note: "Same as above; middleware works in both FastAPI and Django" }
+  typescript: { lib: "(Prisma / Drizzle + , ;Prisma P2002)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "(SQLx / SeaORM + , )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "(sqlc / database/sql + , PostgreSQL 23505 )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -15,7 +18,6 @@ import Flow from '../../../../components/Flow.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -67,9 +69,12 @@ Naturally **not** idempotent: `POST` (create, pay, transfer).
 "Check then write" in application code is not enough: two concurrent requests can both see "not handled yet". You must fall back on a database unique constraint.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -113,11 +118,59 @@ def create_order(dto: OrderDto, idempotency_key: str = Header(), db: Session = D
     return order
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+// orders.idempotencyKey has a unique constraint; Prisma conflict code is P2002
+app.post("/orders", async (req) => {
+  const key = req.headers["idempotency-key"] as string;
+  const existing = await prisma.order.findUnique({ where: { idempotencyKey: key } });
+  if (existing) return existing;
+  try {
+    return await prisma.order.create({ data: { idempotencyKey: key, amount: req.body.amount } });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return prisma.order.findUniqueOrThrow({ where: { idempotencyKey: key } });
+    }
+    throw e;
+  }
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+// orders.idempotency_key has a unique constraint
+let existing = sqlx::query_as!(Order, "SELECT * FROM orders WHERE idempotency_key = $1", key)
+    .fetch_optional(&pool).await?;
+if let Some(order) = existing { return Ok(order); }
+
+match sqlx::query_as!(Order,
+    "INSERT INTO orders (idempotency_key, amount) VALUES ($1, $2) RETURNING *", key, amount)
+    .fetch_one(&pool).await
+{
+    Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("23505") => {
+        sqlx::query_as!(Order, "SELECT * FROM orders WHERE idempotency_key = $1", key)
+            .fetch_one(&pool).await
+    }
+    other => other,
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+// orders.idempotency_key has a unique constraint; PostgreSQL unique-violation code is 23505
+existing, err := q.GetOrderByKey(ctx, key)
+if err == nil {
+    return existing, nil
+}
+order, err := q.CreateOrder(ctx, CreateOrderParams{Key: key, Amount: amount})
+var pgErr *pgconn.PgError
+if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+    return q.GetOrderByKey(ctx, key)
+}
+return order, err
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

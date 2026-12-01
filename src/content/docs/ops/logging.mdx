@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "ILogger(内置)+ Serilog", maturity: stable, note: "ILogger 是 .NET 内置抽象,Serilog 是常用的结构化日志实现" }
   python: { lib: "logging(标准库)/ structlog", maturity: stable, note: "structlog 输出结构化日志更方便" }
+  typescript: { lib: "pino", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "tracing + tracing-subscriber", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "log/slog", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -57,9 +59,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 
 另一个常见的坑:在循环里每次都打日志,把磁盘和费用打爆;或把所有异常都记成 `Error`,真正的问题反而被淹没。
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -96,15 +101,61 @@ structlog.contextvars.bind_contextvars(request_id="abc123")
 log.info("order_created", order_id=42, user_id=7)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import pino from "pino";
+
+const logger = pino({
+  level: process.env.LOG_LEVEL ?? "info",
+  // 输出 JSON 到标准输出,由平台收集
+});
+
+function createOrder(orderId: number, userId: number, requestId: string) {
+  const log = logger.child({ request_id: requestId });
+  log.info({ order_id: orderId, user_id: userId }, "order_created");
+}
+
+createOrder(42, 7, "abc123");
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use tracing::{info, info_span};
+use tracing_subscriber::EnvFilter;
+
+fn main() {
+    tracing_subscriber::fmt()
+        .json()
+        .with_env_filter(EnvFilter::from_default_env())
+        .init(); // 输出 JSON 到标准输出
+
+    let _span = info_span!("request", request_id = "abc123").entered();
+    info!(order_id = 42, user_id = 7, "order_created");
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+package main
+
+import (
+    "log/slog"
+    "os"
+)
+
+func main() {
+    slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+
+    log := slog.With("request_id", "abc123")
+    log.Info("order_created", "order_id", 42, "user_id", 7)
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 C# 里的 `{OrderId}` 是命名占位符,Serilog 会把它保存为独立字段,而不是拼成一句死文本。Serilog 的 JSON 格式化器来自单独的 `Serilog.Formatting.Compact` 包,Console 输出来自 `Serilog.Sinks.Console`。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

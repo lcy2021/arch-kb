@@ -8,11 +8,13 @@ sidebar: { order: 7 }
 impl:
   csharp: { lib: "Asp.Versioning.Http / Asp.Versioning.Mvc", maturity: stable, note: "Successor to the former Microsoft.AspNetCore.Mvc.Versioning package" }
   python: { lib: "FastAPI sub-router prefixes / DRF versioning", maturity: stable, note: "In FastAPI, the prefix of an APIRouter is enough" }
+  typescript: { lib: "Fastify register(prefix: \"/v1\");NestJS URI Versioning(enableVersioning)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "/v1(axum nest, actix-web scope)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "chi  r.Route(\"/v1\", ...)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
@@ -63,9 +65,12 @@ Beginners should use **path versioning**.
 Versions manage the API contract—do not bump them for every small fix. Do not copy a full business layer per version either; share the underlying logic and only transform shapes at the entry points.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -105,15 +110,49 @@ app.include_router(v1)
 app.include_router(v2)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+await app.register(async (v1) => {
+  v1.get("/orders", async () => [{ id: 1, name: "A" }]);
+}, { prefix: "/v1" });
+
+await app.register(async (v2) => {
+  v2.get("/orders", async () => ({ items: [{ id: 1, title: "A" }] }));
+}, { prefix: "/v2" });
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+let v1 = Router::new()
+    .route("/orders", get(|| async { Json(json!([{"id": 1, "name": "A"}])) }));
+let v2 = Router::new()
+    .route("/orders", get(|| async { Json(json!({"items": [{"id": 1, "title": "A"}]})) }));
+
+Router::new().nest("/v1", v1).nest("/v2", v2);
+```
+</TabItem>
+<TabItem label="Go">
+```go
+r := chi.NewRouter()
+r.Route("/v1", func(r chi.Router) {
+    r.Get("/orders", func(w http.ResponseWriter, _ *http.Request) {
+        json.NewEncoder(w).Encode([]any{map[string]any{"id": 1, "name": "A"}})
+    })
+})
+r.Route("/v2", func(r chi.Router) {
+    r.Get("/orders", func(w http.ResponseWriter, _ *http.Request) {
+        json.NewEncoder(w).Encode(map[string]any{
+            "items": []any{map[string]any{"id": 1, "title": "A"}},
+        })
+    })
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 For Asp.Versioning specifics (especially Minimal API vs Controllers, and how versions are read), follow the official docs.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

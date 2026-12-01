@@ -8,13 +8,15 @@ sidebar: { order: 4 }
 impl:
   csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth and per-provider packages", maturity: stable, note: "For a self-hosted identity service, consider Keycloak or Duende IdentityServer (commercial license)" }
   python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "Prefer a mature identity service and do not implement the protocol yourself" }
+  typescript: { lib: "openid-client, Passport OIDC", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "openidconnect + oauth2 crate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "coreos/go-oidc golang.org/x/oauth2", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -62,9 +64,12 @@ Do not hand-write OAuth/OIDC protocol details. The protocol is fiddly and full o
   note="The password goes only to the identity provider; your app never receives it."
 />
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -104,15 +109,63 @@ async def login(request: Request):
     return await oauth.idp.authorize_redirect(request, REDIRECT_URI)
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { Issuer, generators } from "openid-client";
+
+const issuer = await Issuer.discover("https://idp.example.com");
+const client = new issuer.Client({
+  client_id: process.env.OIDC_CLIENT_ID!,
+  client_secret: process.env.OIDC_CLIENT_SECRET!,        // read from an environment variable
+  redirect_uris: [REDIRECT_URI],
+  response_types: ["code"],                              // Authorization Code flow
+});
+app.get("/login", (_req, res) => {
+  const verifier = generators.codeVerifier();            // PKCE
+  const challenge = generators.codeChallenge(verifier);
+  res.redirect(client.authorizationUrl({
+    scope: "openid email profile",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  }));
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use openidconnect::core::{CoreClient, CoreProviderMetadata};
+use openidconnect::{ClientId, ClientSecret, IssuerUrl};
+
+let issuer = IssuerUrl::new("https://idp.example.com".into())?;
+let meta = CoreProviderMetadata::discover_async(issuer, http_client).await?;
+let client = CoreClient::from_provider_metadata(
+    meta,
+    ClientId::new(std::env::var("OIDC_CLIENT_ID")?),
+    Some(ClientSecret::new(std::env::var("OIDC_CLIENT_SECRET")?)),
+);
+// Authorization Code + PKCE: generate a code_verifier, redirect to authorization_endpoint
+```
+</TabItem>
+<TabItem label="Go">
+```go
+conf := &oauth2.Config{
+    ClientID:     os.Getenv("OIDC_CLIENT_ID"),
+    ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),       // read from an environment variable
+    RedirectURL:  REDIRECT_URI,
+    Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
+    Endpoint:     provider.Endpoint(),
+}
+http.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
+    url := conf.AuthCodeURL(state, oauth2.SetAuthURLParam("code_challenge_method", "S256"))
+    http.Redirect(w, r, url, http.StatusFound)
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 The sample above only shows starting login. Callback handling (exchange tokens with `authorize_access_token` and establish a local session) and the need for FastAPI to use `SessionMiddleware` are covered in the Authlib official docs.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

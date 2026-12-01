@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "appsettings.json + environment variables + IOptions", maturity: stable, note: ".NET's built-in configuration system, where later sources override earlier ones" }
   python: { lib: "pydantic-settings", maturity: stable, note: "Requires the pydantic-settings package that matches pydantic v2; Django projects use the settings module plus environment variables" }
+  typescript: { lib: "zod + dotenv", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "figment envy", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "caarlos0/env", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -52,9 +54,12 @@ This is also a core principle of the [Twelve-factor app](/en/architecture/twelve
 - Environments that differ too much in structure—"works in test, fails in production". Prefer environments that differ only in values, not in shape.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -90,15 +95,63 @@ class Settings(BaseSettings):
 settings = Settings()   # reads APP_DATABASE_URL and other env vars
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import "dotenv/config";
+import { z } from "zod";
+
+const settings = z.object({
+  databaseUrl: z.string().min(1),          // required; missing value fails startup
+  debug: z.coerce.boolean().default(false),
+  timeoutSeconds: z.coerce.number().int().min(1).default(10),
+}).parse({
+  databaseUrl: process.env.APP_DATABASE_URL,
+  debug: process.env.APP_DEBUG,
+  timeoutSeconds: process.env.APP_TIMEOUT_SECONDS,
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use figment::{Figment, providers::Env};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Settings {
+    database_url: String,                  // required; missing value fails startup
+    #[serde(default)]
+    debug: bool,
+    #[serde(default = "default_timeout")]
+    timeout_seconds: u64,
+}
+fn default_timeout() -> u64 { 10 }
+
+let settings: Settings = Figment::new()
+    .merge(Env::prefixed("APP_"))
+    .extract()?;
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import "github.com/caarlos0/env/v11"
+
+type Settings struct {
+    DatabaseURL    string `env:"APP_DATABASE_URL,required"` // required
+    Debug          bool   `env:"APP_DEBUG"`
+    TimeoutSeconds int    `env:"APP_TIMEOUT_SECONDS" envDefault:"10"`
+}
+
+cfg, err := env.ParseAs[Settings]()
+if err != nil {
+    log.Fatal(err) // refuse to start if required config is missing
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 .NET distinguishes environments via `ASPNETCORE_ENVIRONMENT` (or `DOTNET_ENVIRONMENT`) and additionally loads matching files such as `appsettings.Production.json`. For local secrets you can use `dotnet user-secrets`; in production use your cloud vendor's secrets service.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

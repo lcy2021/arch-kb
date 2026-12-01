@@ -16,6 +16,49 @@ const isHome = slugOf(Astro.url.pathname) === '';
 	</p>
 )}
 
+{/* 无 ComponentCompare 语言条的词条页,仍把「各语言落地」Tabs 与 arch-kb-lang 对齐 */}
+<script>
+	const KEY = 'arch-kb-lang';
+	const SL_KEY = 'starlight-synced-tabs__lang';
+	const LABEL: Record<string, string> = { py: 'Python', cs: 'C#', rs: 'Rust', go: 'Go', ts: 'TypeScript' };
+	const FROM: Record<string, string> = { Python: 'py', 'C#': 'cs', Rust: 'rs', Go: 'go', TypeScript: 'ts' };
+	if (!document.querySelector('.cmp2-wrap[data-tabs]')) {
+		const prefer = () => {
+			try {
+				const own = localStorage.getItem(KEY);
+				if (own && LABEL[own]) return own;
+				const sl = localStorage.getItem(SL_KEY);
+				if (sl && FROM[sl]) return FROM[sl];
+				const b = JSON.parse(localStorage.getItem('arch-kb-builder') ?? 'null');
+				return b?.l && LABEL[b.l] ? b.l : null;
+			} catch { return null; }
+		};
+		const lang = prefer();
+		if (lang) {
+			try {
+				localStorage.setItem(KEY, lang);
+				localStorage.setItem(SL_KEY, LABEL[lang]);
+			} catch { /* private mode */ }
+			const label = LABEL[lang];
+			queueMicrotask(() => {
+				document.querySelectorAll<HTMLElement>('starlight-tabs[data-sync-key="lang"] [role="tab"]').forEach((tab) => {
+					if (tab.textContent?.trim() === label && tab.getAttribute('aria-selected') !== 'true') tab.click();
+				});
+			});
+		}
+		document.addEventListener('click', (e) => {
+			const tab = (e.target as HTMLElement | null)?.closest?.('starlight-tabs[data-sync-key="lang"] [role="tab"]') as HTMLElement | null;
+			if (!tab) return;
+			const id = FROM[tab.textContent?.trim() ?? ''];
+			if (!id) return;
+			try {
+				localStorage.setItem(KEY, id);
+				localStorage.setItem(SL_KEY, LABEL[id]);
+			} catch { /* private mode */ }
+		});
+	}
+</script>
+
 <style>
 	.beian {
 		display: flex;

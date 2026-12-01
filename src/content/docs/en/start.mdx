@@ -1,41 +1,51 @@
 ---
-title: How to use this site
-description: How the architecture diagram relates to the topic pages, how each topic is structured, language switching, and maturity labels.
+title: User guide
+description: How to use the architecture diagram to pick a stack and generate rule files for AI, plus how each topic page is structured, language switching and maturity labels.
 ---
+
+import StepFlow from '../../../components/StepFlow.astro';
 
 ## Two ways to use it
 
-- **Set up constraints** → go back to the diagram on the [home page](/en/): choose a template, open modules to compare the pros and cons of each component, pick your choices, download the file pack into your repo, then hand the kickoff prompt to AI. It works for new and existing projects, at any stage.
+- **Pick a stack and generate rule files** → go back to the diagram on the [home page](/en/): choose a template, open modules to compare the pros and cons of each component, pick your choices, download the file pack into your repo, then hand the kickoff prompt to AI. It works for new and existing projects, at any stage.
 - **Look up a topic** → click a module in the diagram, then "📖 Read the guide"; or find it in the left sidebar. Each topic covers the principles, how to implement it, and the same component comparison.
+
+<StepFlow
+  title="Six steps from selection to handing it to AI"
+  steps={[
+    { title: 'Choose a project template', sub: 'Personal site, web app with login, e-commerce and so on; a set of common modules is pre-selected.', where: 'Home · Builder' },
+    { title: 'Choose a backend language', sub: 'It decides which components each module offers. No backend (a static site)? Click it again to deselect.', where: 'Home · Builder' },
+    { title: 'Open modules, pick components', sub: 'Compare pros and cons on the right; if unsure, choose "Decide later, let AI recommend".', where: 'Home · Diagram' },
+    { title: 'Choose an AI tool', sub: 'Claude Code, Codex or Cursor; the file pack differs accordingly.', where: 'Home · Hand it to AI' },
+    { title: 'Download and add to your repo', sub: 'Download all (zip) and unpack it into the project root.', where: 'Home · Hand it to AI' },
+    { title: 'Give AI the kickoff prompt', sub: 'Paste the contents of bootstrap-prompt.md; AI reads the rules before it starts.', where: 'Your AI tool' },
+  ]}
+/>
 
 ## The generated file pack
 
-| File | Purpose |
-|---|---|
-| `AGENTS.md` | Loaded in every conversation: stack, commands, architecture constraints. |
-| `docs/architecture.md` | Rationale, trade-offs and alternatives for each choice, plus P0 / P1 / P2 phasing. |
-| `.claude/skills/`, `.agents/skills/` | On-demand how-to checklists: add an endpoint, database migration, security review, pre-completion check. |
-| `.github/workflows/ci.yml` | Lint, type checks, tests, build, dependency and secret scanning. |
-| `.env.example`, `.importlinter` | Environment variable list; automated layer-dependency checks (Python with layering). |
+The pack depends on the AI tool and modules you chose, so not every file appears:
+
+| File | Purpose | When it is generated |
+|---|---|---|
+| `CLAUDE.md` | Long-term rules: stack, commands, hard architecture limits, phasing. Read automatically by Claude Code. | Claude Code |
+| `AGENTS.md` | Same content. Read automatically by Codex and Cursor. | Codex or Cursor |
+| `.claude/skills/` | On-demand how-to checklists: add an endpoint, database migration, security review, pre-completion check. | Claude Code |
+| `.agents/skills/` | Same as above. | Codex or Cursor |
+| `.cursor/rules/` | Permanent architecture constraints and on-demand rules. | Cursor |
+| `.github/workflows/ci.yml` | Lint, type checks, tests, build, dependency and secret scanning, so constraints are enforced by machines. | A backend or frontend is selected and you have not chosen another CI tool |
+| `.importlinter` and similar | Automated layer-dependency check configuration. | "Layered architecture" is selected and your language supports it |
+| `bootstrap-prompt.md` | The kickoff prompt to paste to AI; it does not go into the project. | Always |
 
 ## How to read a topic
 
-Every topic follows the same structure:
+A topic page opens with a one-line introduction. It then follows a fixed order:
 
-1. **Summary**: what it is and what problem it solves.
-2. **Without it**: the most direct consequence, to help you judge priority.
-3. **When you need it**: Required / Recommended / When you scale, mapping to P0 / P1 / P2.
-4. **How it works and how to do it**: key mechanisms, recommended implementation and common mistakes.
-5. **Per-language implementation**: a table lists the recommended approach and maturity for each language; code samples are currently provided in C# and Python, and switching the language tab at the top once **syncs the whole site**.
-6. **Checklist**: go through it item by item when you are done.
-
-## Maturity labels
-
-| Label | Meaning |
-|---|---|
-| <span class="badge stable">Stable</span> | Maintained long-term by the vendor or community, few changes between versions, safe for production. |
-| <span class="badge growing">Growing</span> | Usable in production, but the API may change; pin your versions. |
-| <span class="badge emerging">Emerging</span> | Relatively new; evaluate the risk yourself. |
+1. **Why use it** (or how to choose): the problem it solves and when you need it; selection-focused topics give decision steps directly.
+2. **How to do it**: key mechanisms, recommended implementation and common mistakes.
+3. **Component comparison**: the same data as the home page diagram. When language-specific components are the majority, it splits into backend-language tabs; otherwise it lists everything at once, marks language-only options with "Only X", and shows every language's integration notes. Pros, cons and integration start expanded.
+4. **Per-language implementation**: code samples cover C#, Python, TypeScript, Rust and Go; switching the language tab on any page **syncs the whole site**. Topics without samples (such as UI approach and backend framework) skip this section.
+5. **Checklist**: go through it item by item when you are done.
 
 ## For AI
 

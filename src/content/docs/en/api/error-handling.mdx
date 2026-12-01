@@ -8,11 +8,13 @@ sidebar: { order: 5 }
 impl:
   csharp: { lib: "ASP.NET Core ProblemDetails + IExceptionHandler", maturity: stable, note: "IExceptionHandler is available since .NET 8" }
   python: { lib: "FastAPI exception_handler / DRF exception handler", maturity: stable, note: "You need to shape errors into a unified structure yourself" }
+  typescript: { lib: "See component comparison on this page", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "thiserror + axum IntoResponse", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "+ errors.Is / As", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
@@ -63,9 +65,12 @@ RFC 9457 (which replaces RFC 7807) is an industry standard for error response bo
 Do not return exception messages (`ex.Message`, `str(e)`) to the client as-is. They may contain table names, file paths, or even passwords.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -115,15 +120,56 @@ async def global_handler(request: Request, exc: Exception):
     )
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+app.setErrorHandler((err, req, reply) => {
+  req.log.error(err);                              // details go to logs
+  reply
+    .code(500)
+    .type("application/problem+json")
+    .send({ title: "Internal server error", status: 500 }); // no internals exposed outward
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+#[derive(thiserror::Error, Debug)]
+enum AppError {
+    #[error("internal")]
+    Internal(#[from] anyhow::Error),
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        tracing::error!(error = ?self, "unhandled error"); // details go to logs
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            [(header::CONTENT_TYPE, "application/problem+json")],
+            Json(json!({ "title": "Internal server error", "status": 500 })),
+        ).into_response()
+    }
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+func writeError(w http.ResponseWriter, err error) {
+    log.Printf("unhandled: %v", err) // details go to logs
+    status, title := http.StatusInternalServerError, "Internal server error"
+    if errors.Is(err, sql.ErrNoRows) {
+        status, title = http.StatusNotFound, "Not found"
+    }
+    w.Header().Set("Content-Type", "application/problem+json")
+    w.WriteHeader(status)
+    json.NewEncoder(w).Encode(map[string]any{"title": title, "status": status})
+}
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 FastAPI's default validation errors and `HTTPException` format are not Problem Details. To unify them, register matching handlers that convert the responses.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

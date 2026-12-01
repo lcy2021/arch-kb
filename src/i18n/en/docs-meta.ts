@@ -19,6 +19,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'IExceptionHandler is available since .NET 8' },
       python: { note: 'You need to shape errors into a unified structure yourself' },
+      typescript: { lib: "See component comparison on this page", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "thiserror + axum IntoResponse", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "+ errors.Is / As", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/idempotency': {
@@ -29,6 +32,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Custom Idempotency-Key middleware + unique index', note: 'No unified official library; the core is a database unique constraint' },
       python: { lib: 'Custom Idempotency-Key + unique constraint', note: 'Same as above; middleware works in both FastAPI and Django' },
+      typescript: { lib: "(Prisma / Drizzle + , ;Prisma P2002)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "(SQLx / SeaORM + , )", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "(sqlc / database/sql + , PostgreSQL 23505 )", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/pagination': {
@@ -39,6 +45,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'EF Core Skip/Take + custom cursor', note: 'No unified official pagination library; the core is ORDER BY plus a condition' },
       python: { lib: 'FastAPI query parameters / DRF Pagination classes', note: 'DRF ships with LimitOffset and Cursor pagination' },
+      typescript: { lib: "Prisma skip/take; Drizzle limit/offset", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQLx LIMIT/OFFSET; SeaORM paginate", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "SQL LIMIT/OFFSET (via sqlc)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/rate-limiting': {
@@ -49,6 +58,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'ASP.NET Core built-in RateLimiter middleware', note: 'Built in since .NET 7' },
       python: { note: 'Multi-instance deployments need Redis alongside' },
+      typescript: { lib: "rate-limiter-flexible", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "governor", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "golang.org/x/time/rate", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/rest-design': {
@@ -59,6 +71,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Built in; Results helpers return status codes' },
       python: { note: 'FastAPI can generate API docs automatically' },
+      typescript: { lib: "Fastify / NestJS / Hono , OpenAPI generated", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "Axum / Actix Web , utoipa generated OpenAPI", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "net/http + chi Gin; oapi-codegen swaggo OpenAPI", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/timeouts-retries': {
@@ -69,6 +84,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Microsoft.Extensions.Http.Resilience (based on Polly v8)', note: 'Older projects commonly use Polly directly' },
       python: { lib: 'httpx timeouts + tenacity retries', note: 'No standard library for circuit breakers; third-party libraries such as pybreaker can be used' },
+      typescript: { lib: "cockatiel", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "tower", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "context + cenkalti/backoff", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/validation': {
@@ -79,6 +97,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Use attributes for simple rules and FluentValidation for complex ones' },
       python: { lib: 'Pydantic (built into FastAPI) / Django Forms, Serializers', note: 'FastAPI automatically returns 422' },
+      typescript: { lib: "zod", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "validator", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "go-playground/validator", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'api/versioning': {
@@ -89,6 +110,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Successor to the former Microsoft.AspNetCore.Mvc.Versioning package' },
       python: { lib: 'FastAPI sub-router prefixes / DRF versioning', note: 'In FastAPI, the prefix of an APIRouter is enough' },
+      typescript: { lib: "Fastify register(prefix: \"/v1\");NestJS URI Versioning(enableVersioning)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "/v1(axum nest, actix-web scope)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "chi  r.Route(\"/v1\", ...)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -114,6 +138,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'ASP.NET Core built-in dependency injection (Microsoft.Extensions.DependencyInjection)', note: 'Natively supported by the framework, works out of the box' },
       python: { lib: 'FastAPI\'s Depends; Django has no built-in container, so dependencies are usually passed manually', note: 'Third-party DI libraries exist, but most projects do not need them' },
+      typescript: { lib: "NestJS Module;Fastify", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: ";", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "(internal/<feature>)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'architecture/monolith-vs-microservices': {
@@ -124,6 +151,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'ASP.NET Core (modular monolith); microservices can communicate via gRPC / HTTP' },
       python: { lib: 'FastAPI / Django (modular monolith); microservices can communicate via HTTP / gRPC' },
+      typescript: { lib: "(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'architecture/twelve-factor': {
@@ -134,6 +164,9 @@ export const en: Record<
     impl: {
       python: { lib: 'os.environ / pydantic-settings; standard library logging', note: 'pydantic-settings is a separate third-party package' },
       csharp: { lib: 'ASP.NET Core configuration system (environment variables) + built-in logging' },
+      typescript: { lib: "process.env zod ( @nestjs/config)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "figment envy( )", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "os.Getenv, caarlos0/env、knadh/koanf", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -152,6 +185,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Built-in database backup (SQL Server BACKUP / pg_dump, etc.) or automatic backups from a cloud database', note: 'Backups happen at the database layer, independent of the application language' },
       python: { lib: 'pg_dump / mysqldump or automatic cloud database backups, schedulable with scripts', note: 'Also independent of the language' },
+      typescript: { lib: "dump + (Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "dump + (Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "dump + (Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/connection-pool': {
@@ -162,6 +198,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Built-in ADO.NET connection pool (Npgsql / SqlClient); EF Core\'s AddDbContextPool', note: 'Enabled by default; the focus is using and tuning it correctly' },
       python: { lib: 'SQLAlchemy built-in QueuePool; Django\'s CONN_MAX_AGE', note: 'Django opens a new connection per request by default; configure it for reuse' },
+      typescript: { lib: "node-postgres Pool(max );Prisma connection_limit", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQLx (max_connections)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "database/sql (SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime);pgx pgxpool", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/database-choice': {
@@ -172,6 +211,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'EF Core + PostgreSQL / SQL Server; for NoSQL use MongoDB.Driver', note: 'The most mature ecosystem is relational' },
       python: { lib: 'SQLAlchemy / Django ORM + PostgreSQL; for NoSQL use PyMongo', note: 'Also relational first' },
+      typescript: { lib: "pg(node-postgres) postgres.js, Prisma / Drizzle", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQLx(PostgreSQL), tokio-postgres", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "jackc/pgx( ) lib/pq", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/indexing': {
@@ -181,6 +223,9 @@ export const en: Record<
     withoutIt: 'Everything works fine while data is small, but once it grows to hundreds of thousands or millions of rows, the same query goes from milliseconds to seconds, pages freeze, and database CPU maxes out.',
     impl: {
       csharp: { lib: 'EF Core (HasIndex / [Index] attribute)', note: 'Indexes are created through migrations' },
+      typescript: { lib: "Prisma @@index / @unique;Drizzle index() / unique()", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQL CREATE INDEX(sqlx migrate refinery)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "CREATE INDEX(goose + sqlc )", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/migrations': {
@@ -191,6 +236,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Official from Microsoft, shipped with EF Core' },
       python: { lib: 'Alembic (with SQLAlchemy)', note: 'Django projects use the built-in migrations' },
+      typescript: { lib: "prisma migrate", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "sqlx-cli (sqlx migrate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "pressly/goose", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/orm': {
@@ -201,6 +249,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'EF Core (can be paired with Dapper for complex queries)', note: 'EF Core supports parameterized raw SQL via FromSql' },
       python: { note: 'Both support running parameterized raw SQL' },
+      typescript: { lib: "prisma", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "sqlx", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "sqlc", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/read-write-split': {
@@ -211,6 +262,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'EF Core with two DbContexts (read/write) or a database proxy', note: 'No built-in automatic routing; you must separate read and write connections yourself' },
       python: { lib: 'SQLAlchemy with two engines; Django\'s DATABASE_ROUTERS', note: 'Django has a built-in multi-database routing mechanism' },
+      typescript: { lib: "/ PrismaClient, @prisma/extension-read-replicas", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQLx ,", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "*sql.DB,", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/sharding': {
@@ -221,6 +275,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'No unified solution: pick connections by shard key yourself, or use built-in database partitioning / a distributed database', note: 'In most cases prefer the database\'s native partitioning' },
       python: { lib: 'No unified solution: route across multiple SQLAlchemy engines yourself, or use database partitioning / a distributed database', note: 'Django can implement it with multi-database routing' },
+      typescript: { lib: "( SQL),Prisma / Drizzle", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "( SQL),SQLx", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "(goose SQL),sqlc", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'data/transactions': {
@@ -230,6 +287,9 @@ export const en: Record<
     withoutIt: 'In a transfer, A is debited but the program crashes before crediting B, and the money vanishes; or two people grab the last item in stock at once, both orders succeed, and it is oversold.',
     impl: {
       csharp: { lib: 'EF Core (SaveChanges is transactional by default / BeginTransactionAsync)' },
+      typescript: { lib: "Prisma $transaction;Drizzle db.transaction()", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQLx begin / commit; rollback", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "database/sql pgx BeginTx; defer Rollback", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -257,6 +317,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Use BackgroundService for simple loops, and Hangfire when you need persistence and a dashboard' },
       python: { note: 'Celery is the most general and mature; ARQ is lightweight but slightly less mature' },
+      typescript: { lib: "bullmq", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "tokio-cron-scheduler", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "hibiken/asynq", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/message-queue': {
@@ -267,6 +330,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'MassTransit and Wolverine are options for higher-level wrappers; check their licensing' },
       python: { note: 'Most projects use queues indirectly through Celery' },
+      typescript: { lib: "amqplib, NestJS microservices RMQ", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "lapin", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "rabbitmq/amqp091-go", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/object-storage': {
@@ -277,6 +343,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Most domestic cloud OSS services are S3-compatible, so you can use the S3 SDK with a different endpoint' },
       python: { lib: 'boto3 / minio / oss2 (Alibaba Cloud)' },
+      typescript: { lib: "ali-oss", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "aliyun-oss-client", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "aliyun-oss-go-sdk", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/outbox-pattern': {
@@ -287,6 +356,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Custom (EF Core + background polling) / MassTransit Outbox / Wolverine / CAP', note: 'Framework built-in outboxes save effort; check versions and licensing when choosing' },
       python: { lib: 'Custom (SQLAlchemy + polling process)', note: 'No de facto standard library; usually written by hand, and the logic is not complicated' },
+      typescript: { lib: "Prisma / Drizzle +", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "sqlx +", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "database/sql +", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/realtime': {
@@ -297,6 +369,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Automatically falls back among WebSocket, SSE, and long polling' },
       python: { lib: 'FastAPI built-in WebSocket / sse-starlette / python-socketio', note: 'Broadcasting across multiple instances requires extra setup such as Redis' },
+      typescript: { lib: "socket.io", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "axum + tokio-tungstenite", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "gorilla/websocket coder/websocket", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/redis': {
@@ -307,6 +382,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'ASP.NET Core can connect through the Redis implementation of IDistributedCache' },
       python: { note: 'Async usage lives in redis.asyncio' },
+      typescript: { lib: "ioredis node-redis", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "redis crate", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "redis/go-redis", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/reverse-proxy-gateway': {
@@ -317,6 +395,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Nginx / Caddy in front; YARP (.NET reverse proxy library)', note: 'Nginx or a cloud load balancer is usually still placed in front of Kestrel' },
       python: { lib: 'Nginx / Caddy in front; uvicorn / gunicorn behind', note: 'Python application servers should not face the public internet directly' },
+      typescript: { lib: "Nginx(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "Nginx(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "Nginx(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'middleware/search-engine': {
@@ -326,6 +407,9 @@ export const en: Record<
     withoutIt: 'LIKE \'%keyword%\' scans the whole table and slows down as data grows; typos and synonyms are not matched, and results cannot be ranked by relevance.',
     impl: {
       csharp: { note: 'The official Elasticsearch client has been replaced by a new generation; choose the new client for new projects' },
+      typescript: { lib: "@elastic/elasticsearch", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "elasticsearch crate( )", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "elastic/go-elasticsearch", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -338,6 +422,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'dotnet restore, build, test, and publish make up the complete flow' },
       python: { note: 'Often paired with ruff and mypy for code checks' },
+      typescript: { lib: "GitHub Actions(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "GitHub Actions(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "GitHub Actions(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/config-environments': {
@@ -348,6 +435,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'appsettings.json + environment variables + IOptions', note: '.NET\'s built-in configuration system, where later sources override earlier ones' },
       python: { note: 'Requires the pydantic-settings package that matches pydantic v2; Django projects use the settings module plus environment variables' },
+      typescript: { lib: "zod + dotenv", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "figment envy", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "caarlos0/env", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/containers': {
@@ -358,6 +448,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Docker + official Microsoft .NET images (mcr.microsoft.com/dotnet/*)', note: 'Use the SDK image to build and the aspnet image to run' },
       python: { lib: 'Docker + official python images (python:3.12-slim, etc.)', note: 'With many dependencies, pin versions with uv or pip' },
+      typescript: { lib: "Docker Compose(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "Docker Compose(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "Docker Compose(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/deployment-strategies': {
@@ -368,6 +461,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Kubernetes / cloud platform deployment + Microsoft.FeatureManagement', note: 'The platform provides deployment strategies; feature flags can use the official library' },
       python: { lib: 'Kubernetes / cloud platform deployment + hand-written flags or Unleash / OpenFeature clients', note: 'Python has no unified mainstream feature flag library yet' },
+      typescript: { lib: "( )(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "( )(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "( )(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/error-tracking': {
@@ -378,6 +474,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Sentry cloud or self-hosted; GlitchTip is compatible with the Sentry SDK' },
       python: { note: 'Integrates automatically with FastAPI, Django, Flask, and others' },
+      typescript: { lib: "@sentry/node(Next.js @sentry/nextjs)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "sentry crate", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "sentry-go", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/health-check': {
@@ -388,6 +487,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'ASP.NET Core Health Checks (built in)', note: 'Graceful shutdown is built into the Host, and the wait time is configurable' },
       python: { lib: 'Hand-written FastAPI health endpoint + uvicorn/gunicorn signal handling', note: 'No unified standard library; a simple endpoint is usually written by hand' },
+      typescript: { lib: "@nestjs/terminus", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "axum", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "net/http /healthz", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/logging': {
@@ -398,6 +500,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'ILogger (built in) + Serilog', note: 'ILogger is .NET\'s built-in abstraction, and Serilog is a popular structured logging implementation' },
       python: { lib: 'logging (standard library) / structlog', note: 'structlog makes structured log output easier' },
+      typescript: { lib: "pino", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "tracing + tracing-subscriber", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "log/slog", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/metrics-monitoring': {
@@ -408,6 +513,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'OpenTelemetry .NET (Prometheus exporter) / prometheus-net', note: 'You can also produce metrics with the built-in System.Diagnostics.Metrics' },
       python: { note: 'Ready-made integration packages exist for both FastAPI and Django' },
+      typescript: { lib: "prom-client, OpenTelemetry", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "prometheus crate, opentelemetry", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "prometheus/client_golang", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/testing-strategy': {
@@ -418,6 +526,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Integration tests can start the whole app with WebApplicationFactory' },
       python: { note: 'testcontainers-python is slightly less mature than the .NET version' },
+      typescript: { lib: "Vitest( Jest), vi.fn /", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "cargo test", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "testing( ), testify", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/tracing': {
@@ -428,6 +539,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Tracing is stable, and ASP.NET Core and HttpClient have ready-made instrumentation packages' },
       python: { lib: 'opentelemetry-sdk + various instrumentation packages', note: 'Tracing is stable, but automatic instrumentation packages are still iterating' },
+      typescript: { lib: "@opentelemetry/sdk-node instrumentation", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "opentelemetry + opentelemetry-otlp( tracing-opentelemetry )", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "go.opentelemetry.io/otel otelhttp instrumentation", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -440,6 +554,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'IMemoryCache (single machine) / IDistributedCache + Redis (multiple machines)', note: 'HybridCache is available since .NET 9' },
       python: { lib: 'cachetools (single machine) / redis-py (multiple machines)', note: 'Django has a built-in caching framework' },
+      typescript: { lib: "lru-cache, Map TTL", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "moka", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "ristretto otter;sync.Map", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'performance/cdn': {
@@ -450,6 +567,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'UseStaticFiles + Cache-Control headers; the CDN is a cloud service', note: 'The CDN itself is language-agnostic; the app only needs to emit correct cache headers' },
       python: { lib: 'FastAPI StaticFiles / manually set response headers; the CDN is a cloud service', note: 'Same as above; serving static files from Nginx or object storage is preferred' },
+      typescript: { lib: "CDN(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "CDN(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "CDN(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'performance/load-balancing': {
@@ -460,6 +580,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Nginx / cloud load balancer / YARP; app side: shared Data Protection keys + distributed cache', note: 'The key is that the application is stateless, not any particular library' },
       python: { lib: 'Nginx / cloud load balancer; app side: external session store (Redis)', note: 'gunicorn with multiple processes also requires statelessness' },
+      typescript: { lib: "Nginx upstream(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "Nginx upstream(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "Nginx upstream(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -472,6 +595,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'EF Core SaveChanges interceptor / Serilog / custom audit table', note: 'Third-party libraries such as Audit.NET also exist; evaluate before using' },
       python: { lib: 'Django signals / django-simple-history / custom audit table', note: 'FastAPI usually records this itself through dependencies or middleware' },
+      typescript: { lib: "+ ;NestJS ,Fastify onResponse", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "+ service Tower", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "+ HTTP service", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/authn-authz': {
@@ -482,6 +608,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'The official solution; use Policy for authorization' },
       python: { note: 'Use argon2 or bcrypt for password hashing' },
+      typescript: { lib: "passport + / JWT", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "alexedwards/scs", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/https-tls': {
@@ -492,6 +621,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'In production TLS is usually terminated by Nginx or a cloud load balancer' },
       python: { lib: 'Handled by the reverse proxy (Nginx/Caddy) + Django SECURE_* settings', note: 'Python applications generally do not handle certificates themselves' },
+      typescript: { lib: "Caddy (Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "Caddy (Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "Caddy (Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/jwt-session': {
@@ -502,6 +634,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Cookie authentication (built in) / Microsoft.AspNetCore.Authentication.JwtBearer', note: 'Both are official solutions' },
       python: { lib: 'Django Session / PyJWT / FastAPI dependencies', note: 'Django defaults to cookie sessions' },
+      typescript: { lib: "@fastify/session express-session;Next.js iron-session", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "tower-sessions( 、Redis SQL)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "alexedwards/scs gorilla/sessions", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/oauth-sso': {
@@ -512,6 +647,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth and per-provider packages', note: 'For a self-hosted identity service, consider Keycloak or Duende IdentityServer (commercial license)' },
       python: { note: 'Prefer a mature identity service and do not implement the protocol yourself' },
+      typescript: { lib: "openid-client, Passport OIDC", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "openidconnect + oauth2 crate", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "coreos/go-oidc golang.org/x/oauth2", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/password-hashing': {
@@ -522,6 +660,9 @@ export const en: Record<
     impl: {
       csharp: { note: 'Already built in when using Identity, so you need not handle it yourself' },
       python: { lib: 'argon2-cffi / bcrypt / Django\'s built-in make_password', note: 'Django uses PBKDF2 by default and can be switched to Argon2' },
+      typescript: { lib: "argon2(node-argon2)", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "argon2 crate(argon2id)", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "golang.org/x/crypto/argon2( )", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/rbac': {
@@ -532,6 +673,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'ASP.NET Core authorization (Roles / Policy)', note: 'Use Policy and Requirement for complex rules' },
       python: { lib: 'Django Groups & Permissions / FastAPI dependencies / Casbin', note: 'Built into Django; Casbin suits a standalone permission engine' },
+      typescript: { lib: ":NestJS Guards + ,Fastify preHandler", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "Axum", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "See component comparison on this page", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/secrets-management': {
@@ -542,6 +686,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'Environment variables / User Secrets (development) / Azure Key Vault configuration provider', note: 'IConfiguration reads all sources in a unified way' },
       python: { lib: 'Environment variables / pydantic-settings / python-dotenv (development) / cloud secrets service SDKs', note: 'For secrets services, use HashiCorp Vault or the offerings of the cloud vendors' },
+      typescript: { lib: "process.env( zod )", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "std::env, figment envy", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "os.Getenv", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/web-attacks': {
@@ -552,6 +699,9 @@ export const en: Record<
     impl: {
       csharp: { lib: 'EF Core parameterization / Razor auto-encoding / Antiforgery / CORS middleware', note: 'Framework defaults block most of it; the key is not to bypass them' },
       python: { lib: 'Django ORM / template auto-escaping / CSRF middleware / CORSMiddleware', note: 'Likewise, do not bypass the framework\'s default protections' },
+      typescript: { lib: "Prisma / Drizzle ;helmet(Fastify @fastify/helmet)、cors;React", note: "Same source as the home-page components; tweak for your framework" },
+      rust: { lib: "SQLx ;tower-http CORS;Askama", note: "Same source as the home-page components; tweak for your framework" },
+      go: { lib: "database/sql ;html/template ;CSRF Go 1.25+ http.CrossOriginProtection ,CORS rs/cors", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 };

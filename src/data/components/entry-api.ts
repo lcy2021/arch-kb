@@ -100,7 +100,6 @@ export const slots: Slot[] = [
 				ops: 'mid',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: '通过 NuGet 引用 YARP 反向代理包,在 ASP.NET Core 项目里配置路由',
 				recommendedFor: ['api'],
 			},
 			{
@@ -235,7 +234,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'ASP.NET Core 自带的 RateLimiter 中间件(Microsoft.AspNetCore.RateLimiting)',
 				recommendedFor: ['webapp', 'api', 'shop'],
 			},
 			{
@@ -251,7 +249,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'slowapi(适用于 FastAPI/Starlette)',
 				recommendedFor: ['webapp', 'api'],
 			},
 			{
@@ -267,7 +264,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '免费开源',
 				lang: 'py',
-				py: 'DRF throttle classes(接口)/ django-ratelimit(普通视图),缓存用 Redis',
 				recommendedFor: ['admin', 'webapp'],
 			},
 			{
@@ -281,8 +277,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只有单台服务器且需求简单,直接用框架自带方案更省事。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'StackExchange.Redis',
-				py: 'redis-py',
 				recommendedFor: ['shop', 'api'],
 			},
 		],
@@ -301,8 +295,6 @@ export const slots: Slot[] = [
 				avoidWhen: '前端页面数据结构极其多变,或服务之间需要高性能内部通信。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'ASP.NET Core Web API(控制器或 Minimal API)',
-				py: 'FastAPI、Flask 或 Django REST framework',
 				recommendedFor: ['webapp', 'api', 'admin', 'shop'],
 			},
 			{
@@ -316,8 +308,6 @@ export const slots: Slot[] = [
 				avoidWhen: '接口简单、团队规模小,或需要对外开放给第三方快速接入。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'Hot Chocolate 等 GraphQL 库',
-				py: 'Strawberry 等 GraphQL 库',
 				recommendedFor: ['webapp'],
 			},
 			{
@@ -331,8 +321,6 @@ export const slots: Slot[] = [
 				avoidWhen: '前端或小程序要直接调用,或需要对外开放接口。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'Grpc.AspNetCore(ASP.NET Core 内置支持)',
-				py: 'grpcio',
 				recommendedFor: [],
 			},
 		],
@@ -352,7 +340,6 @@ export const slots: Slot[] = [
 				ops: 'low',
 				cost: '随框架免费',
 				lang: 'cs',
-				cs: 'ASP.NET Core SignalR',
 				recommendedFor: ['webapp', 'admin'],
 			},
 			{
@@ -366,8 +353,6 @@ export const slots: Slot[] = [
 				avoidWhen: '只需要服务器偶尔向页面推一点通知,用 SSE 更简单。',
 				ops: 'mid',
 				cost: '免费开源',
-				cs: 'ASP.NET Core 内置 WebSocket 支持',
-				py: 'FastAPI/Starlette 内置 WebSocket 支持;Django 需加 Channels',
 				recommendedFor: ['webapp', 'api'],
 			},
 			{
@@ -381,8 +366,6 @@ export const slots: Slot[] = [
 				avoidWhen: '需要双向高频交互(如聊天室、协同编辑)。',
 				ops: 'low',
 				cost: '免费开源',
-				cs: 'ASP.NET Core 可直接以流式响应实现',
-				py: 'FastAPI 用流式响应(StreamingResponse)实现,Django 用 StreamingHttpResponse(也有现成的 SSE 扩展库)',
 				recommendedFor: ['webapp', 'api'],
 			},
 			{

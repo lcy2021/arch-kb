@@ -322,17 +322,6 @@ export const en: Record<string, Partial<Opt>> = {
 		cost: 'Free with the framework',
 		stackPrompt: 'The UI is built into the full-stack framework, no separate frontend project',
 	},
-	'frontend/frontend-framework/api-only': {
-		name: 'No UI (API only)',
-		kind: 'No UI',
-		summary: 'Provides only an API with no pages; clients (apps, mini-programs, third parties) are built elsewhere.',
-		pros: ['Single responsibility and a small attack surface', 'The API can be reused by multiple clients', 'No frontend build or deployment needed'],
-		cons: ['A separate client is required to use it', 'API docs (OpenAPI) must be complete, otherwise integration costs are high'],
-		bestFor: 'Pure backend services, open APIs, serving data to mini-programs / apps.',
-		avoidWhen: 'You need ready-made admin pages or a web entry point.',
-		cost: 'None',
-		stackPrompt: 'No UI, HTTP API only (the OpenAPI document is the integration contract)',
-	},
 
 	// ===== entry-api.ts: performance/cdn =====
 	'performance/cdn/aliyun-cdn': {
@@ -401,7 +390,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: '.NET microservices that need custom business logic in the gateway.',
 		avoidWhen: 'You only want simple forwarding and static file hosting, or the team is unfamiliar with .NET.',
 		cost: 'Free with the framework',
-		cs: 'Reference the YARP reverse proxy package via NuGet and configure routes in an ASP.NET Core project',
 	},
 	'middleware/reverse-proxy-gateway/cloud-api-gateway': {
 		name: 'Cloud provider API gateway',
@@ -494,7 +482,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: '.NET APIs on a single machine or a few instances that want simple abuse protection.',
 		avoidWhen: 'There are multiple servers and you need accurate global limits, or you must withstand high-volume attacks.',
 		cost: 'Free with the framework',
-		cs: 'ASP.NET Core\'s built-in RateLimiter middleware (Microsoft.AspNetCore.RateLimiting)',
 	},
 	'api/rate-limiting/slowapi': {
 		kind: 'Self-hosted open source',
@@ -504,7 +491,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'APIs written with FastAPI that need abuse protection quickly.',
 		avoidWhen: 'The project is not Python FastAPI/Starlette, or you need to block heavy traffic at the entry layer.',
 		cost: 'Free & open source',
-		py: 'slowapi (for FastAPI/Starlette)',
 	},
 	'api/rate-limiting/django-ratelimit': {
 		name: 'Django rate limiting (DRF Throttling / django-ratelimit)',
@@ -515,7 +501,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Back offices or APIs built with Django that want simple abuse protection.',
 		avoidWhen: 'The project is not Django, or you need to block heavy traffic at the entry layer.',
 		cost: 'Free & open source',
-		py: 'DRF throttle classes (APIs) / django-ratelimit (plain views), with Redis as the cache',
 	},
 	'api/rate-limiting/redis-counter': {
 		name: 'Custom Redis counters',
@@ -537,8 +522,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'The vast majority of web apps, mini-program backends, publicly exposed APIs.',
 		avoidWhen: 'Frontend page data shapes vary enormously, or services need high-performance internal communication.',
 		cost: 'Free & open source',
-		cs: 'ASP.NET Core Web API (controllers or Minimal API)',
-		py: 'FastAPI, Flask or Django REST framework',
 	},
 	'api/rest-design/graphql': {
 		kind: 'Self-hosted open source',
@@ -548,8 +531,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects with complex pages and many data relationships, where the frontend team wants to control data fetching.',
 		avoidWhen: 'Simple APIs, small teams, or when it must be opened to third parties for quick integration.',
 		cost: 'Free & open source',
-		cs: 'GraphQL libraries such as Hot Chocolate',
-		py: 'GraphQL libraries such as Strawberry',
 	},
 	'api/rest-design/grpc': {
 		kind: 'Self-hosted open source',
@@ -559,7 +540,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'High-frequency calls among internal services, or scenarios that need streaming.',
 		avoidWhen: 'Frontends or mini-programs must call it directly, or the API must be opened externally.',
 		cost: 'Free & open source',
-		cs: 'Grpc.AspNetCore (built-in support in ASP.NET Core)',
 	},
 
 	// ===== entry-api.ts: middleware/realtime =====
@@ -581,8 +561,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Features that need two-way, high-frequency real-time interaction.',
 		avoidWhen: 'The server only occasionally pushes a notification to the page; SSE is simpler.',
 		cost: 'Free & open source',
-		cs: 'Built-in WebSocket support in ASP.NET Core',
-		py: 'FastAPI/Starlette have built-in WebSocket support; Django needs Channels added',
 	},
 	'middleware/realtime/sse': {
 		name: 'SSE (Server-Sent Events)',
@@ -593,8 +571,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Scenarios where "the server only needs to push out", such as notifications, task progress and streaming AI replies.',
 		avoidWhen: 'You need two-way high-frequency interaction (such as chat rooms or collaborative editing).',
 		cost: 'Free & open source',
-		cs: 'Can be implemented directly with streaming responses in ASP.NET Core',
-		py: 'FastAPI uses streaming responses (StreamingResponse), Django uses StreamingHttpResponse (ready-made SSE extension libraries also exist)',
 	},
 	'middleware/realtime/long-polling': {
 		name: 'Long polling',
@@ -616,8 +592,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Business messages such as orders, notifications and emails, at small to mid scale where reliability is required.',
 		avoidWhen: 'You have only a small 2 GB server and very simple needs, or must handle log streams of hundreds of thousands of messages per second.',
 		cost: 'Free & open source',
-		cs: 'RabbitMQ.Client, or the wrapper library MassTransit',
-		py: 'pika, or Celery (with RabbitMQ as the broker)',
 	},
 	'middleware/message-queue/kafka': {
 		kind: 'Self-hosted open source',
@@ -627,7 +601,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Large-volume log collection, behavior tracking, data synchronization and event stream analysis.',
 		avoidWhen: 'Low business volume and nobody on the team understands ops, and you just want to send emails or handle order notifications.',
 		cost: 'Free & open source',
-		py: 'confluent-kafka or kafka-python',
 	},
 	'middleware/message-queue/redis-streams': {
 		kind: 'Self-hosted open source',
@@ -658,7 +631,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Routine background work in C# projects such as sending emails, generating reports and scheduled cleanups.',
 		avoidWhen: 'The project is on a Python stack, or the job is so simple that a script running once a day will do.',
 		cost: 'Free & open source',
-		cs: 'Hangfire (with database storage)',
 	},
 	'middleware/background-jobs/quartz-net': {
 		kind: 'Self-hosted open source',
@@ -678,7 +650,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Lightweight jobs in small single-machine projects, such as periodically clearing a cache or polling a status.',
 		avoidWhen: 'Jobs must never be lost or duplicated (such as charging money), or you need to deploy multiple servers.',
 		cost: 'Free with the framework',
-		cs: 'Inherit BackgroundService and loop in ExecuteAsync',
 	},
 	'middleware/background-jobs/celery': {
 		kind: 'Self-hosted open source',
@@ -688,7 +659,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python projects needing reliable background jobs and scheduled jobs, with a medium or higher job volume.',
 		avoidWhen: 'Only one or two very simple scheduled jobs, or you do not want to deploy an extra message broker.',
 		cost: 'Free & open source',
-		py: 'celery (with Redis or RabbitMQ as the broker)',
 	},
 	'middleware/background-jobs/apscheduler': {
 		kind: 'Self-hosted open source',
@@ -707,7 +677,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python projects that already have Redis and whose job needs are not complex.',
 		avoidWhen: 'You need complex job orchestration or support for several message brokers.',
 		cost: 'Free & open source',
-		py: 'ARQ (suited to async frameworks such as FastAPI) or RQ',
 	},
 	'middleware/background-jobs/cron-script': {
 		name: 'System scheduled tasks (cron + scripts)',
@@ -739,8 +708,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects that want Redis-style usage but a purely open-source license.',
 		avoidWhen: 'You depend on certain Redis-proprietary new features or commercial modules.',
 		cost: 'Free & open source',
-		cs: 'Connect using a Redis client (such as StackExchange.Redis)',
-		py: 'Connect using a Redis client (such as redis-py)',
 	},
 	'middleware/redis/redis-managed': {
 		name: 'Cloud-provider managed Redis',
@@ -763,8 +730,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'A single server and small amounts of rarely changing data, such as config and lookup tables.',
 		avoidWhen: 'There are multiple servers and data must be consistent, or the cached content is large.',
 		cost: 'Free with the framework',
-		cs: 'IMemoryCache (built into .NET)',
-		py: 'Standard library functools.lru_cache, or cachetools',
 	},
 	'performance/caching/redis-cache': {
 		name: 'Redis distributed cache',
@@ -775,8 +740,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Multi-server deployments, session sharing, and caching hot data (products, user info).',
 		avoidWhen: 'Small single-machine projects with small data and traffic volumes.',
 		cost: 'Free & open source',
-		cs: 'IDistributedCache with the Redis implementation, or StackExchange.Redis',
-		py: 'redis-py, or a framework cache backend (such as configuring Redis in Django\'s cache settings)',
 	},
 	'performance/caching/http-cdn-cache': {
 		name: 'HTTP cache / CDN cache',
@@ -787,8 +750,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Content that looks the same to everyone: images, files, public pages, articles.',
 		avoidWhen: 'Content varies by person (such as personal orders or balances) or must be accurate in real time.',
 		cost: 'Pay-as-you-go',
-		cs: 'Set via response headers (Cache-Control) or the ResponseCaching middleware',
-		py: 'Set via response headers (Cache-Control)',
 	},
 	'performance/caching/db-cache-matview': {
 		name: 'Database-native cache / materialized views',
@@ -810,7 +771,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects with large data volumes and complex search needs (multi-condition filtering, statistics).',
 		avoidWhen: 'Small data volumes, low-spec servers, or only simple keyword search is needed.',
 		cost: 'Free & open source',
-		py: 'elasticsearch (the official Python client)',
 	},
 	'middleware/search-engine/opensearch': {
 		kind: 'Self-hosted open source',
@@ -820,7 +780,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Wanting Elasticsearch-class features with a purely open-source license or a cloud-managed version.',
 		avoidWhen: 'Small data volumes, or nobody on the team can maintain a cluster.',
 		cost: 'Free & open source',
-		cs: 'OpenSearch.Client (or OpenSearch.Net)',
 	},
 	'middleware/search-engine/meilisearch': {
 		kind: 'Self-hosted open source',
@@ -830,7 +789,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'On-site search for blogs, products and documentation sites with small to mid data volumes.',
 		avoidWhen: 'You need complex statistical analysis, or the data volume is very large.',
 		cost: 'Free & open source',
-		py: 'meilisearch (the official Python client)',
 	},
 	'middleware/search-engine/typesense': {
 		kind: 'Self-hosted open source',
@@ -840,8 +798,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'On-site search with small to mid data volumes that values an instant-search experience.',
 		avoidWhen: 'Very large data with a limited memory budget, or you need log-analysis features.',
 		cost: 'Free & open source',
-		cs: 'Community-maintained .NET client (refer to the official docs)',
-		py: 'typesense (the official Python client)',
 	},
 	'middleware/search-engine/db-fulltext': {
 		name: 'Database-native full-text search (e.g. PostgreSQL)',
@@ -852,8 +808,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Early-stage projects with modest data that want search working first.',
 		avoidWhen: 'Search experience is a core selling point, or data is large and searches are frequent.',
 		cost: 'Free with the framework',
-		cs: 'Call the database\'s full-text search functions via EF Core or raw SQL',
-		py: 'Call the database\'s full-text search functions via the ORM or raw SQL',
 	},
 
 	// ===== middleware-data.ts: middleware/object-storage =====
@@ -876,7 +830,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Mini-programs and projects deployed on Tencent Cloud.',
 		avoidWhen: 'The project does not use Tencent Cloud.',
 		cost: 'Pay-as-you-go',
-		cs: 'Tencent Cloud\'s official COS SDK (.NET version)',
 	},
 	'middleware/object-storage/aws-s3': {
 		kind: 'Cloud-managed',
@@ -896,8 +849,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Internal-network deployments, requirements on data location, or simulating S3 in dev and test environments.',
 		avoidWhen: 'Nobody is responsible for ops and you cannot accept the risk of losing files.',
 		cost: 'Free & open source',
-		cs: 'Minio or AWSSDK.S3 (S3-compatible)',
-		py: 'minio or boto3 (S3-compatible)',
 	},
 	'middleware/object-storage/local-disk': {
 		name: 'Local disk',
@@ -919,8 +870,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'The first choice for most new projects, especially those with complex business logic that need many kinds of data capabilities.',
 		avoidWhen: 'The team only knows MySQL and the project is very simple, or there are existing systems strongly dependent on another database.',
 		cost: 'Free & open source',
-		cs: 'Npgsql (EF Core uses the Npgsql provider)',
-		py: 'psycopg, or via SQLAlchemy / Django ORM',
 	},
 	'data/database-choice/mysql': {
 		kind: 'Self-hosted open source',
@@ -930,8 +879,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Regular business systems, e-commerce, and projects where the team already has MySQL experience.',
 		avoidWhen: 'You need complex analytical queries or lots of advanced features such as JSON/full-text search.',
 		cost: 'Free & open source',
-		cs: 'MySqlConnector or Pomelo.EntityFrameworkCore.MySql',
-		py: 'mysqlclient or PyMySQL, or via SQLAlchemy / Django ORM',
 	},
 	'data/database-choice/sqlserver': {
 		kind: 'Commercial self-hosted',
@@ -941,7 +888,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects on an existing Microsoft stack, internal enterprise systems, or with licenses already purchased.',
 		avoidWhen: 'Individual or startup projects with limited budgets, or stacks centered on Python.',
 		cost: 'Subscription',
-		cs: 'EF Core\'s SqlServer provider (Microsoft.Data.SqlClient)',
 	},
 	'data/database-choice/sqlite': {
 		kind: 'Built into the framework',
@@ -951,8 +897,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Personal blogs, prototypes, local tools, small single-machine apps.',
 		avoidWhen: 'Many users write frequently at the same time, or multiple servers need to access the same database.',
 		cost: 'Free & open source',
-		cs: 'Microsoft.Data.Sqlite (also supported by EF Core)',
-		py: 'Standard library sqlite3, or SQLAlchemy / Django ORM',
 	},
 	'data/database-choice/mongodb': {
 		kind: 'Self-hosted open source',
@@ -973,7 +917,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'C# projects using EF Core.',
 		avoidWhen: 'The project does not use EF Core, or you need to hand-write complex data-modification scripts.',
 		cost: 'Free with the framework',
-		cs: 'dotnet ef migrations (EF Core tooling)',
 	},
 	'data/migrations/dbup': {
 		kind: 'Self-hosted open source',
@@ -992,7 +935,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Python projects using SQLAlchemy, such as FastAPI and Flask.',
 		avoidWhen: 'The project uses Django (which has built-in migrations), or does not use SQLAlchemy.',
 		cost: 'Free & open source',
-		py: 'alembic (with SQLAlchemy)',
 	},
 	'data/migrations/django-migrations': {
 		kind: 'Built into the framework',
@@ -1055,8 +997,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects whose read requests far outnumber writes and that already feel database read pressure.',
 		avoidWhen: 'Database pressure is not yet high; optimizing indexes and caching first is more worthwhile.',
 		cost: 'Free with the framework',
-		cs: 'Configure two DbContexts or connection strings and choose by scenario',
-		py: 'Django can use DATABASE_ROUTERS, and SQLAlchemy can customize session binding',
 	},
 	'data/read-write-split/db-proxy': {
 		name: 'Database proxy middleware',

@@ -7,6 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "数据库自带备份(SQL Server BACKUP / pg_dump 等)或云数据库自动备份", maturity: stable, note: "备份在数据库层完成,与应用语言无关" }
   python: { lib: "pg_dump / mysqldump 或云数据库自动备份,可用脚本调度", maturity: stable, note: "同样与语言无关" }
+  typescript: { lib: "定时 dump 脚本 + 异地存储(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "定时 dump 脚本 + 异地存储(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "定时 dump 脚本 + 异地存储(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar:
   order: 7
 ---
@@ -15,7 +18,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -52,11 +54,14 @@ import ImplTable from '../../../components/ImplTable.astro';
 - 备份和数据库放在同一块磁盘上,磁盘坏了一起没。
 </Aside>
 
+
+## 可选组件对比
+
+<ComponentCompare />
+
 ## 各语言落地
 
 备份是数据库和运维层面的事,与应用语言基本无关。
-
-<ImplTable />
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -81,11 +86,60 @@ with open(name, "wb") as f:
 # 密码建议通过 PGPASSWORD 环境变量或 .pgpass 提供,不要写进代码
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+// 用脚本调度系统备份命令(pg_dump 需已安装)
+import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
+
+const name = `app_${new Date().toISOString().slice(0, 10)}.dump`;
+const child = spawn("pg_dump", ["-Fc", "-h", "db", "-U", "app", "app"], {
+  stdio: ["ignore", "pipe", "inherit"],
+  env: { ...process.env }, // 密码走 PGPASSWORD 或 .pgpass,不要写进代码
+});
+child.stdout.pipe(createWriteStream(name));
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+// 用脚本调度系统备份命令(pg_dump 需已安装)
+use std::fs::File;
+use std::process::{Command, Stdio};
+use chrono::Local;
+
+let name = format!("app_{}.dump", Local::now().format("%Y-%m-%d"));
+let file = File::create(&name)?;
+let status = Command::new("pg_dump")
+    .args(["-Fc", "-h", "db", "-U", "app", "app"])
+    .stdout(Stdio::from(file))
+    .status()?;
+assert!(status.success());
+// 密码走 PGPASSWORD 环境变量或 .pgpass,不要写进代码
+```
+</TabItem>
+<TabItem label="Go">
+```go
+// 用脚本调度系统备份命令(pg_dump 需已安装)
+import (
+	"os"
+	"os/exec"
+	"time"
+)
+
+func dump() error {
+	name := "app_" + time.Now().Format("2006-01-02") + ".dump"
+	f, err := os.Create(name)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	cmd := exec.Command("pg_dump", "-Fc", "-h", "db", "-U", "app", "app")
+	cmd.Stdout = f // 密码走 PGPASSWORD 或 .pgpass,不要写进代码
+	return cmd.Run()
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "无统一方案:自行按分片键选择连接,或使用数据库自带分区 / 分布式数据库", maturity: emerging, note: "多数场景优先用数据库原生分区" }
   python: { lib: "无统一方案:SQLAlchemy 可自行路由多个 engine,或使用数据库分区 / 分布式数据库", maturity: emerging, note: "Django 可用多库路由自行实现" }
+  typescript: { lib: "在数据库里建分区表(迁移 SQL),Prisma / Drizzle 照常访问", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "在数据库里建分区表(迁移 SQL),SQLx 照常访问", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "在数据库里建分区表(goose 迁移 SQL),sqlc 照常访问", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar:
   order: 9
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -59,11 +61,14 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 用哈希或范围决定数据去哪个分片。
 - 主键用全局唯一的方式生成(如 UUID 或雪花算法),不要各库各自自增。
 
+
+## 可选组件对比
+
+<ComponentCompare />
+
 ## 各语言落地
 
 两种语言都没有"开箱即用"的通用方案,通常是应用里按分片键选择连接。
-
-<ImplTable />
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -89,11 +94,61 @@ def session_for(user_id: int) -> Session:
     return Session(engines[user_id % len(engines)])
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { PrismaClient } from "@prisma/client";
+
+const shards = [
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD0_URL } } }),
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD1_URL } } }),
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD2_URL } } }),
+  new PrismaClient({ datasources: { db: { url: process.env.SHARD3_URL } } }),
+];
+
+function dbFor(userId: number): PrismaClient {
+  return shards[userId % shards.length]; // 按用户 ID 选择分片
+}
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use sqlx::{PgPool, postgres::PgPoolOptions};
+
+// 示意:启动时为每个分片建一个池,按用户 ID 选择
+async fn pools(urls: &[String]) -> sqlx::Result<Vec<PgPool>> {
+    let mut shards = Vec::new();
+    for url in urls {
+        shards.push(PgPoolOptions::new().connect(url).await?);
+    }
+    Ok(shards) // 共 4 个
+}
+
+fn pool_for(shards: &[PgPool], user_id: i64) -> &PgPool {
+    &shards[(user_id as usize) % shards.len()]
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func openShards(urls []string) []*gorm.DB {
+	shards := make([]*gorm.DB, len(urls)) // 共 4 个
+	for i, url := range urls {
+		shards[i], _ = gorm.Open(postgres.Open(url), &gorm.Config{})
+	}
+	return shards
+}
+
+func dbFor(shards []*gorm.DB, userID int64) *gorm.DB {
+	return shards[userID%int64(len(shards))] // 按用户 ID 选择
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

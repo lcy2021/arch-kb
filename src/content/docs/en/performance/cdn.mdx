@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "UseStaticFiles + Cache-Control headers; the CDN is a cloud service", maturity: stable, note: "The CDN itself is language-agnostic; the app only needs to emit correct cache headers" }
   python: { lib: "FastAPI StaticFiles / manually set response headers; the CDN is a cloud service", maturity: stable, note: "Same as above; serving static files from Nginx or object storage is preferred" }
+  typescript: { lib: "CDN(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "CDN(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "CDN(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 2 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import Concept from '../../../../components/Concept.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -58,9 +60,12 @@ The key trick is **hashed filenames**: when content changes, the filename change
 - For application-layer caching, see [Caching](/en/performance/caching/).
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -106,11 +111,58 @@ def rates(response: Response):
     return {"usd": 7.1}
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+
+const app = express();
+// In production, prefer Nginx or object storage + CDN for static files
+app.use("/static", express.static("static", { maxAge: "365d", immutable: true }));
+
+app.get("/me", (_req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json({ name: "Alice" });
+});
+
+app.get("/rates", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=60");
+  res.json({ usd: 7.1 });
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{http::header::CACHE_CONTROL, response::IntoResponse, routing::get, Json, Router};
+use serde_json::json;
+
+async fn me() -> impl IntoResponse {
+    ([(CACHE_CONTROL, "private, no-store")], Json(json!({"name": "Alice"})))
+}
+
+async fn rates() -> impl IntoResponse {
+    ([(CACHE_CONTROL, "public, max-age=60")], Json(json!({"usd": 7.1})))
+}
+
+let app = Router::new().route("/me", get(me)).route("/rates", get(rates));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+http.Handle("/static/", http.StripPrefix("/static/",
+    http.FileServer(http.Dir("static")))) // in production, prefer Nginx/CDN
+
+http.HandleFunc("/me", func(w http.ResponseWriter, _ *http.Request) {
+    w.Header().Set("Cache-Control", "private, no-store")
+    w.Write([]byte(`{"name":"Alice"}`))
+})
+
+http.HandleFunc("/rates", func(w http.ResponseWriter, _ *http.Request) {
+    w.Header().Set("Cache-Control", "public, max-age=60")
+    w.Write([]byte(`{"usd":7.1}`))
+})
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

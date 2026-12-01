@@ -164,6 +164,15 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Go projects that use sqlc or hand-written SQL.',
 		avoidWhen: 'You want migrations generated automatically from models.',
 	},
+	'data/migrations/sqlx-migrate': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		name: 'SQLx migrate',
+		summary: 'SQLx\'s built-in SQL migration tool: write plain SQL files and run them with sqlx-cli or at process start.',
+		pros: ['Migration files are plain SQL and easy to review', 'Same stack as SQLx, the usual choice for Axum projects', 'Can run migrate in CI and at startup'],
+		cons: ['Does not generate migrations from models', 'You must write and verify rollback scripts', 'Cross-environment drift must be caught by process and checks'],
+		bestFor: 'Rust projects that use SQLx.',
+		avoidWhen: 'You want migrations generated from entity models (see SeaORM migrations).',
+	},
 	'ops/logging/pino': {
 		kind: 'Open-source library', cost: 'Free & open source',
 		summary: 'A high-performance structured (JSON) logging library for Node.js, used by default in Fastify.',
@@ -201,7 +210,6 @@ export const en: Record<string, Partial<Opt>> = {
 		avoidWhen: 'There is already a unified configuration center that injects typed configuration.',
 	},
 	'ops/config-environments/figment-config': {
-		rs: 'figment or envy',
 		kind: 'Open-source library', cost: 'Free & open source',
 		name: 'figment / environment variables',
 		summary: 'Bind environment variables and config files to a typed config with figment or envy, and fail startup when values are missing or malformed.',
@@ -241,7 +249,6 @@ export const en: Record<string, Partial<Opt>> = {
 	},
 
 	'security/authn-authz/passport': {
-		ts: 'passport + session / JWT strategies',
 		kind: 'Open-source library', cost: 'Free & open source',
 		summary: 'The classic authentication middleware for Node.js, using "strategies" to support local username/password, OAuth, JWT, and other login methods.',
 		pros: ['Rich strategy ecosystem, with ready-made implementations for almost every login method', 'Integrates with NestJS (@nestjs/passport) as well as Express / Fastify', 'Simple concepts that make it easy to swap login methods'],
@@ -267,7 +274,6 @@ export const en: Record<string, Partial<Opt>> = {
 		avoidWhen: 'Apps / third parties are the main clients and you need stateless tokens (use a JWT approach).',
 	},
 	'api/error-handling/ts-error-handler': {
-		ts: 'Framework-wide error-handling hook',
 		kind: 'Open-source library', cost: 'Free & open source',
 		name: 'Unified error-handling hook',
 		summary: 'Use the framework\'s global hook (Fastify setErrorHandler, NestJS ExceptionFilter, Hono onError) to centrally turn exceptions into a uniform error response.',
@@ -277,7 +283,6 @@ export const en: Record<string, Partial<Opt>> = {
 		avoidWhen: 'A specific error specification is already mandated and a gateway converts errors uniformly.',
 	},
 	'api/error-handling/go-error-middleware': {
-		go: 'Error middleware + errors.Is / As',
 		kind: 'Open-source library', cost: 'Free & open source',
 		name: 'Error middleware + errors.Is / As',
 		summary: 'Handlers return an error, and a unified middleware maps it to a uniform response structure using errors.Is / errors.As.',
@@ -295,7 +300,6 @@ export const en: Record<string, Partial<Opt>> = {
 		avoidWhen: 'There are only one or two stable downstreams, where AbortSignal.timeout plus a simple retry is enough.',
 	},
 	'api/timeouts-retries/go-backoff': {
-		go: 'context timeout + cenkalti/backoff',
 		kind: 'Open-source library', cost: 'Free & open source',
 		name: 'context timeout + backoff retry',
 		summary: 'Use context.WithTimeout to control the timeout of each call, and a backoff library for exponential backoff with jittered retries.',
@@ -323,8 +327,16 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Health checks for any NestJS project.',
 		avoidWhen: 'Non-NestJS projects (a hand-written /healthz is enough).',
 	},
+	'ops/health-check/go-healthz': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		name: 'Go hand-written /healthz probe',
+		summary: 'Expose /healthz and /readyz with the standard library or chi/Gin, and check dependencies such as the database from the readiness probe.',
+		pros: ['No extra framework; paths and checks are fully under your control', 'Liveness and readiness can be two routes', 'Maps directly to a Kubernetes httpGet probe'],
+		cons: ['Database and Redis checks are hand-written', 'A heavy check slows the probe', 'Metrics need a separate Prometheus client'],
+		bestFor: 'Health checks and probes for any Go project.',
+		avoidWhen: 'A service mesh already probes the process and you do not need application-level checks.',
+	},
 	'middleware/outbox-pattern/sqlx-outbox': {
-		rs: 'sqlx + background polling',
 		kind: 'Open-source library', cost: 'Free & open source',
 		name: 'SQLx outbox table',
 		summary: 'Write events to an outbox table in the business transaction, then have a background task poll and send them, with retries on failure.',
@@ -332,6 +344,24 @@ export const en: Record<string, Partial<Opt>> = {
 		cons: ['Poll interval and row locking have to be written correctly', 'Redelivery requires consumers to be idempotent', 'Multiple instances need FOR UPDATE SKIP LOCKED so they do not claim the same row'],
 		bestFor: 'Projects already on SQLx that want reliable event delivery.',
 		avoidWhen: 'Events do not need to share a database transaction, or delivery must be built differently.',
+	},
+	'middleware/outbox-pattern/ts-outbox': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		name: 'Outbox table + worker',
+		summary: 'Write events to an outbox table in the business transaction, then have a separate worker poll and publish to a queue or HTTP, with retries on failure.',
+		pros: ['Events are written in the same transaction as the business data', 'Can deliver with BullMQ or a simple poller', 'Not tied to a specific messaging framework'],
+		cons: ['Poll interval, row locking, and idempotency are yours to design', 'Multiple instances need SKIP LOCKED or leases', 'Redelivery requires consumers to be idempotent'],
+		bestFor: 'Node projects already on Prisma/Drizzle that need reliable domain events.',
+		avoidWhen: 'Events do not need to share a database transaction.',
+	},
+	'middleware/outbox-pattern/go-outbox': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		name: 'Outbox table + worker',
+		summary: 'Write to an outbox table in the business transaction; a background goroutine or process claims rows with FOR UPDATE SKIP LOCKED and delivers them.',
+		pros: ['Same transaction as business data', 'Doable with the standard library and few dependencies', 'Retries fit order and similar flows'],
+		cons: ['Polling and locking must be written correctly', 'Redelivery requires idempotent consumers', 'More boilerplate without a framework'],
+		bestFor: 'Go services that need reliable event delivery.',
+		avoidWhen: 'Events do not need a shared database transaction, or a CDC pipeline already exists.',
 	},
 
 	'middleware/realtime/socketio': {
@@ -341,6 +371,24 @@ export const en: Record<string, Partial<Opt>> = {
 		cons: ['It has its own protocol, so clients must use the Socket.IO client library', 'Multi-instance deployment needs an adapter such as Redis for broadcasting', 'Connection authentication and per-message permission checks are yours to implement'],
 		bestFor: 'Node projects such as chat, collaboration, and real-time notifications that need rooms and broadcasting.',
 		avoidWhen: 'You only need one-way push (SSE is simpler), or you need standard WebSocket interoperability with third-party clients.',
+	},
+	'middleware/realtime/axum-ws': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		name: 'Axum WebSocket',
+		summary: 'Use Axum\'s WebSocket upgrade with tokio-tungstenite for a bidirectional real-time channel.',
+		pros: ['Fits Axum routes; types and middleware reuse', 'Standard WebSocket, no proprietary client protocol', 'Authenticate on the connection before upgrading'],
+		cons: ['Rooms, broadcast, and reconnection are hand-built or need another library', 'Multi-instance broadcast needs Redis or similar', 'SSE is simpler for one-way push'],
+		bestFor: 'Rust backends that need standard WebSocket.',
+		avoidWhen: 'You only need one-way push (use SSE).',
+	},
+	'middleware/realtime/go-websocket': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		name: 'Go WebSocket',
+		summary: 'Use gorilla/websocket or coder/websocket for a bidirectional real-time channel.',
+		pros: ['Mature ecosystem and plenty of material', 'Standard WebSocket, easy for any client', 'Works with net/http, chi, and Gin'],
+		cons: ['Rooms and broadcast are hand-built', 'Multi-instance needs external pub/sub', 'Auth and heartbeats are yours to write'],
+		bestFor: 'Go backends that need standard WebSocket.',
+		avoidWhen: 'You only need one-way push (use SSE).',
 	},
 
 
@@ -353,7 +401,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small and mid-sized C# projects that want searchable, filterable logs without building an ELK stack.',
 		avoidWhen: 'The project is in Python, or you need to aggregate logs from many languages and many machines.',
 		cost: 'Free tier + paid',
-		cs: 'Serilog (output to Seq with Serilog.Sinks.Seq)',
 	},
 	'ops/logging/file-rotation': {
 		name: 'Write to files + automatic rotation (logging / structlog)',
@@ -364,7 +411,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'A single server, personal or small-team projects where simply getting logs recorded matters most.',
 		avoidWhen: 'There are multiple servers, or non-developers also need to read the logs.',
 		cost: 'Free with the framework',
-		py: 'Standard library logging (RotatingFileHandler / TimedRotatingFileHandler), or structlog for JSON output',
 	},
 	'ops/logging/elk': {
 		name: 'ELK / Elastic stack',
@@ -396,9 +442,6 @@ export const en: Record<string, Partial<Opt>> = {
 		cost: 'Pay-as-you-go',
 	},
 	'ops/metrics-monitoring/prometheus-grafana': {
-		ts: 'prom-client, or OpenTelemetry metrics export',
-		rs: 'prometheus crate, or OpenTelemetry metrics export',
-		go: 'prometheus/client_golang',
 		kind: 'Self-hosted open source',
 		summary: 'Prometheus periodically "reads the meter" of each service (CPU, request count, error count), and Grafana turns the data into dashboards and can send alerts.',
 		pros: ['The de facto industry standard, with abundant documentation and ready-made dashboard templates', 'Can monitor business metrics inside your own program (such as order counts)', 'Official or mature client libraries exist for every language'],
@@ -406,7 +449,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects going into production that want to see trends in request volume, error rate, response time, and so on.',
 		avoidWhen: 'You have only a single small 2 GB server and nobody will look at dashboards; liveness probing is enough for now.',
 		cost: 'Free & open source',
-		cs: 'prometheus-net or OpenTelemetry metrics export',
 	},
 	'ops/metrics-monitoring/uptime-kuma': {
 		kind: 'Self-hosted open source',
@@ -427,9 +469,6 @@ export const en: Record<string, Partial<Opt>> = {
 		cost: 'Free & open source',
 	},
 	'ops/tracing/otel-jaeger': {
-		ts: '@opentelemetry/sdk-node and auto-instrumentation',
-		rs: 'opentelemetry + opentelemetry-otlp (bridged with tracing-opentelemetry)',
-		go: 'go.opentelemetry.io/otel and instrumentation such as otelhttp',
 		kind: 'Self-hosted open source',
 		summary: 'Use OpenTelemetry in code to record "which services a request went through and how long each took", with Jaeger collecting the data and showing traces in a web interface.',
 		pros: ['OpenTelemetry is a universal standard, so switching backends later needs no code changes', 'Jaeger is relatively simple to deploy and quickly shows which step is slow', 'Both languages have official support'],
@@ -437,13 +476,8 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects already split into multiple services that want to find out "where a request is slow".',
 		avoidWhen: 'Small projects with a single service where logs and metrics are enough to locate problems.',
 		cost: 'Free & open source',
-		cs: 'OpenTelemetry .NET SDK',
-		py: 'opentelemetry-sdk and the corresponding instrumentation packages',
 	},
 	'ops/tracing/otel-tempo': {
-		ts: '@opentelemetry/sdk-node and auto-instrumentation',
-		rs: 'opentelemetry + opentelemetry-otlp (bridged with tracing-opentelemetry)',
-		go: 'go.opentelemetry.io/otel and instrumentation such as otelhttp',
 		kind: 'Self-hosted open source',
 		summary: 'Also collected with OpenTelemetry, but traces are stored in Tempo and viewed in Grafana alongside logs and metrics.',
 		pros: ['When Grafana already exists, traces, logs, and metrics can be viewed in the same interface', 'Storage can use cheap object storage, keeping costs low', 'Does not depend on heavyweight databases such as Elasticsearch'],
@@ -451,13 +485,8 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Teams already using Prometheus, Loki, and Grafana.',
 		avoidWhen: 'Small projects with no monitoring system at all yet.',
 		cost: 'Free & open source',
-		cs: 'OpenTelemetry .NET SDK',
-		py: 'opentelemetry-sdk and the corresponding instrumentation packages',
 	},
 	'ops/tracing/skywalking': {
-		ts: "SkyWalking's Node.js agent (follow the official documentation)",
-		rs: 'Rust support is weaker; prefer OpenTelemetry, and confirm any SkyWalking Rust agent against the official docs',
-		go: "SkyWalking's Go client skywalking-go (follow the official documentation)",
 		kind: 'Self-hosted open source',
 		summary: 'A Chinese-born open-source application performance monitoring platform; after installing an agent it automatically draws service dependency graphs and slow request traces.',
 		pros: ['Ships with a web interface covering traces, service topology, and alerts in one package', 'Relatively rich Chinese documentation and community', 'Agents and topology work out of the box for teams already familiar with SkyWalking'],
@@ -477,9 +506,6 @@ export const en: Record<string, Partial<Opt>> = {
 		cost: 'Pay-as-you-go',
 	},
 	'ops/error-tracking/sentry': {
-		ts: '@sentry/node (@sentry/nextjs for Next.js)',
-		rs: 'sentry crate',
-		go: 'sentry-go',
 		name: 'Sentry (SaaS or self-hosted)',
 		kind: 'Managed service',
 		summary: 'When a program errors, it automatically sends the error and its context to Sentry, which groups identical errors, counts occurrences, and notifies you.',
@@ -488,13 +514,8 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Web applications and API services that want to know about production errors immediately and quickly pinpoint the cause.',
 		avoidWhen: 'You have strict data-residency requirements and cannot self-host.',
 		cost: 'Free tier + paid',
-		cs: 'Sentry.AspNetCore',
-		py: 'sentry-sdk',
 	},
 	'ops/error-tracking/glitchtip': {
-		ts: 'Use @sentry/node and point the DSN at GlitchTip',
-		rs: 'Use the sentry crate and point the DSN at GlitchTip',
-		go: 'Use sentry-go and point the DSN at GlitchTip',
 		kind: 'Self-hosted open source',
 		summary: 'A lightweight open-source error tracking tool that can use Sentry\'s SDKs directly but is cheaper on resources to deploy yourself.',
 		pros: ['Compatible with Sentry SDKs, so no code changes', 'Much lighter than self-hosted Sentry', 'Data stays on your own servers'],
@@ -502,8 +523,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small teams that want to manage their own data and have limited server resources.',
 		avoidWhen: 'You need all of Sentry\'s advanced features, or nobody is willing to maintain an extra service.',
 		cost: 'Free & open source',
-		cs: 'Use Sentry\'s .NET SDK and point the address at GlitchTip',
-		py: 'Use sentry-sdk and point the address at GlitchTip',
 	},
 	'ops/error-tracking/domestic-error-service': {
 		name: 'Cloud provider / Chinese error monitoring service',
@@ -649,11 +668,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Small projects with few settings, and containerized deployments.',
 		avoidWhen: 'There are many settings with complex hierarchy, or configuration must be changed dynamically at runtime.',
 		cost: 'Free with the framework',
-		cs: '.NET\'s built-in configuration system can read environment variables directly',
-		py: 'python-dotenv to load the .env file, and os.environ to read values',
-		ts: 'On Node 20+ use --env-file to load .env, or dotenv; validate with zod',
-		rs: 'Read environment variables at startup with figment or envy',
-		go: 'os.Getenv, with godotenv to load a local .env (development only)',
 	},
 	'ops/config-environments/appsettings': {
 		name: 'Per-environment configuration files (appsettings.{Environment}.json)',
@@ -664,7 +678,6 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects using ASP.NET Core where configuration differs noticeably between environments.',
 		avoidWhen: 'The project is not C#.',
 		cost: 'Free with the framework',
-		cs: 'ASP.NET Core\'s built-in configuration system (IConfiguration and the Options pattern)',
 	},
 	'ops/config-environments/pydantic-settings': {
 		kind: 'Self-hosted open source',
@@ -694,427 +707,5 @@ export const en: Record<string, Partial<Opt>> = {
 		bestFor: 'Projects whose services are already on the same cloud and that have higher requirements for password safekeeping.',
 		avoidWhen: 'You do not want cloud lock-in, or configuration is minimal and environment variables are enough.',
 		cost: 'Pay-as-you-go',
-	},
-
-	// ───────── ext-libs.ts (integrations: ts / rs / go) ─────────
-	'api/rate-limiting/redis-counter': {
-		ts: 'ioredis (INCR + EXPIRE), or the Redis backend of rate-limiter-flexible',
-		rs: 'redis crate (INCR + EXPIRE)',
-		go: 'redis/go-redis (INCR + EXPIRE), or go-redis/redis_rate',
-	},
-	'api/rest-design/rest': {
-		ts: 'Fastify / NestJS / Hono routes, with an OpenAPI plugin to generate documentation',
-		rs: 'Axum / Actix Web routes, with utoipa to generate OpenAPI docs',
-		go: 'net/http + chi or Gin; use oapi-codegen or swaggo to keep OpenAPI consistent',
-	},
-	'api/rest-design/graphql': {
-		ts: 'GraphQL Yoga, Apollo Server, or NestJS\'s @nestjs/graphql',
-		rs: 'async-graphql',
-		go: 'gqlgen',
-	},
-	'api/rest-design/grpc': {
-		ts: '@grpc/grpc-js, or Connect (connectrpc)',
-		rs: 'tonic',
-		go: 'google.golang.org/grpc (the official implementation)',
-	},
-	'middleware/realtime/websocket': {
-		ts: 'ws, Socket.IO, or NestJS\'s WebSocket Gateway; Fastify has @fastify/websocket',
-		rs: 'axum WebSocketUpgrade, or tokio-tungstenite',
-		go: 'coder/websocket or gorilla/websocket',
-	},
-	'middleware/realtime/sse': {
-		ts: 'Write text/event-stream directly as a streaming response; Hono has streamSSE and NestJS has @Sse()',
-		rs: 'axum Sse / Event streaming response',
-		go: 'Write text/event-stream one event at a time with http.Flusher; no third-party library needed',
-	},
-	'api/idempotency/idem-key-unique-index': {
-		ts: 'Hand-written (Prisma / Drizzle + a unique constraint, catching the unique key conflict; Prisma\'s error code is P2002)',
-		rs: 'Hand-written (SQLx / SeaORM plus a unique constraint, catching unique-violation errors)',
-		go: 'Hand-written (sqlc / database/sql + a unique constraint, recognizing PostgreSQL\'s 23505 unique violation error)',
-	},
-	'api/idempotency/redis-dedup-key': {
-		ts: 'ioredis (set with NX and EX)',
-		rs: 'redis crate (SET NX EX)',
-		go: 'go-redis (SetNX with an expiration)',
-	},
-	'api/pagination/offset-page': {
-		ts: 'Prisma\'s skip / take; Drizzle\'s limit / offset',
-		rs: 'SQLx LIMIT / OFFSET; SeaORM paginate',
-		go: 'SQL LIMIT / OFFSET (generated by sqlc)',
-	},
-	'api/pagination/keyset-cursor': {
-		ts: 'Hand-written (where condition + orderBy + take); Prisma also has a cursor parameter',
-		rs: 'Hand-written (WHERE (created_at, id) < ($1, $2) ORDER BY ... LIMIT)',
-		go: 'Hand-written (WHERE (created_at, id) < ($1, $2) ORDER BY ... LIMIT)',
-	},
-	'api/pagination/page-with-total': {
-		ts: 'Prisma\'s count + findMany; Drizzle\'s count()',
-		rs: 'One COUNT(*) plus one LIMIT / OFFSET (SQLx), or SeaORM pagination totals',
-		go: 'One COUNT(*) query plus one LIMIT / OFFSET query',
-	},
-	'api/versioning/path-version': {
-		ts: 'Fastify\'s register(prefix: "/v1"); NestJS\'s URI Versioning (enableVersioning)',
-		rs: 'Nest routes under /v1 (axum nest, or actix-web scope)',
-		go: 'chi\'s r.Route("/v1", ...)',
-	},
-	'api/versioning/header-version': {
-		ts: 'NestJS\'s Header Versioning; Fastify can dispatch by request header using route constraints',
-		rs: 'Middleware or an extractor reads the header and dispatches to that version',
-		go: 'Middleware reads the request header and dispatches to the matching version\'s routes',
-	},
-	'api/versioning/query-version': {
-		ts: 'NestJS\'s Custom Versioning (extracting from the query parameter); in other frameworks, read the parameter and dispatch yourself',
-		rs: 'Middleware reads the query parameter and dispatches',
-		go: 'Middleware reads the query parameter and dispatches',
-	},
-	'security/password-hashing/argon2id': {
-		ts: 'argon2 (node-argon2)',
-		rs: 'argon2 crate (argon2id)',
-		go: 'golang.org/x/crypto/argon2 (official extended library)',
-	},
-	'security/password-hashing/bcrypt': {
-		ts: 'bcrypt or bcryptjs',
-		rs: 'bcrypt crate',
-		go: 'golang.org/x/crypto/bcrypt',
-	},
-	'security/password-hashing/pbkdf2-builtin': {
-		ts: 'Node\'s built-in crypto.pbkdf2 (wrap the salt and iteration count yourself)',
-		rs: 'pbkdf2 crate',
-		go: 'golang.org/x/crypto/pbkdf2',
-	},
-	'security/web-attacks/framework-defaults': {
-		ts: 'Prisma / Drizzle parameterized queries; helmet (@fastify/helmet for Fastify), cors; React and templates escape by default',
-		rs: 'SQLx parameterized queries; tower-http security headers and CORS; Askama auto-escaping',
-		go: 'database/sql placeholder parameterization; html/template auto-escaping; for CSRF use the Go 1.25+ standard library http.CrossOriginProtection or mature middleware, and rs/cors for CORS',
-	},
-	'security/web-attacks/security-headers': {
-		ts: 'helmet (@fastify/helmet for Fastify)',
-		rs: 'tower-http SetResponseHeaderLayer, or your own middleware',
-		go: 'Write your own middleware to add response headers, or use unrolled/secure',
-	},
-	'security/web-attacks/dependency-scan': {
-		ts: 'npm audit (or pnpm audit, osv-scanner)',
-		rs: 'cargo audit, or cargo-deny',
-		go: 'govulncheck (official)',
-	},
-	'security/audit-log/app-audit-table': {
-		ts: 'A custom audit table + uniform recording in the service layer; NestJS can use interceptors, and Fastify the onResponse hook',
-		rs: 'A custom audit table plus uniform recording in the service layer or Tower middleware',
-		go: 'A custom audit table + uniform recording in HTTP middleware or the service layer',
-	},
-	'security/audit-log/orm-hook': {
-		ts: 'Prisma\'s Client extensions ($extends) to intercept write operations uniformly',
-		rs: 'SeaORM hooks (when using SeaORM); SQLx projects wrap this in the service layer',
-		go: 'GORM Hooks (when using GORM); in sqlc projects, wrap it in the service layer',
-	},
-	'security/audit-log/audit-lib': {
-		ts: 'No unified solution: the common approaches are Prisma extensions or database triggers',
-		rs: 'No unified solution: wrap it in the service layer, or use a database trigger',
-		go: 'No unified solution: wrap it in the service layer, or use database triggers',
-	},
-	'security/jwt-session/cookie-session': {
-		ts: '@fastify/session or express-session; Next.js can use iron-session',
-		rs: 'tower-sessions (memory, Redis, or SQL)',
-		go: 'alexedwards/scs or gorilla/sessions',
-	},
-	'security/jwt-session/jwt-refresh': {
-		ts: 'jose (recommended) or jsonwebtoken; Fastify has @fastify/jwt and NestJS has @nestjs/jwt',
-		rs: 'jsonwebtoken, with refresh tokens stored in a server-side table',
-		go: 'golang-jwt/jwt or lestrrat-go/jwx',
-	},
-	'security/oauth-sso/direct-third-party': {
-		ts: 'openid-client, or Passport\'s per-platform strategies',
-		rs: 'oauth2 + openidconnect crates',
-		go: 'golang.org/x/oauth2 (official extended library)',
-	},
-	'security/rbac/simple-role-field': {
-		ts: 'Write your own guards: NestJS Guards + decorators, Fastify preHandler hooks',
-		rs: 'An Axum extractor or middleware checks the role',
-		go: 'Write your own middleware to check roles',
-	},
-	'security/rbac/rbac-table': {
-		ts: 'A custom permissions table + uniform checks in guards / hooks; or use CASL to express permissions',
-		rs: 'A custom permissions table plus uniform checks in an extractor / middleware',
-		go: 'A custom permissions table + uniform checks in middleware',
-	},
-	'security/rbac/abac': {
-		ts: 'CASL (expressing permissions through attribute conditions)',
-		rs: 'Write policy functions yourself, or use casbin-rs / OPA',
-		go: 'Write your own policy functions, or use Casbin / OPA',
-	},
-	'security/rbac/casbin-openfga': {
-		ts: 'node-casbin; OpenFGA has an official JS SDK',
-		rs: 'casbin-rs; OpenFGA over its HTTP API',
-		go: 'casbin/casbin; OpenFGA has an official Go SDK',
-	},
-	'security/secrets-management/env-vars': {
-		ts: 'process.env (validated with zod)',
-		rs: 'std::env, validated with figment or envy',
-		go: 'os.Getenv',
-	},
-	'security/secrets-management/env-file-platform': {
-		ts: 'dotenv or Node\'s --env-file (local development only) plus platform secrets',
-		rs: 'dotenvy (local development only) plus environment variables and platform secrets',
-		go: 'godotenv (local development only) plus platform secrets',
-	},
-	'security/secrets-management/vault': {
-		ts: 'node-vault',
-		rs: 'vaultrs, or call the Vault HTTP API directly',
-		go: 'hashicorp/vault-client-go (official)',
-	},
-	'architecture/layered-architecture/vertical-slice': {
-		ts: 'NestJS Modules by feature; Fastify plugins by feature',
-		rs: 'Packages by feature; inject dependencies explicitly via constructors or state',
-		go: 'Packages by feature (internal/<feature>)',
-	},
-	'architecture/twelve-factor/env-config': {
-		ts: 'process.env parsed with zod (or @nestjs/config)',
-		rs: 'figment or envy (environment variables override the config file)',
-		go: 'os.Getenv, or caarlos0/env, knadh/koanf',
-	},
-	'architecture/twelve-factor/config-center': {
-		ts: 'Node clients for Nacos, Consul, etc. (follow the official documentation)',
-		rs: 'Rust clients for Nacos / Consul / etcd (follow the official documentation)',
-		go: 'Official clients for Nacos / Consul / etcd (follow the official documentation)',
-	},
-	'middleware/outbox-pattern/hand-written-outbox': {
-		ts: 'Prisma / Drizzle + a standalone worker polling (or scheduling with BullMQ)',
-		rs: 'SQLx plus a background poller (FOR UPDATE SKIP LOCKED to claim rows)',
-		go: 'database/sql + a standalone goroutine / process polling (fetch jobs with FOR UPDATE SKIP LOCKED)',
-	},
-	'middleware/message-queue/rabbitmq': {
-		ts: 'amqplib, or the RMQ transport of NestJS microservices',
-		rs: 'lapin',
-		go: 'rabbitmq/amqp091-go',
-	},
-	'middleware/message-queue/kafka': {
-		ts: 'kafkajs (or @confluentinc/kafka-javascript)',
-		rs: 'rdkafka',
-		go: 'twmb/franz-go or segmentio/kafka-go',
-	},
-	'middleware/message-queue/redis-streams': {
-		ts: 'ioredis',
-		rs: 'redis crate',
-		go: 'redis/go-redis',
-	},
-	'middleware/redis/redis-self-hosted': {
-		ts: 'ioredis or node-redis',
-		rs: 'redis crate',
-		go: 'redis/go-redis',
-	},
-	'middleware/redis/valkey': {
-		ts: 'Connect with a Redis client (such as ioredis)',
-		rs: 'Connect with the redis crate',
-		go: 'Connect with a Redis client (such as go-redis)',
-	},
-	'middleware/redis/redis-managed': {
-		ts: 'ioredis or node-redis',
-		rs: 'redis crate',
-		go: 'redis/go-redis',
-	},
-	'performance/caching/in-process-cache': {
-		ts: 'lru-cache, or a Map wrapped with a TTL',
-		rs: 'moka',
-		go: 'ristretto or otter; sync.Map is only suitable for simple cases',
-	},
-	'performance/caching/redis-cache': {
-		ts: 'ioredis, or NestJS\'s CacheModule (Redis store)',
-		rs: 'redis crate, with serialization and an expiration set',
-		go: 'go-redis, with JSON serialization and an expiration set',
-	},
-	'performance/caching/http-cdn-cache': {
-		ts: 'Set through response headers (Cache-Control); Next.js has its own caching and revalidate mechanism',
-		rs: 'Set through response headers (Cache-Control); tower-http SetResponseHeaderLayer can set them',
-		go: 'Set through response headers (Cache-Control)',
-	},
-	'middleware/search-engine/elasticsearch': {
-		ts: '@elastic/elasticsearch',
-		rs: 'elasticsearch crate (official)',
-		go: 'elastic/go-elasticsearch',
-	},
-	'middleware/search-engine/opensearch': {
-		ts: '@opensearch-project/opensearch',
-		rs: 'opensearch crate (official)',
-		go: 'opensearch-project/opensearch-go',
-	},
-	'middleware/search-engine/meilisearch': {
-		ts: 'meilisearch (official JS client)',
-		rs: 'meilisearch-sdk (official)',
-		go: 'meilisearch-go (official)',
-	},
-	'middleware/search-engine/typesense': {
-		ts: 'typesense (official JS client)',
-		rs: 'typesense crate (official)',
-		go: 'typesense-go (official)',
-	},
-	'middleware/search-engine/db-fulltext': {
-		ts: 'Call the database\'s full-text search functions through the ORM\'s raw queries ($queryRaw, etc.)',
-		rs: 'Call the database full-text functions through SQL (SQLx)',
-		go: 'Call the database\'s full-text search functions through SQL (queries generated by sqlc)',
-	},
-	'middleware/object-storage/aliyun-oss': {
-		ts: 'ali-oss',
-		rs: 'aliyun-oss-client',
-		go: 'aliyun-oss-go-sdk',
-	},
-	'middleware/object-storage/tencent-cos': {
-		ts: 'cos-nodejs-sdk-v5',
-		rs: 'Tencent Cloud COS Rust SDK (follow the official repository)',
-		go: 'cos-go-sdk-v5',
-	},
-	'middleware/object-storage/aws-s3': {
-		ts: '@aws-sdk/client-s3',
-		rs: 'aws-sdk-s3',
-		go: 'aws-sdk-go-v2/service/s3',
-	},
-	'middleware/object-storage/minio': {
-		ts: 'minio (official JS SDK) or @aws-sdk/client-s3',
-		rs: 'aws-sdk-s3 (S3-compatible), or rust-s3',
-		go: 'minio/minio-go',
-	},
-	'data/database-choice/postgresql': {
-		ts: 'pg (node-postgres) or postgres.js, or through Prisma / Drizzle',
-		rs: 'SQLx (PostgreSQL), or tokio-postgres',
-		go: 'jackc/pgx (recommended) or lib/pq',
-	},
-	'data/database-choice/mysql': {
-		ts: 'mysql2, or through Prisma / Drizzle',
-		rs: 'SQLx MySQL driver',
-		go: 'go-sql-driver/mysql',
-	},
-	'data/database-choice/sqlite': {
-		ts: 'better-sqlite3 (or Node\'s built-in node:sqlite)',
-		rs: 'SQLx SQLite driver',
-		go: 'modernc.org/sqlite (pure Go) or mattn/go-sqlite3 (requires cgo)',
-	},
-	'data/database-choice/mongodb': {
-		ts: 'mongodb (official driver) or Mongoose',
-		rs: 'mongodb crate (official driver)',
-		go: 'go.mongodb.org/mongo-driver',
-	},
-	'data/connection-pool/builtin-pool': {
-		ts: 'node-postgres\'s Pool (max option); Prisma\'s connection pool is controlled by connection_limit in the connection string',
-		rs: 'SQLx built-in pool (max_connections)',
-		go: 'database/sql\'s built-in pool (SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime); pgx has pgxpool',
-	},
-	'data/connection-pool/pgbouncer': {
-		ts: 'Point the application\'s connection address at PgBouncer; in transaction mode Prisma needs pgbouncer=true, and watch out for prepared statements',
-		rs: 'Point the SQLx connection at PgBouncer; in transaction mode turn off extra prepared-statement caching',
-		go: 'Point the pgx connection address at PgBouncer; in transaction mode watch out for pgx\'s prepared statement cache (you can switch to the simple protocol)',
-	},
-	'data/connection-pool/proxysql': {
-		ts: 'Point the application\'s MySQL connection address at ProxySQL (with a driver such as mysql2)',
-		rs: 'Point the SQLx MySQL connection at ProxySQL',
-		go: 'Point the go-sql-driver/mysql connection address at ProxySQL',
-	},
-	'data/indexing/btree-single': {
-		ts: 'Prisma\'s @@index / @unique; Drizzle\'s index() / unique()',
-		rs: 'Write CREATE INDEX in the migration SQL (sqlx migrate or refinery)',
-		go: 'Write CREATE INDEX in the migration file (goose + sqlc projects)',
-	},
-	'data/indexing/composite': {
-		ts: 'Prisma\'s @@index([userId, createdAt]); Drizzle\'s index().on(a, b)',
-		rs: 'Write CREATE INDEX ... (user_id, created_at) in a migration',
-		go: 'Write CREATE INDEX ... (user_id, created_at) in a migration',
-	},
-	'data/indexing/partial-covering': {
-		ts: 'Prisma requires hand-writing partial indexes in the migration SQL; Drizzle supports adding a condition to an index definition (follow the official documentation)',
-		rs: 'Hand-write CREATE INDEX ... WHERE ... in the migration SQL',
-		go: 'Hand-write CREATE INDEX ... INCLUDE (...) WHERE ... in the migration SQL',
-	},
-	'data/indexing/fulltext': {
-		ts: 'Through database capabilities: PostgreSQL uses tsvector + GIN, with the index created in the migration SQL and queries written as native SQL',
-		rs: 'PostgreSQL tsvector + GIN, queried with SQLx raw SQL',
-		go: 'Native SQL calling tsvector full-text search (queries generated by sqlc)',
-	},
-	'data/transactions/local-transaction': {
-		ts: 'Prisma\'s $transaction; Drizzle\'s db.transaction()',
-		rs: 'SQLx begin / commit; the error path must roll back',
-		go: 'BeginTx in database/sql or pgx; always defer Rollback',
-	},
-	'data/transactions/optimistic-lock': {
-		ts: 'Prisma has no built-in support; the common approach is a version field + updateMany with a where version condition, checking the affected row count',
-		rs: 'UPDATE ... WHERE version = $n and check the affected row count',
-		go: 'UPDATE ... WHERE version = $n and check the affected row count',
-	},
-	'data/transactions/pessimistic-lock': {
-		ts: 'Prisma uses $queryRaw to write FOR UPDATE; Drizzle\'s .for("update")',
-		rs: 'Run SELECT ... FOR UPDATE inside a transaction',
-		go: 'Run SELECT ... FOR UPDATE inside a transaction',
-	},
-	'data/transactions/saga': {
-		ts: 'Temporal\'s TypeScript SDK, or orchestrate with BullMQ yourself and write compensations',
-		rs: 'temporal-sdk, or orchestrate yourself and write compensations',
-		go: 'Temporal\'s Go SDK, or orchestrate yourself and write compensations',
-	},
-	'data/sharding/native-partitioning': {
-		ts: 'Create partitioned tables in the database (migration SQL); Prisma / Drizzle access them as usual',
-		rs: 'Create partitioned tables in the database (migration SQL); SQLx accesses them as usual',
-		go: 'Create partitioned tables in the database (goose migration SQL); sqlc accesses them as usual',
-	},
-	'data/sharding/app-sharding': {
-		ts: 'No unified solution: pick a different connection / PrismaClient instance by shard key',
-		rs: 'No unified solution: pick a different SQLx pool by shard key',
-		go: 'No unified solution: pick a different *sql.DB by shard key',
-	},
-	'data/sharding/vitess-citus': {
-		ts: 'The application connects to the middleware entry point with a regular driver (mysql2 / pg)',
-		rs: 'The application connects to the middleware entry point with SQLx',
-		go: 'The application connects to the middleware entry point with a regular driver (go-sql-driver/mysql / pgx)',
-	},
-	'data/sharding/distributed-db': {
-		ts: 'TiDB uses mysql2 and CockroachDB uses pg; for uncertain features, follow the official compatibility documentation',
-		rs: 'TiDB uses the SQLx MySQL driver and CockroachDB uses PostgreSQL; follow the official compatibility documentation',
-		go: 'TiDB uses go-sql-driver/mysql and CockroachDB uses pgx; follow the official compatibility documentation',
-	},
-	'data/read-write-split/app-level-routing': {
-		ts: 'Configure two connection pools / PrismaClients, or use @prisma/extension-read-replicas',
-		rs: 'Keep two SQLx pools and choose by read or write',
-		go: 'Maintain two *sql.DB instances and choose by read or write scenario',
-	},
-	'ops/health-check/handwritten-healthz': {
-		ts: 'Add a /healthz route in Fastify / Hono; NestJS can use @nestjs/terminus',
-		rs: 'Add a /healthz route in Axum / Actix Web; check database connectivity in the readiness endpoint',
-		go: 'Add a /healthz route in chi / Gin; do a database connectivity check (db.PingContext) in the readiness endpoint',
-	},
-	'ops/health-check/container-k8s-probes': {
-		ts: 'The application exposes /health/live and /health/ready; node:slim images have no curl, so check with a node script',
-		rs: 'The application exposes /health/live and /health/ready; static binary images have no curl, so let K8s use httpGet',
-		go: 'The application exposes probe endpoints; static binary images have no curl, so let K8s use httpGet directly, or check with a subcommand built into the application',
-	},
-	'ops/testing-strategy/e2e-playwright': {
-		ts: '@playwright/test (the official test runner)',
-		rs: 'No official Playwright binding; use a community wrapper, or keep the Node Playwright runner',
-		go: 'playwright-community/playwright-go (community-maintained)',
-	},
-	'ops/testing-strategy/contract-test': {
-		ts: '@pact-foundation/pact',
-		rs: 'pact_consumer / pact_verifier (pact-rust)',
-		go: 'pact-foundation/pact-go',
-	},
-	'data/migrations/flyway-liquibase': {
-		ts: 'Flyway can run as a standalone command-line tool or Docker image in CI (Node projects more commonly use Prisma Migrate / drizzle-kit)',
-		rs: 'Use sqlx-cli or refinery for migrations; Flyway / Liquibase can still run as standalone CLIs',
-		go: 'Flyway / Liquibase can be used as standalone command-line tools (Go projects more commonly use goose)',
-	},
-	'data/orm/raw-sql': {
-		ts: 'Parameterized queries with pg / mysql2, or Prisma\'s $queryRaw and Drizzle\'s sql template',
-		rs: 'SQLx parameterized queries, or SeaORM raw SQL',
-		go: 'Hand-written SQL with database/sql and pgx, with sqlc to generate type-safe code',
-	},
-	'security/authn-authz/keycloak': {
-		ts: 'openid-client, or integrate via Passport\'s OIDC strategy',
-		rs: 'Integrate with the openidconnect + oauth2 crates',
-		go: 'coreos/go-oidc with golang.org/x/oauth2',
-	},
-	'security/oauth-sso/keycloak-sso': {
-		ts: 'openid-client, or integrate via Passport\'s OIDC strategy',
-		rs: 'Integrate with the openidconnect + oauth2 crates',
-		go: 'coreos/go-oidc with golang.org/x/oauth2',
-	},
-	'security/oauth-sso/authentik': {
-		ts: 'openid-client, or integrate via Passport\'s OIDC strategy',
-		rs: 'Integrate with the openidconnect + oauth2 crates',
-		go: 'coreos/go-oidc with golang.org/x/oauth2',
 	},
 };

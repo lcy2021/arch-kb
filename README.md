@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件,按 AI 工具生成项目文件(AGENTS.md + skills + docs/architecture.md + 启动提示词;选 Cursor 时额外生成 `.cursor/rules/*.mdc`,可打包 zip)
+- 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件,按 AI 工具生成项目文件(AGENTS.md + skills + 启动提示词;选 Cursor 时额外生成 `.cursor/rules/*.mdc`,可打包 zip)
 - 语言优先:先选后端语言(Python / C# / Rust / Go / TypeScript),框架与组件再按语言过滤;界面可选服务端渲染、全栈框架或独立前端
 - 9 个文档主题：架构、API、数据、中间件、安全、性能、运维、前端、蓝图
 - SEO：sitemap、`og:image`、`llms.txt` / `llms-full.txt`

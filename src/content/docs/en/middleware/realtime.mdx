@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "Automatically falls back among WebSocket, SSE, and long polling" }
   python: { lib: "FastAPI built-in WebSocket / sse-starlette / python-socketio", maturity: stable, note: "Broadcasting across multiple instances requires extra setup such as Redis" }
+  typescript: { lib: "socket.io", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "axum + tokio-tungstenite", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "gorilla/websocket coder/websocket", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 sidebar: { order: 8 }
 ---
 
@@ -15,7 +18,6 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -63,9 +65,12 @@ Rule of thumb: **server push only → prefer SSE first**; high-frequency bidirec
 Authenticate when the connection is established; do not trust by default — see [Authentication and authorization](/en/security/authn-authz/). Disconnects are normal: clients should reconnect automatically, and servers must tolerate duplicate messages.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -115,11 +120,59 @@ async def events():
     return StreamingResponse(ticker(), media_type="text/event-stream")
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { createServer } from "node:http";
+import { Server } from "socket.io";
+
+const io = new Server(createServer().listen(3000));
+
+io.use((socket, next) => {                               // authenticate on connect
+  next();
+});
+io.on("connection", (socket) => {
+  socket.on("chat", (msg: string) => io.emit("chat", msg));
+});
+// Multi-machine deploy: plug in @socket.io/redis-adapter
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{extract::ws::{Message, WebSocket, WebSocketUpgrade}, response::IntoResponse, routing::get, Router};
+
+async fn ws_handler(ws: WebSocketUpgrade) -> impl IntoResponse {
+    ws.on_upgrade(handle_socket)
+}
+async fn handle_socket(mut socket: WebSocket) {
+    while let Some(Ok(Message::Text(text))) = socket.recv().await {
+        let _ = socket.send(Message::Text(format!("received:{text}").into())).await;
+    }
+}
+let app = Router::new().route("/ws", get(ws_handler));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+var upgrader = websocket.Upgrader{}
+
+func ws(w http.ResponseWriter, r *http.Request) {
+    c, err := upgrader.Upgrade(w, r, nil)
+    if err != nil {
+        return
+    }
+    defer c.Close()
+    for {
+        _, msg, err := c.ReadMessage()
+        if err != nil {
+            break
+        }
+        c.WriteMessage(websocket.TextMessage, []byte("received:"+string(msg)))
+    }
+}
+http.HandleFunc("/ws", ws)
+```
+</TabItem>
 </Tabs>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

@@ -9,6 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "OpenTelemetry .NET", maturity: stable, note: "追踪部分稳定,ASP.NET Core、HttpClient 有现成埋点包" }
   python: { lib: "opentelemetry-sdk + 各类 instrumentation 包", maturity: growing, note: "追踪稳定,自动埋点包版本仍在迭代" }
+  typescript: { lib: "@opentelemetry/sdk-node 及自动 instrumentation", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "opentelemetry + opentelemetry-otlp(用 tracing-opentelemetry 桥接)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "go.opentelemetry.io/otel 及 otelhttp 等 instrumentation", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -16,7 +19,6 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import BarChart from '../../../components/BarChart.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -74,9 +76,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 - **span 里别放敏感数据**:和日志一样,不要把密码、令牌写进属性。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -110,15 +115,56 @@ with tracer.start_as_current_span("charge-payment"):
     ...  # 这一段的耗时会被记录
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
+
+const sdk = new NodeSDK({
+  serviceName: "order-service",
+  traceExporter: new OTLPTraceExporter(), // 地址见 OTEL_EXPORTER_OTLP_ENDPOINT
+  instrumentations: [getNodeAutoInstrumentations()],
+});
+await sdk.start();
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use opentelemetry_otlp::SpanExporter;
+use opentelemetry_sdk::trace::SdkTracerProvider;
+use tracing::info_span;
+
+let exporter = SpanExporter::builder().with_http().build()?;
+let provider = SdkTracerProvider::builder()
+    .with_batch_exporter(exporter)
+    .build();
+// 生产用 tracing-opentelemetry 把 provider 桥接到 OTLP
+let _ = provider;
+let _span = info_span!("charge-payment").entered(); // 这一段的耗时会被记录
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+    "go.opentelemetry.io/otel"
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+    sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+exp, _ := otlptracehttp.New(ctx) // 地址见 OTEL_EXPORTER_OTLP_ENDPOINT
+tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(exp))
+otel.SetTracerProvider(tp)
+
+ctx, span := otel.Tracer("order-service").Start(ctx, "charge-payment")
+defer span.End() // 这一段的耗时会被记录
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Python 还可以用 `opentelemetry-instrument` 命令包住启动命令,实现不改代码的自动埋点,具体见 OTel 官方文档。
 </Aside>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

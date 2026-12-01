@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "自动在 WebSocket、SSE、长轮询间降级" }
   python: { lib: "FastAPI 内置 WebSocket / sse-starlette / python-socketio", maturity: stable, note: "多实例广播需要额外接入 Redis 等" }
+  typescript: { lib: "socket.io", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "axum + tokio-tungstenite", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "gorilla/websocket 或 coder/websocket", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 8 }
 ---
 
@@ -15,7 +18,6 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -63,9 +65,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 连接建立时就要做身份验证,不能默认信任,见 [认证与授权](/security/authn-authz/)。断线重连是常态,客户端要自动重连,服务端要容忍重复消息。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -115,11 +120,59 @@ async def events():
     return StreamingResponse(ticker(), media_type="text/event-stream")
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { createServer } from "node:http";
+import { Server } from "socket.io";
+
+const io = new Server(createServer().listen(3000));
+
+io.use((socket, next) => {                               // 连接时校验身份
+  next();
+});
+io.on("connection", (socket) => {
+  socket.on("chat", (msg: string) => io.emit("chat", msg));
+});
+// 多机部署接入 Redis 适配器:@socket.io/redis-adapter
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use axum::{extract::ws::{Message, WebSocket, WebSocketUpgrade}, response::IntoResponse, routing::get, Router};
+
+async fn ws_handler(ws: WebSocketUpgrade) -> impl IntoResponse {
+    ws.on_upgrade(handle_socket)
+}
+async fn handle_socket(mut socket: WebSocket) {
+    while let Some(Ok(Message::Text(text))) = socket.recv().await {
+        let _ = socket.send(Message::Text(format!("收到:{text}").into())).await;
+    }
+}
+let app = Router::new().route("/ws", get(ws_handler));
+```
+</TabItem>
+<TabItem label="Go">
+```go
+var upgrader = websocket.Upgrader{}
+
+func ws(w http.ResponseWriter, r *http.Request) {
+    c, err := upgrader.Upgrade(w, r, nil)
+    if err != nil {
+        return
+    }
+    defer c.Close()
+    for {
+        _, msg, err := c.ReadMessage()
+        if err != nil {
+            break
+        }
+        c.WriteMessage(websocket.TextMessage, []byte("收到:"+string(msg)))
+    }
+}
+http.HandleFunc("/ws", ws)
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

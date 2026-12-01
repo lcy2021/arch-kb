@@ -13,7 +13,7 @@ const faqsZh = [
 	},
 	{
 		q: '生成的文件包里有什么?',
-		a: 'AGENTS.md(技术栈、命令、架构约束)、docs/architecture.md(每个选型的理由、代价、备选与实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流、环境变量清单,以及一段启动提示词。后端为 Python 且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
+		a: 'AGENTS.md(技术栈、命令、架构约束、实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流,以及一段启动提示词。后端为 Python 且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
 	},
 	{
 		q: 'AGENTS.md 和 skills 怎么分工?',
@@ -25,7 +25,7 @@ const faqsZh = [
 	},
 	{
 		q: '已经有代码的项目能用吗?',
-		a: '可以,任何阶段都能接入。把已有项目的技术栈在架构图里选成与现状一致,再下载文件包放进仓库。启动提示词会要求 AI 先盘点现状、对照 architecture.md 输出差距报告,再按优先级分批整改,而不是推倒重写。已有的 CI 或 AGENTS.md 请先备份再合并。',
+		a: '可以,任何阶段都能接入。把已有项目的技术栈在架构图里选成与现状一致,再下载文件包放进仓库。启动提示词会要求 AI 先盘点现状、对照 AGENTS.md 输出差距报告,再按优先级分批整改,而不是推倒重写。已有的 CI 或 AGENTS.md 请先备份再合并。',
 	},
 	{
 		q: '模板和我的项目不完全一样怎么办?',
@@ -37,11 +37,11 @@ const faqsZh = [
 	},
 	{
 		q: '小项目需要把所有模块都选上吗?',
-		a: '不需要。模块有三档:"必须"是上线前基本要有的(P0);"建议"能明显提升稳定性(P1);"规模大了再做"有明确触发条件才值得引入,比如分库分表、读写分离(P2)。生成的 architecture.md 会按这个分期列出,并要求 AI 先完成 P0 再做 P1,不要提前实现 P2。',
+		a: '不需要。模块有三档:"必须"是上线前基本要有的(P0);"建议"能明显提升稳定性(P1);"规模大了再做"有明确触发条件才值得引入,比如分库分表、读写分离(P2)。生成的 AGENTS.md 会按这个分期列出,并要求 AI 先完成 P0 再做 P1,不要提前实现 P2。',
 	},
 	{
 		q: '后端为什么是这几种语言?',
-		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、Rust(Axum / Actix Web)、Go(chi / Gin)和 TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)。流程是先选语言,框架和组件再按语言过滤。Python 与 C# 的组件数据最全;Rust、Go、TypeScript 已覆盖框架及校验、ORM、迁移、任务队列、日志、配置等关键环节,个别模块暂无该语言的组件数据时,会提示选「暂不决定」由 AI 推荐。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
+		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、Rust(Axum / Actix Web)、Go(chi / Gin)和 TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)。流程是先选语言,框架和组件再按语言过滤。五种语言在框架、校验、ORM、迁移、任务队列、限流、日志、配置、健康检查等环节都有组件与词条落地示例;个别强绑定某一生态的选项(如 YARP、SQL Server)不会硬造其他语言的克隆。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
 	},
 	{
 		q: '界面需要单独做前端吗?',
@@ -49,7 +49,7 @@ const faqsZh = [
 	},
 	{
 		q: '"暂不决定,让 AI 推荐"是什么意思?',
-		a: '对某个模块还没有结论时选这一项。生成的文件会要求 AI 在动手前给出推荐方案、理由和备选,由你确认后写回 docs/architecture.md。',
+		a: '对某个模块还没有结论时选这一项。生成的文件会要求 AI 在动手前给出推荐方案、理由和备选,由你确认后写回 AGENTS.md。',
 	},
 	{
 		q: '教程页里的图是实测数据吗?',
@@ -75,7 +75,7 @@ const faqsEn = [
 	},
 	{
 		q: 'What is in the generated pack?',
-		a: 'AGENTS.md (stack, commands, architecture constraints), docs/architecture.md (rationale, trade-offs, alternatives and phasing for each choice), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, an environment variable list, and a kickoff prompt. For a Python backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
+		a: 'AGENTS.md (stack, commands, architecture constraints, phasing), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, and a kickoff prompt. For a Python backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
 	},
 	{
 		q: 'How do AGENTS.md and skills divide the work?',
@@ -87,7 +87,7 @@ const faqsEn = [
 	},
 	{
 		q: 'Can I use it on an existing project?',
-		a: 'Yes, at any stage. Pick the stack in the diagram to match what you already have, then download the pack into your repo. The kickoff prompt asks AI to first take inventory, compare against architecture.md and produce a gap report, then fix things in prioritized batches instead of rewriting. Back up any existing CI config or AGENTS.md before merging.',
+		a: 'Yes, at any stage. Pick the stack in the diagram to match what you already have, then download the pack into your repo. The kickoff prompt asks AI to first take inventory, compare against AGENTS.md and produce a gap report, then fix things in prioritized batches instead of rewriting. Back up any existing CI config or AGENTS.md before merging.',
 	},
 	{
 		q: 'What if the templates do not match my project exactly?',
@@ -99,11 +99,11 @@ const faqsEn = [
 	},
 	{
 		q: 'Do small projects need every module?',
-		a: 'No. Modules come in three tiers: "Required" is the baseline before launch (P0); "Recommended" clearly improves stability (P1); "When you scale" is worth adding only once a clear trigger appears, such as sharding or read-write splitting (P2). The generated architecture.md lists them in these phases and tells AI to finish P0 first, then P1, and not to build P2 early.',
+		a: 'No. Modules come in three tiers: "Required" is the baseline before launch (P0); "Recommended" clearly improves stability (P1); "When you scale" is worth adding only once a clear trigger appears, such as sharding or read-write splitting (P2). The generated AGENTS.md lists them in these phases and tells AI to finish P0 first, then P1, and not to build P2 early.',
 	},
 	{
 		q: 'Why these backend languages?',
-		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), Rust (Axum / Actix Web), Go (chi / Gin) and TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt). You pick a language first, then frameworks and components are filtered by it. Python and C# have the most complete component data; Rust, Go and TypeScript cover frameworks plus the key areas (validation, ORM, migrations, task queues, logging, config). Where a module has no component data for a language, the page suggests choosing "Decide later" and letting AI recommend. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
+		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), Rust (Axum / Actix Web), Go (chi / Gin) and TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt). You pick a language first, then frameworks and components are filtered by it. All five languages have components and topic-page samples for frameworks, validation, ORM, migrations, job queues, rate limiting, logging, config, health checks, and more. Options tightly bound to one ecosystem (such as YARP or SQL Server) are not cloned into other languages. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
 	},
 	{
 		q: 'Do I need a separate frontend?',
@@ -111,7 +111,7 @@ const faqsEn = [
 	},
 	{
 		q: 'What does "Decide later, let AI recommend" mean?',
-		a: 'Choose it when you have no conclusion for a module yet. The generated files will ask AI to propose an approach, reasons and alternatives before it starts, and write the result back to docs/architecture.md once you confirm.',
+		a: 'Choose it when you have no conclusion for a module yet. The generated files will ask AI to propose an approach, reasons and alternatives before it starts, and write the result back to AGENTS.md once you confirm.',
 	},
 	{
 		q: 'Are the charts in the guides measured data?',

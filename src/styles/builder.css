@@ -198,16 +198,6 @@
 .flow .bad .step.key { border-color: #e5484d; color: #e5484d; }
 .flow .sep { color: var(--sl-color-gray-4); }
 
-/* 教程页内的组件对比卡片 */
-.compare { display: grid; gap: 0.8rem; margin: 1rem 0; }
-.cmp-card { border: 1.5px solid var(--sl-color-hairline); border-radius: 0.7rem; padding: 0.7rem 0.95rem; background: var(--sl-color-bg-nav); }
-.cmp-card summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; cursor: pointer; }
-.cmp-card summary strong { margin-right: 0.3rem; }
-.cmp-card p { margin: 0.4rem 0 !important; }
-.cmp-card .tag { font-size: 0.7rem; padding: 0.02rem 0.5rem; border-radius: 999px; background: var(--sl-color-gray-5); color: var(--sl-color-gray-2); }
-
-.cmp-card .pc { margin: 0.5rem 0; }
-
 /* 技术栈下拉 */
 .sel { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
 .sel select {

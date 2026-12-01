@@ -7,6 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core 内置依赖注入(Microsoft.Extensions.DependencyInjection)", maturity: stable, note: "框架原生支持,开箱即用" }
   python: { lib: "FastAPI 的 Depends;Django 无内置容器,通常手动传参", maturity: stable, note: "也可用第三方 DI 库,但多数项目不需要" }
+  typescript: { lib: "NestJS 按功能分 Module;Fastify 按功能分插件", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "按功能分包;依赖通过构造函数或状态显式注入", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "按功能分包(internal/<feature>)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar:
   order: 2
 ---
@@ -14,7 +17,6 @@ sidebar:
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import Sequence from '../../../components/Sequence.astro';
 import Concept from '../../../components/Concept.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 <Concept />
@@ -56,9 +58,12 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 业务层直接用 HTTP 请求对象,导致无法脱离网页环境测试。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -92,11 +97,61 @@ def create_order(dto: OrderDto, svc: OrderService = Depends()):
 # 测试时可用 app.dependency_overrides 换成假的实现
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { Injectable, Controller, Post, Body } from "@nestjs/common";
+
+@Injectable()
+export class OrderService {
+  constructor(private db: AppDb) {}
+  create(dto: OrderDto) { /* 业务规则在这里 */ }
+}
+
+@Controller("orders")
+export class OrderController {
+  constructor(private orders: OrderService) {}
+  @Post() create(@Body() dto: OrderDto) {
+    return this.orders.create(dto); // 接口层只做组装
+  }
+}
+// 测试时在 TestingModule 里用 mock 替换 OrderService
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+struct OrderService { db: AppDb }
+impl OrderService {
+    fn new(db: AppDb) -> Self { Self { db } } // 依赖通过构造函数注入
+    fn create(&self, dto: OrderDto) -> Order { /* ... */ }
+}
+
+async fn create_order(
+    axum::extract::State(svc): axum::extract::State<std::sync::Arc<OrderService>>,
+    axum::Json(dto): axum::Json<OrderDto>,
+) -> axum::Json<Order> {
+    axum::Json(svc.create(dto)) // 接口层只做组装
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+type OrderService struct{ db *sql.DB }
+
+func NewOrderService(db *sql.DB) *OrderService {
+    return &OrderService{db: db} // 依赖通过构造函数注入
+}
+
+func (s *OrderService) Create(dto OrderDto) Order { /* ... */ }
+
+func createOrder(svc *OrderService) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        // 接口层只做组装,业务规则在 OrderService
+        json.NewEncoder(w).Encode(svc.Create(dto))
+    }
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

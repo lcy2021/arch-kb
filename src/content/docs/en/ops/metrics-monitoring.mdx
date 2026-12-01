@@ -9,6 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "OpenTelemetry .NET (Prometheus exporter) / prometheus-net", maturity: stable, note: "You can also produce metrics with the built-in System.Diagnostics.Metrics" }
   python: { lib: "prometheus-client / opentelemetry-sdk", maturity: stable, note: "Ready-made integration packages exist for both FastAPI and Django" }
+  typescript: { lib: "prom-client, OpenTelemetry", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "prometheus crate, opentelemetry", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "prometheus/client_golang", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -16,7 +19,6 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import BarChart from '../../../../components/BarChart.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -81,9 +83,12 @@ Too many alerts numb the on-call person, and real alerts get ignored. Principles
 - Do not put high-cardinality labels on metrics (user IDs, full URLs)—storage will explode.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -116,15 +121,72 @@ def create_order():
     return {"ok": True}
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import express from "express";
+import client from "prom-client";
+
+const app = express();
+const orders = new client.Counter({
+  name: "orders_created_total",
+  help: "Orders created",
+});
+
+app.get("/metrics", async (_req, res) => {
+  res.set("Content-Type", client.register.contentType);
+  res.end(await client.register.metrics());
+});
+
+app.post("/orders", (_req, res) => {
+  orders.inc();
+  res.json({ ok: true });
+});
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use prometheus::{Encoder, IntCounter, TextEncoder, register_int_counter};
+use std::sync::LazyLock;
+
+static ORDERS: LazyLock<IntCounter> = LazyLock::new(|| {
+    register_int_counter!("orders_created_total", "Orders created").unwrap()
+});
+
+async fn metrics() -> String {
+    let mut buf = Vec::new();
+    TextEncoder::new().encode(&prometheus::gather(), &mut buf).unwrap();
+    String::from_utf8(buf).unwrap()
+}
+
+fn create_order() { ORDERS.inc(); }
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import (
+    "github.com/prometheus/client_golang/prometheus"
+    "github.com/prometheus/client_golang/prometheus/promhttp"
+)
+
+var orders = prometheus.NewCounter(prometheus.CounterOpts{
+    Name: "orders_created_total",
+    Help: "Orders created",
+})
+
+func init() { prometheus.MustRegister(orders) }
+
+http.Handle("/metrics", promhttp.Handler())
+http.HandleFunc("/orders", func(w http.ResponseWriter, _ *http.Request) {
+    orders.Inc()
+    w.Write([]byte(`{"ok":true}`))
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 The C# Prometheus exporter package is still marked as a pre-release; allow pre-release packages when installing. If you prefer a stable package, use prometheus-net instead.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 

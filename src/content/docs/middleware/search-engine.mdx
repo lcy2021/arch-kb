@@ -7,6 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "Elastic.Clients.Elasticsearch / OpenSearch.Client / Meilisearch .NET SDK", maturity: stable, note: "Elasticsearch 官方客户端已换代,新项目选新客户端" }
   python: { lib: "elasticsearch / opensearch-py / meilisearch", maturity: stable }
+  typescript: { lib: "@elastic/elasticsearch", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  rust: { lib: "elasticsearch crate(官方)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  go: { lib: "elastic/go-elasticsearch", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 sidebar: { order: 5 }
 ---
 
@@ -14,7 +17,6 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
-import ImplTable from '../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -64,9 +66,12 @@ import ImplTable from '../../../components/ImplTable.astro';
 搜索索引与数据库之间有**延迟**,刚写入的数据可能暂时搜不到。别让关键业务逻辑(如"判断用户名是否已存在")依赖它。另外要准备"从数据库全量重建索引"的办法。
 </Aside>
 
-## 各语言落地
 
-<ImplTable />
+## 可选组件对比
+
+<ComponentCompare />
+
+## 各语言落地
 
 以下用 Meilisearch 示意,Elasticsearch 的用法类似:建索引、写文档、按关键词查询。
 
@@ -106,11 +111,57 @@ for hit in result["hits"]:
     print(hit["title"])
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import { MeiliSearch } from "meilisearch";
+
+const client = new MeiliSearch({ host: "http://localhost:7700", apiKey: "masterKey" });
+const index = client.index("products");
+
+await index.addDocuments([
+  { id: 1, title: "机械键盘" },
+  { id: 2, title: "无线鼠标" },
+]);
+
+const result = await index.search("键盘");
+for (const hit of result.hits) console.log(hit.title);
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+use meilisearch_sdk::client::Client;
+
+let client = Client::new("http://localhost:7700", Some("masterKey"))?;
+let index = client.index("products");
+index.add_documents(&[
+    serde_json::json!({"id": 1, "title": "机械键盘"}),
+    serde_json::json!({"id": 2, "title": "无线鼠标"}),
+], Some("id")).await?;
+
+let result = index.search().with_query("键盘").execute::<serde_json::Value>().await?;
+for hit in result.hits {
+    println!("{:?}", hit.result["title"]);
+}
+```
+</TabItem>
+<TabItem label="Go">
+```go
+client := meilisearch.New("http://localhost:7700", meilisearch.WithAPIKey("masterKey"))
+index := client.Index("products")
+
+docs := []map[string]any{
+    {"id": 1, "title": "机械键盘"},
+    {"id": 2, "title": "无线鼠标"},
+}
+_, _ = index.AddDocuments(docs, nil)
+
+res, _ := index.Search("键盘", &meilisearch.SearchRequest{})
+for _, hit := range res.Hits {
+    log.Println(hit)
+}
+```
+</TabItem>
 </Tabs>
-
-## 可选组件对比
-
-<ComponentCompare />
 
 ## 检查清单
 

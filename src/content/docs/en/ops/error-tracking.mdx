@@ -9,13 +9,15 @@ sidebar:
 impl:
   csharp: { lib: "Sentry.AspNetCore (SDK)", maturity: stable, note: "Sentry cloud or self-hosted; GlitchTip is compatible with the Sentry SDK" }
   python: { lib: "sentry-sdk", maturity: stable, note: "Integrates automatically with FastAPI, Django, Flask, and others" }
+  typescript: { lib: "@sentry/node(Next.js @sentry/nextjs)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  rust: { lib: "sentry crate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  go: { lib: "sentry-go", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
-import ImplTable from '../../../../components/ImplTable.astro';
 
 <Concept />
 
@@ -68,9 +70,12 @@ A **DSN** is an address that tells the SDK which project to send errors to.
 - **Nobody looks**: connecting the tool without regularly working the queue is the same as not connecting. Assign an owner and clean the list regularly.
 </Aside>
 
-## Per-language implementation
 
-<ImplTable />
+## Component comparison
+
+<ComponentCompare />
+
+## Per-language implementation
 
 <Tabs syncKey="lang">
 <TabItem label="C#">
@@ -100,15 +105,53 @@ sentry_sdk.init(
 # In FastAPI, Django, Flask, and similar, unhandled exceptions are captured automatically after init
 ```
 </TabItem>
+<TabItem label="TypeScript">
+```typescript
+import * as Sentry from "@sentry/node";
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,
+  environment: process.env.APP_ENV ?? "development",
+  release: process.env.APP_VERSION,
+  sendDefaultPii: false,     // do not send personal data by default
+  tracesSampleRate: 0.1,     // 10% performance sampling, optional
+});
+// After wiring Nest / Express / Fastify, unhandled exceptions are captured automatically
+```
+</TabItem>
+<TabItem label="Rust">
+```rust
+let _guard = sentry::init((
+    std::env::var("SENTRY_DSN").ok(),
+    sentry::ClientOptions {
+        environment: std::env::var("APP_ENV").ok().map(Into::into),
+        release: std::env::var("APP_VERSION").ok().map(Into::into),
+        send_default_pii: false,   // do not send personal data by default
+        traces_sample_rate: 0.1,   // 10% performance sampling, optional
+        ..Default::default()
+    },
+));
+// _guard flushes unsent events when main returns
+```
+</TabItem>
+<TabItem label="Go">
+```go
+import "github.com/getsentry/sentry-go"
+
+err := sentry.Init(sentry.ClientOptions{
+    Dsn:              os.Getenv("SENTRY_DSN"),
+    Environment:      os.Getenv("APP_ENV"),
+    Release:          os.Getenv("APP_VERSION"),
+    SendDefaultPII:   false, // do not send personal data by default
+    TracesSampleRate: 0.1,   // 10% performance sampling, optional
+})
+```
+</TabItem>
 </Tabs>
 
 <Aside type="note">
 Each SDK's init style and option names evolve across versions; after installing, follow the official documentation.
 </Aside>
-
-## Optional component comparison
-
-<ComponentCompare />
 
 ## Checklist
 
