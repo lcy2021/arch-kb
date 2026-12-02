@@ -325,7 +325,7 @@ export const en: Record<
     },
   },
   'middleware/realtime': {
-    title: 'Real-time communication: WebSocket, SSE, long polling',
+    title: 'Real-time',
     description: 'Let the server push new messages to the browser (WebSocket, SSE) instead of the frontend polling an endpoint repeatedly, reducing wasted resources and notification delay.',
     oneLiner: 'Go from "asking every few seconds whether there is a new message" to "the server tells you directly when there is one".',
     withoutIt: 'The frontend can only refresh an endpoint frequently and hope for the best, which wastes server resources and still delays notifications.',

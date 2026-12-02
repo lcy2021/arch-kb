@@ -1,6 +1,8 @@
 :root {
 	--sl-font: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-	--sl-content-width: 46rem;
+	/* 主栏尽量吃满侧栏右侧宽度;双列对比卡才够宽 */
+	--sl-content-width: 80rem;
+	--sl-sidebar-width: 15.5rem;
 	--radius: 0.75rem;
 	/* Layout floor: tablet portrait. Narrower phones scroll horizontally. */
 	--layout-min: 48rem;

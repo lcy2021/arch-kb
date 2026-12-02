@@ -139,14 +139,26 @@
 @media (max-width: 40rem) { .sf-item:not(:last-child)::after { display: none; } }
 
 /* ---- 可选组件对比 ComponentCompare ---- */
+/* 双列用 subgrid:头/简介/适合别选/优缺点四行跨卡对齐 */
 .cmp2-list { display: grid; gap: 0.9rem; margin: 1rem 0 1.5rem; }
-.cmp2 { border: 1px solid var(--sl-color-hairline); border-radius: 0.8rem; background: var(--sl-color-bg-nav); padding: 0.9rem 1.1rem 0.8rem; display: flex; flex-direction: column; gap: 0.55rem; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.cmp2 {
+	border: 1px solid var(--sl-color-hairline); border-radius: 0.8rem; background: var(--sl-color-bg-nav);
+	padding: 0.9rem 1.1rem 0.8rem;
+	display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0.55rem;
+	align-items: start;
+	transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.cmp2 > * { margin: 0; min-width: 0; }
 .cmp2:hover { transform: scale(1.025); position: relative; z-index: 1; border-color: var(--sl-color-accent); box-shadow: 0 0 0 1px var(--sl-color-accent), inset 4px 0 0 var(--sl-color-accent), 0 10px 28px -8px color-mix(in srgb, var(--sl-color-accent) 45%, transparent); }
 @media (prefers-reduced-motion: reduce) { .cmp2 { transition: none; } .cmp2:hover { transform: none; } }
 .cmp2 p { margin: 0 !important; }
-.cmp2-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.cmp2-head h4 { margin: 0 0.3rem 0 0; font-size: var(--sl-text-h5, 1.1rem); color: var(--sl-color-white); }
-.cmp2-meta { flex-basis: 100%; display: flex; align-items: center; gap: 1rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); line-height: 1; }
+.cmp2-head {
+	display: flex; flex-wrap: nowrap; align-items: center; gap: 0.45rem;
+	padding-bottom: 0.55rem; border-bottom: 1px solid var(--sl-color-hairline);
+}
+.cmp2-head h4 { margin: 0; font-size: var(--sl-text-h5, 1.1rem); color: var(--sl-color-white); min-width: 0; }
+.cmp2-head .tag { flex: none; }
+.cmp2-meta { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); line-height: 1; flex: none; white-space: nowrap; }
 .cmp2-ops { display: inline-flex; align-items: center; gap: 0.4rem; line-height: 1; }
 .meter { display: inline-flex; align-items: center; gap: 2px; font-style: normal; line-height: 0; }
 .meter b { display: block; flex: none; width: 0.5rem; height: 0.8rem; margin: 0; border-radius: 2px; background: var(--sl-color-gray-5); }
@@ -155,15 +167,18 @@
 .cmp2-ops.ops-high .meter b.on { background: #e5484d; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cmp2-sum { color: var(--sl-color-white); line-height: 1.65; }
-.cmp2-fit { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-@media (max-width: 44rem) { .cmp2-fit { grid-template-columns: 1fr; } }
-.cmp2-fit p { padding: 0.5rem 0.7rem; border-radius: 0.5rem; font-size: var(--sl-text-sm); line-height: 1.55; color: var(--sl-color-gray-1); }
-.cmp2-fit b { display: block; font-size: var(--sl-text-xs); margin-bottom: 0.1rem; }
+.cmp2-fit { display: grid; grid-template-columns: 1fr; gap: 0.4rem; }
+.cmp2-fit p {
+	display: grid; grid-template-columns: auto 1fr; gap: 0.55rem 0.7rem; align-items: baseline;
+	padding: 0.45rem 0.75rem; border-radius: 0.5rem;
+	font-size: var(--sl-text-sm); line-height: 1.55; color: var(--sl-color-gray-1);
+}
+.cmp2-fit b {
+	display: inline; margin: 0; font-size: var(--sl-text-xs); letter-spacing: 0.04em; white-space: nowrap;
+}
 .fit-yes { background: #17b26a14; border-left: 3px solid #17b26a; } .fit-yes b { color: #17b26a; }
 .fit-no { background: #e5484d12; border-left: 3px solid #e5484d; } .fit-no b { color: #e5484d; }
-.cmp2-more { margin-top: auto; border-top: 1px dashed var(--sl-color-hairline); padding-top: 0.5rem; }
-.cmp2-more > summary { cursor: pointer; font-size: var(--sl-text-sm); font-weight: 600; color: var(--sl-color-accent-high); width: fit-content; }
-.cmp2-more[open] > summary { margin-bottom: 0.6rem; }
+.cmp2-more { border-top: 1px dashed var(--sl-color-hairline); padding-top: 0.55rem; }
 .cmp2-more .pc { margin: 0 0 0.6rem; }
 .cmp2-lib { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; gap: 0.25rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); }
 .cmp2-lib li { margin: 0 !important; }
@@ -192,9 +207,21 @@
 .cmp2-langs button.on { border-color: var(--sl-color-hairline); background: var(--sl-color-bg); color: var(--sl-color-white); box-shadow: inset 0 2px 0 var(--sl-color-accent); }
 .cmp2-langs button.on em { background: var(--sl-color-accent); color: #fff; }
 .cmp2-empty { margin: 0 !important; padding: 0.8rem 1rem; border: 1px dashed var(--sl-color-gray-4); border-radius: 0.8rem; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
-.cmp2-wrap .cmp2-list { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; grid-auto-rows: 1fr; }
-.cmp2-list > .cmp2 { margin: 0 !important; }
-@media (max-width: 40rem) { .cmp2-wrap .cmp2-list { grid-template-columns: minmax(0, 1fr); } }
+.cmp2-wrap .cmp2-list {
+	margin: 0;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: 0.9rem;
+	row-gap: 0.9rem;
+	align-items: stretch;
+}
+.cmp2-list > .cmp2 { margin: 0 !important; width: 100%; min-width: 0; }
+@media (max-width: 52rem) {
+	.cmp2-wrap .cmp2-list { grid-template-columns: minmax(0, 1fr); }
+	.cmp2-list > .cmp2 {
+		grid-template-rows: none; grid-row: auto;
+		display: flex; flex-direction: column; gap: 0.55rem;
+	}
+}
 
 /* Starlight Tabs(遗留示例)与 ComponentCompare 语言标签同款 */
 .sl-markdown-content starlight-tabs .tablist-wrapper,

@@ -14,7 +14,11 @@ const all = getOptionsBySlug(locale)[id] ?? [];
 const OPS: Record<string, string> = { low: t('低', 'Low'), mid: t('中', 'Medium'), high: t('高', 'High') };
 const OPS_N: Record<string, number> = { low: 1, mid: 2, high: 3 };
 const kindLabel = (k: string) => (k === '开源框架' || k === 'Open-source framework' ? t('开源', 'Open source') : k);
-const costLabel = (c: string) => (c === '免费开源' || c === 'Free & open source' ? t('开源', 'Open source') : c);
+const costLabel = (c: string) => {
+	if (c === '随框架免费' || c === 'Free with the framework') return '';
+	if (c === '免费开源' || c === 'Free & open source') return t('开源', 'Open source');
+	return c;
+};
 // 只有"语言专属组件占多数"的页面(如后端框架、ORM)才按语言分标签页;
 // 其余页面(如前端框架)全部直接展示。
 const tabs = all.filter((o) => o.lang).length * 2 > all.length;
@@ -51,11 +55,16 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 						<p class="fit-yes"><b>{t('适合', 'Best for')}</b>{o.bestFor}</p>
 						<p class="fit-no"><b>{t('别选', 'Avoid when')}</b>{o.avoidWhen}</p>
 					</div>
-					<details class="cmp2-more" open>
-						<summary>{languages.some((l) => o[l.id]) ? t('优缺点与接入方式', 'Pros, cons and integration') : t('优缺点', 'Pros and cons')}</summary>
-						<div class="pc">
-							<ul class="pros">{o.pros.map((x: string) => <li>{x}</li>)}</ul>
-							<ul class="cons">{o.cons.map((x: string) => <li>{x}</li>)}</ul>
+					<div class="cmp2-more">
+						<div class="pc" aria-label={t('优缺点', 'Pros and cons')}>
+							<div class="pc-col pro">
+								<b class="pc-h">{t('优点', 'Pros')}</b>
+								{o.pros.map((x: string) => <p class="pc-item">{x}</p>)}
+							</div>
+							<div class="pc-col con">
+								<b class="pc-h">{t('缺点', 'Cons')}</b>
+								{o.cons.map((x: string) => <p class="pc-item">{x}</p>)}
+							</div>
 						</div>
 						{languages.some((l) => o[l.id]) && (
 							<ul class="cmp2-lib">
@@ -63,7 +72,7 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 							</ul>
 						)}
 						{o.docs && <p class="cmp2-docs"><a href={o.docs} target="_blank" rel="noopener noreferrer">{t('官方资料 ↗', 'Official docs ↗')}</a></p>}
-					</details>
+					</div>
 				</article>
 				);
 			})}

@@ -55,8 +55,8 @@ export const extensions: Slot[] = [
 			}),
 			mk('go', 'golang.org/x/time/rate', {
 				id: 'x-time-rate', name: 'x/time/rate', summary: 'Go 官方扩展库里的令牌桶限流器,单进程内使用。',
-				pros: ['官方维护,依赖极少', 'API 简单,易于封装成中间件', '性能好'],
-				cons: ['只在单进程内计数,多实例下不共享', '按 IP / 用户限流时要自己管理 limiter 的创建与过期清理', '没有现成的分布式后端'],
+				pros: ['官方扩展库维护,额外依赖极少', '接口简单,包一层中间件就能用', '实现很轻,单机上的限流性能好'],
+				cons: ['计数只在本进程,多实例之间不共享', '按 IP 或用户限流时,要自己清理过期项', '没有现成的多实例共享计数后端'],
 				bestFor: '单实例服务,或在网关层做全局限流、应用层只做兜底。', avoidWhen: '多实例且需要全局一致的限流(用 Redis 方案)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
@@ -237,8 +237,8 @@ export const extensions: Slot[] = [
 		options: [
 			mk('rs', 'axum extractors + tower-sessions / jsonwebtoken', {
 				id: 'axum-auth', name: 'Axum 提取器鉴权', fw: ['axum'], summary: '用 Axum 提取器读取会话或 JWT,在进入业务前完成认证与授权。',
-				pros: ['鉴权失败在提取器阶段直接返回,路由保持干净', '会话可用 tower-sessions,无状态可用 jsonwebtoken', '可与 Tower 中间件组合'],
-				cons: ['账号、CSRF、登录流程要自己组装', '提取器漏挂就会放过某个路由', '多实例会话必须用共享存储'],
+				pros: ['鉴权失败在提取器里返回,路由保持干净', '会话用 tower-sessions,或改发 JWT', '能和 Tower 中间件叠在一起使用'],
+				cons: ['注册、CSRF 和登录流程都要自己组装', '某个路由漏挂提取器,请求就会被放过', '多台实例上的会话必须放进共享存储'],
 				bestFor: '所有 Axum 项目的登录与权限。', avoidWhen: '认证已完全交给外部身份服务且网关统一鉴权(仍建议校验令牌)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
@@ -261,15 +261,15 @@ export const extensions: Slot[] = [
 		options: [
 			mk('ts', 'passport + 会话 / JWT 策略', {
 				id: 'passport', name: 'Passport', summary: 'Node.js 里最经典的认证中间件,用"策略"对接本地账号密码、OAuth、JWT 等多种登录方式。',
-				pros: ['策略生态丰富,几乎所有登录方式都有现成实现', 'NestJS(@nestjs/passport)与 Express / Fastify 均有集成', '概念简单,易于替换登录方式'],
-				cons: ['只解决"认证",会话、权限、账号体系要自己搭', '各策略包质量与维护状态参差,需要逐个核对', '类型支持一般,常需要自己补类型声明'],
+				pros: ['常见登录方式几乎都有现成策略', 'Nest、Express、Fastify 都能集成', '换一种登录方式时,用法不用大改'],
+				cons: ['只管认证这一步,会话和权限要自己搭', '各个策略包的质量和维护情况参差不齐', '类型声明不完整,经常要自己补'],
 				bestFor: '需要自己掌控账号体系、登录方式较多的 Node 后端。', avoidWhen: '想要开箱即用的账号、会话、多因素认证(考虑托管身份服务或 Keycloak)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 			mk('ts', 'better-auth', {
 				id: 'better-auth', name: 'Better Auth', summary: '框架无关的 TypeScript 认证库,内置账号、会话、OAuth、多因素等能力,可挂到多种后端与全栈框架。',
-				pros: ['账号、会话、社交登录、多因素等开箱即用', '类型安全,和 Prisma / Drizzle 等 ORM 集成', '支持 Next.js、Nuxt、Hono 等多种框架'],
-				cons: ['相对年轻,版本与 API 变化需要持续关注', '深度定制时要读源码与插件机制', '团队需要评估其安全审计与长期维护情况'],
+				pros: ['账号、会话、社交登录和多因素都有', '类型安全,可接 Prisma 等 ORM', 'Next.js、Nuxt 和 Hono 都能接'],
+				cons: ['项目还比较年轻,接口变化要持续看', '想深度定制时,要读源码和插件机制', '安全审计做了多少、能否长期维护要评估'],
 				bestFor: '以 TypeScript 全栈为主、想快速得到完整账号体系的项目。', avoidWhen: '合规要求必须使用经过长期验证的成熟身份系统(考虑 Keycloak 等)。',
 				recommendedFor: [],
 			}),

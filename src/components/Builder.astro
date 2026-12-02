@@ -162,7 +162,11 @@ const payload = {
 	const langName = () => data.langs.find((x: any) => x.id === lang)?.name ?? lang;
 	const OPS: Record<string, string> = { low: t('运维负担:低', 'Ops burden: Low'), mid: t('运维负担:中', 'Ops burden: Medium'), high: t('运维负担:高', 'Ops burden: High') };
 	const kindLabel = (k: string) => (k === '开源框架' || k === 'Open-source framework' ? t('开源', 'Open source') : k);
-	const costLabel = (c: string) => (c === '免费开源' || c === 'Free & open source' ? t('开源', 'Open source') : c);
+	const costLabel = (c: string) => {
+		if (c === '随框架免费' || c === 'Free with the framework') return '';
+		if (c === '免费开源' || c === 'Free & open source') return t('开源', 'Open source');
+		return c;
+	};
 
 	let lang: string = 'py'; // 后端语言:由页面上的语言选择器决定,所有模块的组件兼容性都以它为根
 	const FW_SLUG = 'architecture/backend-framework';
@@ -402,9 +406,14 @@ const payload = {
 			top.append(h('span', `tag ops-${o.ops}`, OPS[o.ops]));
 			c.append(top, h('p', 'opt-sum', o.summary));
 			const pc = h('div', 'pc');
-			const pro = h('ul', 'pros'); o.pros.forEach((t: string) => pro.append(h('li', '', t)));
-			const con = h('ul', 'cons'); o.cons.forEach((t: string) => con.append(h('li', '', t)));
-			pc.append(pro, con);
+			pc.setAttribute('aria-label', t('优缺点', 'Pros and cons'));
+			const proCol = h('div', 'pc-col pro');
+			proCol.append(h('b', 'pc-h', t('优点', 'Pros')));
+			o.pros.forEach((txt: string) => proCol.append(h('p', 'pc-item', txt)));
+			const conCol = h('div', 'pc-col con');
+			conCol.append(h('b', 'pc-h', t('缺点', 'Cons')));
+			o.cons.forEach((txt: string) => conCol.append(h('p', 'pc-item', txt)));
+			pc.append(proCol, conCol);
 			c.append(pc);
 			const fit = h('p', 'fit'); fit.append(h('b', '', t('适合:', 'Best for: ')), document.createTextNode(o.bestFor));
 			const avoid = h('p', 'fit avoid'); avoid.append(h('b', '', t('别选:', 'Avoid when: ')), document.createTextNode(o.avoidWhen));
