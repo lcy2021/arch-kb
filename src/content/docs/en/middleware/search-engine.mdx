@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 5 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -66,102 +66,11 @@ A search engine is not the system of record; it is a **replica**:
 There is **lag** between the search index and the database; freshly written data may not be searchable yet. Do not make critical business logic (such as "is this username taken?") depend on it. Also prepare a way to **rebuild the whole index from the database**.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
 
-## Per-language implementation
-
 The samples below use Meilisearch; Elasticsearch follows the same pattern: create an index, write documents, query by keyword.
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// NuGet: Meilisearch
-var client = new MeilisearchClient("http://localhost:7700", "masterKey");
-var index = client.Index("products");
-
-await index.AddDocumentsAsync(new[]
-{
-    new Product { Id = 1, Title = "Mechanical keyboard" },
-    new Product { Id = 2, Title = "Wireless mouse" }
-});
-
-var result = await index.SearchAsync<Product>("keyboard");
-foreach (var p in result.Hits) Console.WriteLine(p.Title);
-```
-Writes are asynchronous tasks; newly added documents become searchable a moment later.
-</TabItem>
-<TabItem label="Python">
-```python
-# pip install meilisearch
-import meilisearch
-
-client = meilisearch.Client("http://localhost:7700", "masterKey")
-index = client.index("products")
-
-index.add_documents([
-    {"id": 1, "title": "Mechanical keyboard"},
-    {"id": 2, "title": "Wireless mouse"},
-])
-
-result = index.search("keyboard")
-for hit in result["hits"]:
-    print(hit["title"])
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { MeiliSearch } from "meilisearch";
-
-const client = new MeiliSearch({ host: "http://localhost:7700", apiKey: "masterKey" });
-const index = client.index("products");
-
-await index.addDocuments([
-  { id: 1, title: "Mechanical keyboard" },
-  { id: 2, title: "Wireless mouse" },
-]);
-
-const result = await index.search("keyboard");
-for (const hit of result.hits) console.log(hit.title);
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use meilisearch_sdk::client::Client;
-
-let client = Client::new("http://localhost:7700", Some("masterKey"))?;
-let index = client.index("products");
-index.add_documents(&[
-    serde_json::json!({"id": 1, "title": "Mechanical keyboard"}),
-    serde_json::json!({"id": 2, "title": "Wireless mouse"}),
-], Some("id")).await?;
-
-let result = index.search().with_query("keyboard").execute::<serde_json::Value>().await?;
-for hit in result.hits {
-    println!("{:?}", hit.result["title"]);
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-client := meilisearch.New("http://localhost:7700", meilisearch.WithAPIKey("masterKey"))
-index := client.Index("products")
-
-docs := []map[string]any{
-    {"id": 1, "title": "Mechanical keyboard"},
-    {"id": 2, "title": "Wireless mouse"},
-}
-_, _ = index.AddDocuments(docs, nil)
-
-res, _ := index.Search("keyboard", &meilisearch.SearchRequest{})
-for _, hit := range res.Hits {
-    log.Println(hit)
-}
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

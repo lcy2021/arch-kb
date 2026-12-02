@@ -14,7 +14,7 @@ impl:
   go: { lib: "caarlos0/env", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
@@ -23,7 +23,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 
 ## 为什么要用
 
-- **一份代码,多处运行**:同一个构建产物(见 [容器化](/ops/containers/))能跑在开发、测试、生产。
+- **一份代码,多处运行**:同一个构建产物能跑在开发、测试、生产。
 - **安全**:密码、令牌不进代码仓库(见 [密钥管理](/security/secrets-management/))。
 - **改配置不改代码**:调整超时、开关不必重新发布。
 
@@ -54,100 +54,9 @@ import Pipeline from '../../../components/Pipeline.astro';
 - 各环境配置差异太大,"测试能过、生产不行"。尽量让环境只在值上不同,而不是结构上不同。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// appsettings.json: { "Payment": { "BaseUrl": "https://sandbox.example.com", "TimeoutSeconds": 10 } }
-// 生产用环境变量覆盖(双下划线表示层级): Payment__BaseUrl=https://pay.example.com
-public class PaymentOptions
-{
-    public string BaseUrl { get; set; } = "";
-    public int TimeoutSeconds { get; set; } = 10;
-}
-
-builder.Services.AddOptions<PaymentOptions>()
-    .Bind(builder.Configuration.GetSection("Payment"))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();   // 启动时就校验
-
-// 使用:构造函数注入 IOptions<PaymentOptions>
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="APP_")
-
-    database_url: str                      # 必填,缺了启动即报错
-    debug: bool = False
-    timeout_seconds: int = Field(10, ge=1)
-
-settings = Settings()   # 读取 APP_DATABASE_URL 等环境变量
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import "dotenv/config";
-import { z } from "zod";
-
-const settings = z.object({
-  databaseUrl: z.string().min(1),          // 必填,缺了启动即报错
-  debug: z.coerce.boolean().default(false),
-  timeoutSeconds: z.coerce.number().int().min(1).default(10),
-}).parse({
-  databaseUrl: process.env.APP_DATABASE_URL,
-  debug: process.env.APP_DEBUG,
-  timeoutSeconds: process.env.APP_TIMEOUT_SECONDS,
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use figment::{Figment, providers::Env};
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-struct Settings {
-    database_url: String,                  // 必填,缺了启动即报错
-    #[serde(default)]
-    debug: bool,
-    #[serde(default = "default_timeout")]
-    timeout_seconds: u64,
-}
-fn default_timeout() -> u64 { 10 }
-
-let settings: Settings = Figment::new()
-    .merge(Env::prefixed("APP_"))
-    .extract()?;
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import "github.com/caarlos0/env/v11"
-
-type Settings struct {
-    DatabaseURL    string `env:"APP_DATABASE_URL,required"` // 必填
-    Debug          bool   `env:"APP_DEBUG"`
-    TimeoutSeconds int    `env:"APP_TIMEOUT_SECONDS" envDefault:"10"`
-}
-
-cfg, err := env.ParseAs[Settings]()
-if err != nil {
-    log.Fatal(err) // 缺了必需配置则拒绝启动
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 .NET 通过环境变量 `ASPNETCORE_ENVIRONMENT`(或 `DOTNET_ENVIRONMENT`)区分环境,并会额外加载 `appsettings.Production.json` 这类对应文件。开发期的密钥可用 `dotnet user-secrets`,线上使用云厂商的密钥服务。

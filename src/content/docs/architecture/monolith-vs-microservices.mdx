@@ -14,7 +14,7 @@ sidebar:
   order: 1
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
@@ -37,7 +37,7 @@ import Concept from '../../../components/Concept.astro';
 
 1. 起步做**模块化单体**:一个程序,但内部按业务拆成清晰的模块(订单、用户、支付),模块之间只通过明确的接口调用,各管各的数据表。
 2. 出现真实信号再拆:某模块需要独立扩容、团队多到互相阻塞、某模块需要不同技术栈。
-3. 拆的时候一次拆一个、从边界最清晰的模块开始;服务间调用要加 [超时与重试](/api/timeouts-retries/),重试配合 [幂等性](/api/idempotency/);异步协作用 [消息队列](/middleware/message-queue/);用 [容器](/ops/containers/) 部署。
+3. 拆的时候一次拆一个、从边界最清晰的模块开始;服务间调用要加 [超时与重试](/api/timeouts-retries/),重试配合 [幂等性](/api/idempotency/);异步协作用 [消息队列](/middleware/message-queue/);用 [CI/CD](/ops/ci-cd/) 自动化部署。
 
 <Pipeline
   title="要不要拆成微服务"
@@ -55,71 +55,9 @@ import Concept from '../../../components/Concept.astro';
 **分布式单体**:拆成了多个服务,却仍共用同一个数据库、必须一起发布。得到微服务所有的麻烦,却没有它的好处。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```text
-# 模块化单体:一个解决方案,按业务分项目
-MyShop.sln
-├─ MyShop.Web          # ASP.NET Core 入口,只做组装
-├─ MyShop.Orders       # 订单模块(自己的实体、服务)
-├─ MyShop.Users        # 用户模块
-└─ MyShop.Payments     # 支付模块
-# 模块间只依赖对方公开的接口,不直接访问对方的数据表
-```
-</TabItem>
-<TabItem label="Python">
-```text
-# 模块化单体:一个项目,按业务分包
-myshop/
-├─ main.py             # FastAPI 入口,只做组装
-├─ orders/             # 订单模块(models、service、router)
-├─ users/              # 用户模块
-└─ payments/           # 支付模块
-# 模块间只调用对方暴露的函数/接口,不直接读写对方的表
-# Django 则对应为一个项目下的多个 app
-```
-</TabItem>
-<TabItem label="TypeScript">
-```text
-# 模块化单体:一个仓库,按业务分 NestJS Module
-myshop/
-├─ src/main.ts           # Nest 入口,只做组装
-├─ src/orders/           # 订单模块(entity、service、controller)
-├─ src/users/            # 用户模块
-└─ src/payments/         # 支付模块
-# 模块间只依赖对方公开的接口,不直接访问对方的数据表
-```
-</TabItem>
-<TabItem label="Rust">
-```text
-# 模块化单体:一个 crate,按业务分模块
-myshop/
-├─ src/main.rs           # 入口,只做组装
-├─ src/orders/           # 订单模块(model、service、handler)
-├─ src/users/            # 用户模块
-└─ src/payments/         # 支付模块
-# 模块间只依赖对方公开的接口,不直接访问对方的数据表
-```
-</TabItem>
-<TabItem label="Go">
-```text
-# 模块化单体:一个模块,按业务分包
-myshop/
-├─ cmd/api/main.go       # 入口,只做组装
-├─ internal/orders/      # 订单模块(model、service、handler)
-├─ internal/users/       # 用户模块
-└─ internal/payments/    # 支付模块
-# 模块间只调用对方暴露的函数/接口,不直接读写对方的表
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

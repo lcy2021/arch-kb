@@ -14,7 +14,7 @@ impl:
   go: { lib: "sentry-go", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -31,7 +31,7 @@ import Sequence from '../../../components/Sequence.astro';
 ## 和日志、监控的区别
 
 - [日志](/ops/logging/) 记录"发生了什么",量大,需要主动去查。
-- [指标监控](/ops/metrics-monitoring/) 告诉你"整体是否异常",如错误率上升。
+- 整体指标与告警告诉你"系统是否异常",如错误率上升。
 - **错误追踪**告诉你"具体是哪段代码、哪个异常、多少人受影响",并主动通知。
 
 三者互补,不是替代关系。
@@ -70,84 +70,9 @@ import Sequence from '../../../components/Sequence.astro';
 - **没人看**:接入后无人定期处理,等于没接。要指定负责人,定期清理。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 需要 Sentry.AspNetCore 包
-builder.WebHost.UseSentry(o =>
-{
-    o.Dsn = builder.Configuration["Sentry:Dsn"];
-    o.Environment = builder.Environment.EnvironmentName;
-    o.SendDefaultPii = false;   // 不自动发送个人信息
-    o.TracesSampleRate = 0.1;   // 性能采样 10%,可选
-});
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import os
-import sentry_sdk
-
-sentry_sdk.init(
-    dsn=os.environ["SENTRY_DSN"],
-    environment=os.getenv("APP_ENV", "development"),
-    release=os.getenv("APP_VERSION"),
-    send_default_pii=False,     # 不自动发送个人信息
-    traces_sample_rate=0.1,     # 性能采样 10%,可选
-)
-# 在 FastAPI、Django、Flask 中,初始化后未处理异常会被自动捕获
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import * as Sentry from "@sentry/node";
-
-Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  environment: process.env.APP_ENV ?? "development",
-  release: process.env.APP_VERSION,
-  sendDefaultPii: false,     // 不自动发送个人信息
-  tracesSampleRate: 0.1,     // 性能采样 10%,可选
-});
-// Nest / Express / Fastify 接入后,未处理异常会被自动捕获
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-let _guard = sentry::init((
-    std::env::var("SENTRY_DSN").ok(),
-    sentry::ClientOptions {
-        environment: std::env::var("APP_ENV").ok().map(Into::into),
-        release: std::env::var("APP_VERSION").ok().map(Into::into),
-        send_default_pii: false,   // 不自动发送个人信息
-        traces_sample_rate: 0.1,   // 性能采样 10%,可选
-        ..Default::default()
-    },
-));
-// _guard 在 main 结束时刷新未发送事件
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import "github.com/getsentry/sentry-go"
-
-err := sentry.Init(sentry.ClientOptions{
-    Dsn:              os.Getenv("SENTRY_DSN"),
-    Environment:      os.Getenv("APP_ENV"),
-    Release:          os.Getenv("APP_VERSION"),
-    SendDefaultPII:   false, // 不自动发送个人信息
-    TracesSampleRate: 0.1,   // 性能采样 10%,可选
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 各 SDK 的初始化方式和选项名会随版本演进,安装后请以官方文档为准。

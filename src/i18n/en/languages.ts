@@ -92,7 +92,7 @@ export const en: Record<'py' | 'cs' | 'rs' | 'go' | 'ts', any> = {
 		},
 		toolchain: 'go toolchain (modules), gofmt, golangci-lint, go test (with -race), govulncheck',
 		gates: [
-			{ name: 'format', cmd: 'test -z "$(gofmt -l .)"' },
+			{ name: 'format (output must be empty)', cmd: 'gofmt -l .', ciCmd: 'test -z "$(gofmt -l .)"' },
 			{ name: 'vet', cmd: 'go vet ./...' },
 			{ name: 'lint', cmd: 'golangci-lint run' },
 			{ name: 'tests (with race detector)', cmd: 'go test -race ./...' },

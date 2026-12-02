@@ -177,19 +177,7 @@ export const en: Record<
   },
 
   // ---------- data ----------
-  'data/backup-recovery': {
-    title: 'Backup and recovery',
-    description: 'Back up the database regularly and actually rehearse restoring it, so you do not discover there is no usable backup only after an accidental deletion, hardware failure, or ransomware attack.',
-    oneLiner: 'Keep a copy of the database on a schedule, and regularly verify that the copy can really be restored.',
-    withoutIt: 'After accidental deletion, hardware failure, or ransomware encryption, you find there is no backup, or the backup is corrupt or long out of date, and business data is lost permanently.',
-    impl: {
-      csharp: { lib: 'Built-in database backup (SQL Server BACKUP / pg_dump, etc.) or automatic backups from a cloud database', note: 'Backups happen at the database layer, independent of the application language' },
-      python: { lib: 'pg_dump / mysqldump or automatic cloud database backups, schedulable with scripts', note: 'Also independent of the language' },
-      typescript: { lib: "dump + (Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "dump + (Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "dump + (Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
+  
   'data/connection-pool': {
     title: 'Connection pooling',
     description: 'A connection pool opens database connections in advance and reuses them, avoiding the slowdown of reconnecting on every request and "too many connections" errors under heavy traffic.',
@@ -254,32 +242,7 @@ export const en: Record<
       go: { lib: "sqlc", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
-  'data/read-write-split': {
-    title: 'Read/write splitting and replication',
-    description: 'The primary handles writes and replicas share the reads, relieving database load when reads dominate; also covers the problems caused by replication lag.',
-    oneLiner: 'Add several database copies: one "primary" handles writes only, and several "replicas" sync data automatically and handle reads only, sharing the query load.',
-    withoutIt: 'When reads far outnumber writes, a single database is overwhelmed by queries, slows down, or even goes down; and if the primary fails, there is no ready standby.',
-    impl: {
-      csharp: { lib: 'EF Core with two DbContexts (read/write) or a database proxy', note: 'No built-in automatic routing; you must separate read and write connections yourself' },
-      python: { lib: 'SQLAlchemy with two engines; Django\'s DATABASE_ROUTERS', note: 'Django has a built-in multi-database routing mechanism' },
-      typescript: { lib: "/ PrismaClient, @prisma/extension-read-replicas", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "SQLx ,", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "*sql.DB,", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
-  'data/sharding': {
-    title: 'Sharding',
-    description: 'Split a huge table across multiple databases or tables by a rule (such as user ID). Explains when it is actually needed, since doing it too early only adds complexity.',
-    oneLiner: 'When a table grows too large for one database to hold or query, split the data into pieces by a rule (such as user ID) and store them separately.',
-    withoutIt: 'Once data growth hits the limit of a single machine, neither writes nor queries can be fixed by adding resources, and the system cannot scale further. But doing it while data is still small only adds needless complexity.',
-    impl: {
-      csharp: { lib: 'No unified solution: pick connections by shard key yourself, or use built-in database partitioning / a distributed database', note: 'In most cases prefer the database\'s native partitioning' },
-      python: { lib: 'No unified solution: route across multiple SQLAlchemy engines yourself, or use database partitioning / a distributed database', note: 'Django can implement it with multi-database routing' },
-      typescript: { lib: "( SQL),Prisma / Drizzle", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "( SQL),SQLx", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "(goose SQL),sqlc", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
+  
   'data/transactions': {
     title: 'Transactions and isolation levels',
     description: 'Bundle multi-step database operations into one unit that either fully succeeds or is fully rolled back, preventing lost money in transfers and overselling of stock.',
@@ -387,19 +350,6 @@ export const en: Record<
       go: { lib: "redis/go-redis", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
-  'middleware/reverse-proxy-gateway': {
-    title: 'Reverse proxy and API gateway',
-    description: 'Sit in front of applications to handle HTTPS, rate limiting, and routing in one place, so the applications doing the real work are not directly exposed to the public internet.',
-    oneLiner: 'All external requests reach a "front desk" first, which handles certificates, rate limiting, and routing before passing requests to the application that does the real work.',
-    withoutIt: 'Every application handles HTTPS, rate limiting, and CORS on its own, so configuration is scattered and error-prone; application ports are exposed directly to the public internet, widening the attack surface.',
-    impl: {
-      csharp: { lib: 'Nginx / Caddy in front; YARP (.NET reverse proxy library)', note: 'Nginx or a cloud load balancer is usually still placed in front of Kestrel' },
-      python: { lib: 'Nginx / Caddy in front; uvicorn / gunicorn behind', note: 'Python application servers should not face the public internet directly' },
-      typescript: { lib: "Nginx(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "Nginx(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "Nginx(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
   'middleware/search-engine': {
     title: 'Search engine',
     description: 'A search engine built for full-text search, relevance ranking, and fault tolerance, faster than LIKE full-table scans and able to handle typos and synonyms.',
@@ -438,32 +388,6 @@ export const en: Record<
       typescript: { lib: "zod + dotenv", note: "Same source as the home-page components; tweak for your framework" },
       rust: { lib: "figment envy", note: "Same source as the home-page components; tweak for your framework" },
       go: { lib: "caarlos0/env", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
-  'ops/containers': {
-    title: 'Containerization (Docker and docker compose)',
-    description: 'Package a program and the runtime environment it needs into one standard bundle that runs the same everywhere.',
-    oneLiner: 'Pack a program together with the runtime environment it depends on into a "shipping container" that runs the same way on any machine.',
-    withoutIt: '"It works on my machine" becomes a catchphrase: small differences between development, test, and production cause strange problems, and new teammates spend a whole day setting up their environment.',
-    impl: {
-      csharp: { lib: 'Docker + official Microsoft .NET images (mcr.microsoft.com/dotnet/*)', note: 'Use the SDK image to build and the aspnet image to run' },
-      python: { lib: 'Docker + official python images (python:3.12-slim, etc.)', note: 'With many dependencies, pin versions with uv or pip' },
-      typescript: { lib: "Docker Compose(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "Docker Compose(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "Docker Compose(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
-  'ops/deployment-strategies': {
-    title: 'Deployment strategies',
-    description: 'Use rolling, blue-green, and canary releases, feature flags, and rollback to ship new versions safely in batches that are observable and reversible.',
-    oneLiner: 'Instead of swapping in the new version for everyone at once, release it in batches that are observable and reversible.',
-    withoutIt: 'Every release is a gamble: when the new version has a problem, all users suffer at the same time, and rolling back to the old version takes a long time.',
-    impl: {
-      csharp: { lib: 'Kubernetes / cloud platform deployment + Microsoft.FeatureManagement', note: 'The platform provides deployment strategies; feature flags can use the official library' },
-      python: { lib: 'Kubernetes / cloud platform deployment + hand-written flags or Unleash / OpenFeature clients', note: 'Python has no unified mainstream feature flag library yet' },
-      typescript: { lib: "( )(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "( )(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "( )(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'ops/error-tracking': {
@@ -505,19 +429,6 @@ export const en: Record<
       go: { lib: "log/slog", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
-  'ops/metrics-monitoring': {
-    title: 'Metrics, monitoring, and alerting',
-    description: 'Continuously record metrics such as request volume, error rate, and response time and chart them, alerting automatically on anomalies, so users are no longer the first to discover outages.',
-    oneLiner: 'Continuously record numbers such as request volume, error rate, and response time as charts, and automatically notify the on-call person when something is abnormal.',
-    withoutIt: 'When the service slows down or goes down, users are the first to notice, and you cannot say when it started or whether it is getting worse.',
-    impl: {
-      csharp: { lib: 'OpenTelemetry .NET (Prometheus exporter) / prometheus-net', note: 'You can also produce metrics with the built-in System.Diagnostics.Metrics' },
-      python: { note: 'Ready-made integration packages exist for both FastAPI and Django' },
-      typescript: { lib: "prom-client, OpenTelemetry", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "prometheus crate, opentelemetry", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "prometheus/client_golang", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
   'ops/testing-strategy': {
     title: 'Testing strategy',
     description: 'Use three layers of tests (unit, integration, end-to-end) to make sure code changes do not break things, at a reasonable cost.',
@@ -529,19 +440,6 @@ export const en: Record<
       typescript: { lib: "Vitest( Jest), vi.fn /", note: "Same source as the home-page components; tweak for your framework" },
       rust: { lib: "cargo test", note: "Same source as the home-page components; tweak for your framework" },
       go: { lib: "testing( ), testify", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
-  'ops/tracing': {
-    title: 'Distributed tracing and OpenTelemetry',
-    description: 'Record an "itinerary" for every request, tracking its full path through multiple services and databases and the time spent at each step, to quickly locate where it is slow.',
-    oneLiner: 'Give each request an "itinerary" recording which services and databases it passed through and how long each stop took.',
-    withoutIt: 'A user says "placing an order is slow", and facing ten services and three databases, you can only guess which link is slow one by one, and troubleshooting can take hours.',
-    impl: {
-      csharp: { note: 'Tracing is stable, and ASP.NET Core and HttpClient have ready-made instrumentation packages' },
-      python: { lib: 'opentelemetry-sdk + various instrumentation packages', note: 'Tracing is stable, but automatic instrumentation packages are still iterating' },
-      typescript: { lib: "@opentelemetry/sdk-node instrumentation", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "opentelemetry + opentelemetry-otlp( tracing-opentelemetry )", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "go.opentelemetry.io/otel otelhttp instrumentation", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
 
@@ -559,32 +457,7 @@ export const en: Record<
       go: { lib: "ristretto otter;sync.Map", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
-  'performance/cdn': {
-    title: 'CDN and static asset caching',
-    description: 'Distribute rarely changing files such as images and scripts to the node closest to the user, so distant users load faster and origin bandwidth is relieved.',
-    oneLiner: 'Open many "branches" across the country or even the world, so users fetch goods from the nearest branch instead of going to the central warehouse every time.',
-    withoutIt: 'All users download images and scripts from your single server, so distant users load slowly, and heavy traffic saturates the server bandwidth.',
-    impl: {
-      csharp: { lib: 'UseStaticFiles + Cache-Control headers; the CDN is a cloud service', note: 'The CDN itself is language-agnostic; the app only needs to emit correct cache headers' },
-      python: { lib: 'FastAPI StaticFiles / manually set response headers; the CDN is a cloud service', note: 'Same as above; serving static files from Nginx or object storage is preferred' },
-      typescript: { lib: "CDN(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "CDN(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "CDN(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
-  'performance/load-balancing': {
-    title: 'Load balancing and stateless design',
-    description: 'Spread requests across multiple servers to avoid single points of failure, and let any server handle any request so you can scale out at any time.',
-    oneLiner: 'A "triage nurse" at the door sends people to different windows, and every clerk at every window can handle all kinds of business, so it makes no difference who serves you.',
-    withoutIt: 'When one server cannot cope you can only buy a pricier machine; if it goes down the whole site is unavailable; and after adding machines, users are inexplicably logged out.',
-    impl: {
-      csharp: { lib: 'Nginx / cloud load balancer / YARP; app side: shared Data Protection keys + distributed cache', note: 'The key is that the application is stateless, not any particular library' },
-      python: { lib: 'Nginx / cloud load balancer; app side: external session store (Redis)', note: 'gunicorn with multiple processes also requires statelessness' },
-      typescript: { lib: "Nginx upstream(Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "Nginx upstream(Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "Nginx upstream(Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
+  
 
   // ---------- security ----------
   'security/audit-log': {
@@ -611,19 +484,6 @@ export const en: Record<
       typescript: { lib: "passport + / JWT", note: "Same source as the home-page components; tweak for your framework" },
       rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", note: "Same source as the home-page components; tweak for your framework" },
       go: { lib: "alexedwards/scs", note: "Same source as the home-page components; tweak for your framework" },
-    },
-  },
-  'security/https-tls': {
-    title: 'HTTPS and certificates',
-    description: 'Use HTTPS to encrypt transport and verify the site\'s identity, preventing eavesdropping, tampering, and impersonation on networks such as public Wi-Fi.',
-    oneLiner: 'HTTPS is "HTTP with a lock". Data is encrypted in transit, and a certificate proves that you really are connected to this website.',
-    withoutIt: 'On public networks such as café Wi-Fi, others can see and modify your passwords, cookies, and all data; browsers will also show a "Not secure" warning.',
-    impl: {
-      csharp: { note: 'In production TLS is usually terminated by Nginx or a cloud load balancer' },
-      python: { lib: 'Handled by the reverse proxy (Nginx/Caddy) + Django SECURE_* settings', note: 'Python applications generally do not handle certificates themselves' },
-      typescript: { lib: "Caddy (Node client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
-      rust: { lib: "Caddy (Rust client / crate)", note: "Same source as the home-page components; tweak for your framework" },
-      go: { lib: "Caddy (Go client / SDK)", note: "Same source as the home-page components; tweak for your framework" },
     },
   },
   'security/jwt-session': {

@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 8 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
@@ -58,121 +58,16 @@ import Sequence from '../../../components/Sequence.astro';
 />
 
 <Aside type="caution">
-**长连接占资源**:每个在线用户都占着一条连接,服务器要能扛住并发连接数。**多台服务器**时,用户 A 连在 1 号机,用户 B 连在 2 号机,A 发的消息 2 号机不知道,需要通过 [Redis](/middleware/redis/) 之类的"背板"在机器间转发。反向代理要放行长连接并调大空闲超时,见 [反向代理](/middleware/reverse-proxy-gateway/) 与 [负载均衡](/performance/load-balancing/)。
+**长连接占资源**:每个在线用户都占着一条连接,服务器要能扛住并发连接数。**多台服务器**时,用户 A 连在 1 号机,用户 B 连在 2 号机,A 发的消息 2 号机不知道,需要通过 [Redis](/middleware/redis/) 之类的"背板"在机器间转发。反向代理要放行长连接并调大空闲超时。
 </Aside>
 
 <Aside type="caution">
 连接建立时就要做身份验证,不能默认信任,见 [认证与授权](/security/authn-authz/)。断线重连是常态,客户端要自动重连,服务端要容忍重复消息。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// SignalR:Hub 是"聊天室"
-public class ChatHub : Hub
-{
-    public async Task Send(string user, string message) =>
-        await Clients.All.SendAsync("ReceiveMessage", user, message);
-}
-
-// Program.cs
-builder.Services.AddSignalR();
-app.MapHub<ChatHub>("/chat");
-
-// 在其他代码里主动推送:注入 IHubContext<ChatHub>
-// await hub.Clients.All.SendAsync("ReceiveMessage", "系统", "订单已发货");
-```
-多机部署可接入 Redis 背板(`AddStackExchangeRedis`)。
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import StreamingResponse
-import asyncio
-
-app = FastAPI()
-
-@app.websocket("/ws")
-async def ws_endpoint(ws: WebSocket):
-    await ws.accept()
-    try:
-        while True:
-            text = await ws.receive_text()
-            await ws.send_text(f"收到:{text}")
-    except WebSocketDisconnect:
-        pass
-
-# SSE:服务器单向推送
-async def ticker():
-    for i in range(5):
-        yield f"data: 第{i}次更新\n\n"
-        await asyncio.sleep(1)
-
-@app.get("/events")
-async def events():
-    return StreamingResponse(ticker(), media_type="text/event-stream")
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { createServer } from "node:http";
-import { Server } from "socket.io";
-
-const io = new Server(createServer().listen(3000));
-
-io.use((socket, next) => {                               // 连接时校验身份
-  next();
-});
-io.on("connection", (socket) => {
-  socket.on("chat", (msg: string) => io.emit("chat", msg));
-});
-// 多机部署接入 Redis 适配器:@socket.io/redis-adapter
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use axum::{extract::ws::{Message, WebSocket, WebSocketUpgrade}, response::IntoResponse, routing::get, Router};
-
-async fn ws_handler(ws: WebSocketUpgrade) -> impl IntoResponse {
-    ws.on_upgrade(handle_socket)
-}
-async fn handle_socket(mut socket: WebSocket) {
-    while let Some(Ok(Message::Text(text))) = socket.recv().await {
-        let _ = socket.send(Message::Text(format!("收到:{text}").into())).await;
-    }
-}
-let app = Router::new().route("/ws", get(ws_handler));
-```
-</TabItem>
-<TabItem label="Go">
-```go
-var upgrader = websocket.Upgrader{}
-
-func ws(w http.ResponseWriter, r *http.Request) {
-    c, err := upgrader.Upgrade(w, r, nil)
-    if err != nil {
-        return
-    }
-    defer c.Close()
-    for {
-        _, msg, err := c.ReadMessage()
-        if err != nil {
-            break
-        }
-        c.WriteMessage(websocket.TextMessage, []byte("收到:"+string(msg)))
-    }
-}
-http.HandleFunc("/ws", ws)
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

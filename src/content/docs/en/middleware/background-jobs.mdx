@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 3 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -46,124 +46,13 @@ Two kinds of needs:
   ]}
 />
 
-### Choosing a tool
-
-| Scenario | C# | Python |
-|---|---|---|
-| Simple in-process loop | BackgroundService | APScheduler |
-| Persistent jobs, retries, admin dashboard | Hangfire | Celery (+ Flower for monitoring) |
-| Complex scheduling rules | Quartz.NET | Celery Beat |
-| Lightweight async | Same as above | ARQ (Redis-based, works with asyncio) |
-
 <Aside type="caution">
 **Duplicate runs across instances**: if you deploy three service instances, a scheduled job will fire three times. Use a framework with distributed coordination (Hangfire, Quartz clustering, or a single Celery Beat instance), or grab a [lock](/en/middleware/redis/). The job itself must also be idempotent — see [Idempotency](/en/api/idempotency/).
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 1) Hangfire: fire-and-forget + scheduled
-BackgroundJob.Enqueue<IEmailService>(s => s.SendWelcomeAsync(userId));
-RecurringJob.AddOrUpdate<IReportService>("daily-report",
-    s => s.BuildAsync(), Cron.Daily);
-
-// 2) Built-in BackgroundService: run once a minute
-public class CleanupWorker : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken ct)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
-        while (await timer.WaitForNextTickAsync(ct))
-            { /* cleanup logic */ }
-    }
-}
-// Register: builder.Services.AddHostedService<CleanupWorker>();
-```
-Hangfire needs a storage backend (such as SQL Server or PostgreSQL).
-</TabItem>
-<TabItem label="Python">
-```python
-# Celery: tasks.py
-from celery import Celery
-app = Celery("proj", broker="redis://localhost:6379/0")
-
-@app.task(bind=True, max_retries=3)
-def send_email(self, user_id):
-    ...  # on failure you can retry with self.retry(...)
-
-# Call from a FastAPI endpoint and return immediately
-send_email.delay(user_id)
-
-# APScheduler: in-process scheduling
-from apscheduler.schedulers.background import BackgroundScheduler
-sched = BackgroundScheduler()
-sched.add_job(cleanup, "interval", minutes=5)
-sched.start()
-```
-Start Celery workers with `celery -A tasks worker`, and the scheduler with `celery -A tasks beat`.
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { Queue, Worker } from "bullmq";
-
-const conn = { host: "localhost", port: 6379 };
-const emails = new Queue("emails", { connection: conn });
-
-await emails.add("welcome", { userId });                 // fire-and-forget
-await emails.add("daily-report", {}, {
-  repeat: { pattern: "0 8 * * *" },                      // every day at 08:00
-});
-
-new Worker("emails", async (job) => {
-  if (job.name === "welcome") await sendWelcome(job.data.userId);
-}, { connection: conn, attempts: 3 });
-```
-Deploy workers separately from the web process. With multiple instances, use BullMQ repeat jobs so each machine does not run its own schedule.
-</TabItem>
-<TabItem label="Rust">
-```rust
-use tokio_cron_scheduler::{Job, JobScheduler};
-
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let sched = JobScheduler::new().await?;
-    sched.add(Job::new_async("0 0 8 * * *", |_uuid, _l| {
-        Box::pin(async { build_daily_report().await })
-    })?).await?;
-    sched.start().await?;
-
-    enqueue("email:welcome", user_id).await?;            // fire-and-forget; workers consume
-    tokio::signal::ctrl_c().await?;
-    Ok(())
-}
-```
-In-process schedulers fit a single instance; for multiple instances use Redis/a queue with a lock, or a dedicated scheduler.
-</TabItem>
-<TabItem label="Go">
-```go
-client := asynq.NewClient(asynq.RedisClientOpt{Addr: "localhost:6379"})
-defer client.Close()
-
-payload, _ := json.Marshal(map[string]int{"userId": userID})
-task := asynq.NewTask("email:welcome", payload)
-client.Enqueue(task, asynq.MaxRetry(3))                  // fire-and-forget
-
-mux := asynq.NewServeMux()
-mux.HandleFunc("email:welcome", func(ctx context.Context, t *asynq.Task) error {
-    return sendWelcome(ctx, t.Payload())                 // returning error triggers retry policy
-})
-srv := asynq.NewServer(asynq.RedisClientOpt{Addr: "localhost:6379"}, asynq.Config{Concurrency: 4})
-log.Fatal(srv.Run(mux))
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 
@@ -171,5 +60,5 @@ log.Fatal(srv.Run(mux))
 - [ ] Retry count and intervals are configured, with an alert on final failure
 - [ ] Scheduled jobs do not fire more than once under multi-instance deploy
 - [ ] Job arguments pass IDs rather than large objects; load fresh data when the job runs
-- [ ] Worker processes are deployed and scaled separately from the web process — see [Containers](/en/ops/containers/)
+- [ ] Worker processes are deployed and scaled separately from the web process
 - [ ] Job execution has logs and duration records — see [Logging](/en/ops/logging/)

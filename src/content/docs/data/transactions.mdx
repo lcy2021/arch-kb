@@ -14,7 +14,7 @@ sidebar:
   order: 4
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
@@ -59,103 +59,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 事务跨了多个服务或多个数据库,普通事务管不了,需要别的方案(如消息队列最终一致,见 [消息队列](/middleware/message-queue/))。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// EF Core:一次 SaveChanges 内的所有改动本身就在一个事务中
-// 需要跨多次保存时,手动开启事务
-await using var tx = await db.Database.BeginTransactionAsync();
-try
-{
-    from.Balance -= 100;
-    await db.SaveChangesAsync();
-    to.Balance += 100;
-    await db.SaveChangesAsync();
-    await tx.CommitAsync();
-}
-catch
-{
-    await tx.RollbackAsync();
-    throw;
-}
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# SQLAlchemy 2.0:with 块正常结束自动提交,异常自动回滚
-with Session(engine) as session:
-    with session.begin():
-        from_acc = session.get(Account, from_id)
-        to_acc = session.get(Account, to_id)
-        from_acc.balance -= 100
-        to_acc.balance += 100
-
-# Django 对应写法:
-# from django.db import transaction
-# with transaction.atomic():
-#     ...
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
-
-await prisma.$transaction(async (tx) => {
-  await tx.account.update({
-    where: { id: fromId },
-    data: { balance: { decrement: 100 } },
-  });
-  await tx.account.update({
-    where: { id: toId },
-    data: { balance: { increment: 100 } },
-  });
-}); // 正常结束自动提交,抛错自动回滚
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-let mut tx = pool.begin().await?;
-sqlx::query("UPDATE accounts SET balance = balance - $1 WHERE id = $2")
-    .bind(100)
-    .bind(from_id)
-    .execute(&mut *tx)
-    .await?;
-sqlx::query("UPDATE accounts SET balance = balance + $1 WHERE id = $2")
-    .bind(100)
-    .bind(to_id)
-    .execute(&mut *tx)
-    .await?;
-tx.commit().await?; // 出错不提交,连接归还时自动回滚
-```
-</TabItem>
-<TabItem label="Go">
-```go
-err := db.Transaction(func(tx *gorm.DB) error {
-	var from, to Account
-	if err := tx.First(&from, fromID).Error; err != nil {
-		return err
-	}
-	if err := tx.First(&to, toID).Error; err != nil {
-		return err
-	}
-	from.Balance -= 100
-	to.Balance += 100
-	if err := tx.Save(&from).Error; err != nil {
-		return err
-	}
-	return tx.Save(&to).Error // 返回 nil 提交,返回 error 回滚
-})
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

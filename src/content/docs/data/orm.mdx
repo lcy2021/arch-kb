@@ -14,7 +14,7 @@ sidebar:
   order: 6
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
@@ -49,97 +49,9 @@ import BarChart from '../../../components/BarChart.astro';
 把用户输入直接拼进 SQL 字符串是最危险的写法。无论 ORM 还是原生 SQL,值都应通过**参数**传入。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 预加载关联数据,避免 N+1
-var orders = await db.Orders
-    .Include(o => o.User)
-    .Where(o => o.Status == "Unpaid")
-    .ToListAsync();
-
-// 原生 SQL:插值会被 EF Core 自动转成参数,不是字符串拼接
-var minAmount = 100;
-var big = await db.Orders
-    .FromSql($"SELECT * FROM Orders WHERE Amount > {minAmount}")
-    .ToListAsync();
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from sqlalchemy import select, text
-from sqlalchemy.orm import selectinload
-
-# 预加载关联数据,避免 N+1
-stmt = select(Order).options(selectinload(Order.user)).where(Order.status == "unpaid")
-orders = session.scalars(stmt).all()
-
-# 原生 SQL:用 :name 占位符传参
-rows = session.execute(
-    text("SELECT * FROM orders WHERE amount > :min"), {"min": 100}
-).all()
-```
-Django 对应的预加载是 `select_related` 与 `prefetch_related`。
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
-
-// 预加载关联数据,避免 N+1
-const orders = await prisma.order.findMany({
-  where: { status: "unpaid" },
-  include: { user: true },
-});
-
-// 原生 SQL:Prisma.sql 会参数化,不是字符串拼接
-const minAmount = 100;
-const big = await prisma.$queryRaw`
-  SELECT * FROM orders WHERE amount > ${minAmount}
-`;
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
-
-// 预加载关联数据,避免 N+1
-let orders = order::Entity::find()
-    .filter(order::Column::Status.eq("unpaid"))
-    .find_with_related(user::Entity)
-    .all(db)
-    .await?;
-
-// 原生 SQL:用 $1 占位符传参,不要拼接
-let min_amount = 100;
-let big = sqlx::query("SELECT * FROM orders WHERE amount > $1")
-    .bind(min_amount)
-    .fetch_all(db)
-    .await?;
-```
-</TabItem>
-<TabItem label="Go">
-```go
-// 预加载关联数据,避免 N+1
-var orders []Order
-db.Preload("User").Where("status = ?", "unpaid").Find(&orders)
-
-// 原生 SQL:用 ? 占位符传参,不要拼接
-minAmount := 100
-rows, err := db.Raw("SELECT * FROM orders WHERE amount > ?", minAmount).Rows()
-defer rows.Close()
-
-// sqlc 对应:在 SQL 文件里写命名参数,生成类型安全的 Go 代码
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

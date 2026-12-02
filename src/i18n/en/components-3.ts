@@ -559,47 +559,6 @@ export const en: Record<string, Partial<Opt>> = {
 		cost: 'Free & open source',
 	},
 
-	// ---------- data/sharding ----------
-	'data/sharding/native-partitioning': {
-		name: 'Native database partitioned tables',
-		kind: 'Built into the framework',
-		summary: 'Still one logical table, but the database internally splits it into chunks by time or range, with almost no application code changes.',
-		pros: ['Transparent to the application, and queries still use the same table name', 'With time-based partitions, cleaning or archiving old data just drops whole chunks, which is fast', 'When queries include the partition condition, the database scans only the relevant partitions'],
-		cons: ['Still on one machine, so it cannot break through single-machine capacity and write limits', 'Queries without the partition key scan all partitions and may be slower', 'Primary keys and unique indexes usually must include the partition key, so table design needs forethought'],
-		bestFor: 'Large tables that grow over time, such as logs, ledgers, and orders, where you want easier archiving and speedups.',
-		avoidWhen: 'The bottleneck is single-machine writes or capacity already maxed out, which partitioning cannot solve.',
-		cost: 'Free with the framework',
-	},
-	'data/sharding/app-sharding': {
-		name: 'Application-level sharding',
-		kind: 'Hand-rolled',
-		summary: 'In code, compute from a shard key (such as user ID) which database a row belongs in, and connect to multiple databases yourself.',
-		pros: ['Does not depend on specific middleware, so ordinary databases suffice', 'Sharding rules are fully under your control and can fit the business', 'Truly breaks through single-machine capacity and write limits'],
-		cons: ['Cross-shard joins, aggregate statistics, and transactions all have to be handled yourself, or basically abandoned', 'Auto-increment IDs must be redesigned, and changing shard rules later means moving data at great cost', 'Every developer must understand the sharding rules, and queries missing the shard key cause bugs or slowness'],
-		bestFor: 'Systems where data is naturally isolated by tenant or user and cross-shard queries are rare.',
-		avoidWhen: 'You have not exhausted cheaper measures such as indexes, caching, read/write splitting, and partitioning, or you have many cross-user statistics.',
-		cost: 'Free & open source',
-	},
-	'data/sharding/vitess-citus': {
-		name: 'Sharding middleware (Vitess / Citus)',
-		kind: 'Self-hosted open source',
-		summary: 'A layer on top of your existing database: Vitess targets MySQL and Citus is a PostgreSQL extension; they spread data across multiple nodes and route queries for you.',
-		pros: ['The application still uses ordinary MySQL / PostgreSQL, while the middleware does sharding and routing', 'Keeps the database engine and ecosystem you know', 'Distributes data and load across multiple machines'],
-		cons: ['Complex to deploy and operate, needing a dedicated person who understands clusters', 'Cross-shard transactions and complex JOINs still have limits or performance costs', 'You must choose the shard key first, and a wrong choice is costly to fix later'],
-		bestFor: 'Teams already on MySQL or PostgreSQL whose data has outgrown a single machine and who do not want to switch database engines.',
-		avoidWhen: 'Data volume has not hit the single-machine bottleneck, or the team lacks people to operate a distributed cluster.',
-		cost: 'Free & open source',
-	},
-	'data/sharding/distributed-db': {
-		name: 'Distributed database (TiDB / CockroachDB)',
-		kind: 'Self-hosted open source',
-		summary: 'The database itself is distributed: it automatically splits data into shards across multiple machines and the application uses it like an ordinary database; TiDB is compatible with the MySQL protocol and CockroachDB with the PostgreSQL protocol.',
-		pros: ['Automatic sharding and scaling, so the application layer barely cares about shard rules', 'In most cases supports cross-node transactions and SQL, so the development experience is close to a single-node database', 'Multiple replicas provide built-in high availability, with no data loss if one machine fails'],
-		cons: ['A cluster needs several nodes at least, so resource and operations costs are far higher than a single-node database', 'Although MySQL / PostgreSQL protocol compatible, it is not 100% compatible, so test item by item before migrating', 'Cross-node transactions carry network overhead, so single-operation latency is usually higher than a single-node database'],
-		bestFor: 'Large systems whose data and write volume truly exceed single-machine limits and that want to change little application code.',
-		avoidWhen: 'Data volume is small to medium with plenty of headroom on one database, or the team has no experience operating distributed databases.',
-		cost: 'Free & open source',
-	},
 
 	// ---------- ops/health-check ----------
 	'ops/health-check/framework-healthchecks': {

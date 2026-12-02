@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 6 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -22,9 +22,9 @@ import Sequence from '../../../../components/Sequence.astro';
 
 ## Why use it
 
-- **Stateless application servers**: keeping files off local disk lets you add or remove machines freely — see [Load balancing](/en/performance/load-balancing/).
+- **Stateless application servers**: keeping files off local disk lets you add or remove machines freely.
 - **Cheap, near-unlimited capacity, and high durability**, usually with built-in replicas.
-- **Pair with a [CDN](/en/performance/cdn/)** to deliver images and video to users worldwide.
+- **Pair with a CDN** to deliver images and video to users worldwide.
 - Does not consume the application's bandwidth and memory.
 
 ## How to do it
@@ -57,102 +57,15 @@ import Sequence from '../../../../components/Sequence.astro';
 - Store only the key in the database, not a permanent public URL. For permissions, see [Authentication and authorization](/en/security/authn-authz/).
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// NuGet: AWSSDK.S3
-var s3 = new AmazonS3Client(); // credentials from env vars or a role — never hardcode them
-
-var url = s3.GetPreSignedURL(new GetPreSignedUrlRequest
-{
-    BucketName = "my-bucket",
-    Key = $"uploads/{Guid.NewGuid()}.jpg",
-    Verb = HttpVerb.PUT,
-    Expires = DateTime.UtcNow.AddMinutes(10)
-});
-// Return url to the frontend; the frontend PUTs the file directly
-```
-For S3-compatible services, set `ServiceURL` on `AmazonS3Config`.
-</TabItem>
-<TabItem label="Python">
-```python
-import uuid
-import boto3
-
-s3 = boto3.client("s3")   # credentials from env vars or a role
-
-url = s3.generate_presigned_url(
-    "put_object",
-    Params={"Bucket": "my-bucket", "Key": f"uploads/{uuid.uuid4()}.jpg"},
-    ExpiresIn=600,         # valid for 10 minutes
-)
-# Return url to the frontend; the frontend PUTs the file directly
-```
-For S3-compatible services, pass `endpoint_url` to `boto3.client`.
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { randomUUID } from "node:crypto";
-
-const s3 = new S3Client({});                             // credentials from env vars or a role
-const key = `uploads/${randomUUID()}.jpg`;
-const url = await getSignedUrl(
-  s3,
-  new PutObjectCommand({ Bucket: "my-bucket", Key: key }),
-  { expiresIn: 600 },                                    // valid for 10 minutes
-);
-// Return url to the frontend; the frontend PUTs the file directly
-```
-For S3-compatible services, set `endpoint` and `forcePathStyle` on `S3Client`.
-</TabItem>
-<TabItem label="Rust">
-```rust
-use aws_sdk_s3::presigning::PresigningConfig;
-use std::time::Duration;
-use uuid::Uuid;
-
-let cfg = aws_config::load_from_env().await;             // credentials from env vars or a role
-let s3 = aws_sdk_s3::Client::new(&cfg);
-let key = format!("uploads/{}.jpg", Uuid::new_v4());
-let req = s3.put_object().bucket("my-bucket").key(&key);
-let url = req
-    .presigned(PresigningConfig::expires_in(Duration::from_secs(600))?)
-    .await?;
-// Return url.uri() to the frontend; the frontend PUTs the file directly
-```
-</TabItem>
-<TabItem label="Go">
-```go
-cfg, _ := config.LoadDefaultConfig(ctx)                  // credentials from env vars or a role
-client := s3.NewFromConfig(cfg)
-key := fmt.Sprintf("uploads/%s.jpg", uuid.New())
-
-presign := s3.NewPresignClient(client)
-out, _ := presign.PresignPutObject(ctx, &s3.PutObjectInput{
-    Bucket: aws.String("my-bucket"),
-    Key:    aws.String(key),
-}, func(o *s3.PresignOptions) {
-    o.Expires = 10 * time.Minute                         // valid for 10 minutes
-})
-// Return out.URL to the frontend; the frontend PUTs the file directly
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 
 - [ ] Buckets are private; generate presigned URLs on demand or serve via a controlled CDN
 - [ ] Upload size and file type are limited; scan for malware when needed
 - [ ] Keys are random; the database stores only the key and metadata
-- [ ] Versioning or cross-region backup is enabled — see [Backup and recovery](/en/data/backup-recovery/)
+- [ ] Versioning or cross-region backup is enabled
 - [ ] Lifecycle rules clean up temporary files automatically
 - [ ] Access credentials follow least privilege and are not committed to the repo — see [Secrets management](/en/security/secrets-management/)

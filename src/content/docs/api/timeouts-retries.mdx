@@ -13,7 +13,7 @@ impl:
   go: { lib: "context 超时 + cenkalti/backoff", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
 import Pipeline from '../../../components/Pipeline.astro';
@@ -77,88 +77,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 重试会放大流量。如果每一层服务都重试 3 次,三层调用下来对最底层就是 27 倍压力。通常只在最靠近调用外部的那一层重试。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 安装 Microsoft.Extensions.Http.Resilience
-builder.Services.AddHttpClient("payment", c =>
-        c.BaseAddress = new Uri("https://pay.example.com"))
-    .AddStandardResilienceHandler();
-```
-
-`AddStandardResilienceHandler()` 一行就内置了总超时、重试(指数退避加抖动)、熔断和单次尝试超时。要自定义参数时,可在其 `Configure` 的选项中调整,具体属性以官方文档为准。
-</TabItem>
-<TabItem label="Python">
-```python
-import httpx
-from tenacity import retry, stop_after_attempt, wait_random_exponential, retry_if_exception_type
-
-@retry(
-    stop=stop_after_attempt(3),
-    wait=wait_random_exponential(multiplier=1, max=10),   # 指数退避 + 随机抖动
-    retry=retry_if_exception_type(httpx.TransportError),
-)
-def call_payment():
-    r = httpx.get("https://pay.example.com/status", timeout=3.0)  # 设超时
-    r.raise_for_status()
-    return r.json()
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { ExponentialBackoff, handleAll, retry, timeout, TimeoutStrategy, wrap } from "cockatiel";
-
-const policy = wrap(
-  retry(handleAll, { maxAttempts: 3, backoff: new ExponentialBackoff() }), // 指数退避
-  timeout(3000, TimeoutStrategy.Aggressive),                               // 单次超时
-);
-
-async function callPayment() {
-  return policy.execute(async () => {
-    const r = await fetch("https://pay.example.com/status");
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.json();
-  });
-}
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use std::time::Duration;
-use tower::ServiceBuilder;
-
-let client = ServiceBuilder::new()
-    .timeout(Duration::from_secs(3))     // 单次尝试超时
-    .retry(RetryTransient::new(3))       // 仅重试可自愈错误,退避写在 Policy 里
-    .service(http_client);
-```
-</TabItem>
-<TabItem label="Go">
-```go
-ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second) // 设超时
-defer cancel()
-
-op := func() error {
-    req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://pay.example.com/status", nil)
-    resp, err := http.DefaultClient.Do(req)
-    if err != nil {
-        return err
-    }
-    defer resp.Body.Close()
-    return nil
-}
-b := backoff.WithContext(backoff.NewExponentialBackOff(), ctx) // 指数退避
-err := backoff.Retry(op, backoff.WithMaxRetries(b, 3))
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 `httpx` 默认超时是 5 秒;`requests` 库则默认没有超时,必须显式传 `timeout=`。Python 的熔断可引入 pybreaker 等第三方库,成熟度不如 .NET 的 Resilience 方案,选用前请评估。

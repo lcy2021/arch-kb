@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 6 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -22,9 +22,9 @@ import Sequence from '../../../components/Sequence.astro';
 
 ## 为什么要用
 
-- **应用服务器无状态**:文件不放本机,应用才能随意增减机器,见 [负载均衡](/performance/load-balancing/)。
+- **应用服务器无状态**:文件不放本机,应用才能随意增减机器。
 - **便宜、几乎无限容量、高持久性**,通常自带多副本。
-- **配合 [CDN](/performance/cdn/)** 把图片视频分发给全球用户。
+- **配合 CDN** 把图片视频分发给全球用户。
 - 不占应用的带宽和内存。
 
 ## 怎么做
@@ -57,102 +57,15 @@ import Sequence from '../../../components/Sequence.astro';
 - 数据库里只存 key,不要存永久的完整公开链接。权限见 [认证与授权](/security/authn-authz/)。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// NuGet: AWSSDK.S3
-var s3 = new AmazonS3Client(); // 凭证来自环境变量或角色,不要写死在代码里
-
-var url = s3.GetPreSignedURL(new GetPreSignedUrlRequest
-{
-    BucketName = "my-bucket",
-    Key = $"uploads/{Guid.NewGuid()}.jpg",
-    Verb = HttpVerb.PUT,
-    Expires = DateTime.UtcNow.AddMinutes(10)
-});
-// 把 url 返回给前端,前端直接 PUT 文件
-```
-S3 兼容服务需在 `AmazonS3Config` 里设置 `ServiceURL`。
-</TabItem>
-<TabItem label="Python">
-```python
-import uuid
-import boto3
-
-s3 = boto3.client("s3")   # 凭证来自环境变量或角色
-
-url = s3.generate_presigned_url(
-    "put_object",
-    Params={"Bucket": "my-bucket", "Key": f"uploads/{uuid.uuid4()}.jpg"},
-    ExpiresIn=600,         # 10 分钟有效
-)
-# 把 url 返回给前端,前端直接 PUT 文件
-```
-S3 兼容服务可在 `boto3.client` 中传入 `endpoint_url`。
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { randomUUID } from "node:crypto";
-
-const s3 = new S3Client({});                             // 凭证来自环境变量或角色
-const key = `uploads/${randomUUID()}.jpg`;
-const url = await getSignedUrl(
-  s3,
-  new PutObjectCommand({ Bucket: "my-bucket", Key: key }),
-  { expiresIn: 600 },                                    // 10 分钟有效
-);
-// 把 url 返回给前端,前端直接 PUT 文件
-```
-S3 兼容服务在 `S3Client` 里设置 `endpoint` 与 `forcePathStyle`。
-</TabItem>
-<TabItem label="Rust">
-```rust
-use aws_sdk_s3::presigning::PresigningConfig;
-use std::time::Duration;
-use uuid::Uuid;
-
-let cfg = aws_config::load_from_env().await;             // 凭证来自环境变量或角色
-let s3 = aws_sdk_s3::Client::new(&cfg);
-let key = format!("uploads/{}.jpg", Uuid::new_v4());
-let req = s3.put_object().bucket("my-bucket").key(&key);
-let url = req
-    .presigned(PresigningConfig::expires_in(Duration::from_secs(600))?)
-    .await?;
-// 把 url.uri() 返回给前端,前端直接 PUT 文件
-```
-</TabItem>
-<TabItem label="Go">
-```go
-cfg, _ := config.LoadDefaultConfig(ctx)                  // 凭证来自环境变量或角色
-client := s3.NewFromConfig(cfg)
-key := fmt.Sprintf("uploads/%s.jpg", uuid.New())
-
-presign := s3.NewPresignClient(client)
-out, _ := presign.PresignPutObject(ctx, &s3.PutObjectInput{
-    Bucket: aws.String("my-bucket"),
-    Key:    aws.String(key),
-}, func(o *s3.PresignOptions) {
-    o.Expires = 10 * time.Minute                         // 10 分钟有效
-})
-// 把 out.URL 返回给前端,前端直接 PUT 文件
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 
 - [ ] 桶为私有,按需生成预签名链接或通过 CDN 受控访问
 - [ ] 限制上传大小和文件类型,必要时做病毒扫描
 - [ ] 用随机 key,数据库只存 key 和元数据
-- [ ] 开启版本控制或跨区域备份,见 [备份与恢复](/data/backup-recovery/)
+- [ ] 开启版本控制或跨区域备份
 - [ ] 配置生命周期规则,自动清理临时文件
 - [ ] 访问凭证最小权限,不写入代码仓库,见 [密钥管理](/security/secrets-management/)

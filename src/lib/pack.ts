@@ -3,7 +3,7 @@
 // 双语:所有生成文本用 t('中文', 'English') 就地并排,修改时请同步两边。
 //
 // 分工:
-//  - AGENTS.md          每次对话都会加载:栈、命令、红线(架构约束),保持克制
+//  - AGENTS.md          每次对话都会加载:栈、红线(架构约束),保持克制
 //  - docs/architecture  选型决策记录(理由 / 代价 / 备选)与实施分期
 //  - skills             按需加载的"怎么做"清单(新增接口、数据库迁移、安全审查、完成前检查)
 //  - .cursor/rules      仅 Cursor:常驻架构约束 + 按需 skill 的 .mdc 规则
@@ -82,20 +82,18 @@ function shape(c: PackCtx): Shape {
 	const both = be && fe;
 	return { be, ui, fe, beDir: both ? 'backend' : '.', feDir: both ? 'frontend' : '.', fwId: c.state[FW]?.opt ?? null };
 }
-const inDir = (dir: string, cmd: string) => (dir === '.' ? cmd : `cd ${dir} && ${cmd}`);
-
-// ───────── 命令与门禁 ─────────
-interface Gate { name: string; cmd: string; dir: string; fe?: boolean }
+// ───────── 命令与门禁(仅用于生成 CI;不写入 AGENTS.md) ─────────
+interface PackGate { name: string; cmd: string; ciCmd?: string; dir: string; fe?: boolean }
 function archGateOf(c: PackCtx, sh: Shape) {
 	const ag = L(c).archGate;
 	if (!sh.be || !ag || !on(c, LAYERED)) return null;
 	if (ag.fws && !(sh.fwId && ag.fws.includes(sh.fwId))) return null;
 	return ag;
 }
-function gates(c: PackCtx): Gate[] {
+function gates(c: PackCtx): PackGate[] {
 	const sh = shape(c);
 	const t = T(c);
-	const g: Gate[] = [];
+	const g: PackGate[] = [];
 	if (sh.be) {
 		const tag = sh.ui === 'builtin' ? t('应用', 'App ') : t('后端', 'Backend ');
 		const list = [...L(c).gates];
@@ -104,30 +102,11 @@ function gates(c: PackCtx): Gate[] {
 			const at = list.findIndex((x) => /测试|构建|\b(test|build)/i.test(x.name));
 			list.splice(at < 0 ? list.length : at, 0, ag.gate);
 		}
-		for (const x of list) g.push({ name: `${tag}${x.name}`, cmd: x.cmd, dir: sh.beDir });
+		for (const x of list) g.push({ name: `${tag}${x.name}`, cmd: x.cmd, ciCmd: x.ciCmd, dir: sh.beDir });
 	}
-	if (sh.fe) for (const x of NODE_OF(c).gates) g.push({ name: `${t('前端', 'Frontend ')}${x.name}`, cmd: x.cmd, dir: sh.feDir, fe: true });
+	if (sh.fe) for (const x of NODE_OF(c).gates) g.push({ name: `${t('前端', 'Frontend ')}${x.name}`, cmd: x.cmd, ciCmd: x.ciCmd, dir: sh.feDir, fe: true });
 	return g;
 }
-function runCmd(c: PackCtx): Gate[] {
-	const sh = shape(c);
-	const t = T(c);
-	const NODE = NODE_OF(c);
-	const r: Gate[] = [];
-	if (sh.be) {
-		const lang = L(c);
-		r.push({ name: t('安装依赖', 'Install dependencies'), cmd: lang.install, dir: sh.beDir });
-		const run = (sh.fwId && lang.runByFw?.[sh.fwId]) ?? lang.run;
-		if (run) r.push({ name: sh.ui === 'builtin' ? t('启动应用', 'Start the app') : t('启动后端', 'Start the backend'), cmd: run, dir: sh.beDir });
-	}
-	if (sh.fe) {
-		r.push({ name: t('安装前端依赖', 'Install frontend dependencies'), cmd: NODE.install, dir: sh.feDir });
-		r.push({ name: t('启动前端', 'Start the frontend'), cmd: NODE.run, dir: sh.feDir });
-	}
-	return r;
-}
-const fmtCmds = (gs: Gate[]) => gs.map((g) => `${inDir(g.dir, g.cmd)}    # ${g.name}`);
-
 // ───────── 技术栈 ─────────
 function stackLines(c: PackCtx): string[] {
 	const out: string[] = [];
@@ -212,16 +191,10 @@ function buildAgents(c: PackCtx): string {
 	o.push(t('## 项目', '## Project'), c.desc || t('待补充', 'To be filled in'), '');
 	o.push(t('## 技术栈', '## Tech stack'), ...stackLines(c), '');
 	const lay = layoutLines(c);
-	const cmds = runCmd(c);
-	const gs = gates(c);
-	o.push(t('## 仓库结构与命令', '## Repository layout and commands'));
+	o.push(t('## 仓库结构', '## Repository layout'));
 	if (lay.length) o.push(...lay);
-	if (cmds.length || gs.length) {
-		o.push('', '```bash', ...fmtCmds(cmds), ...fmtCmds(gs), '```');
-		o.push(t('以上命令以仓库实际情况为准;若不一致,先修正本节,再继续开发。', 'The commands above must match the actual repository. If they do not, fix this section before continuing development.'));
-	} else {
-		o.push(t('由 AI 根据仓库实际情况补全安装、启动、测试、构建命令,并保证真实可用。', 'The AI must fill in the install, start, test, and build commands based on the actual repository, and verify that they work.'));
-	}
+	else o.push(t('由 AI 根据仓库实际情况补充目录树与一次典型请求的路径。', 'The AI must fill in the directory tree and the path of a typical request based on the actual repository.'));
+	o.push(t('安装、启动、测试、构建等命令以仓库脚本与 CI 为准,不要在本文臆造。', 'Install, start, test, and build commands come from the repository scripts and CI; do not invent them here.'));
 	if (sh.be) {
 		const lang = L(c);
 		if (on(c, LAYERED) && !archGateOf(c, sh) && lang.archNote) o.push(lang.archNote);
@@ -337,7 +310,7 @@ function skillDefs(c: PackCtx): SkillDef[] {
 					t('4. 在测试库上从空库与"上一版本"两种起点各执行一遍迁移。', '4. On a test database, run the migration from both an empty database and the previous version.'),
 					t('5. 大表加索引使用不阻塞写入的方式(如 PostgreSQL 的 CONCURRENTLY),并说明预计耗时。', '5. Add indexes on large tables in a way that does not block writes (for example CONCURRENTLY in PostgreSQL), and state the expected duration.'),
 					t('6. 迁移文件提交后不再修改;出错用新迁移修复。', '6. Never edit a migration file after it is committed; fix mistakes with a new migration.'), '');
-				const items = slugBlock(c, ['data/orm', 'data/migrations', 'data/indexing', 'data/transactions', 'data/connection-pool', 'data/backup-recovery']);
+				const items = slugBlock(c, ['data/orm', 'data/migrations', 'data/indexing', 'data/transactions', 'data/connection-pool']);
 				if (items.length) o.push(t('## 相关约束(见 AGENTS.md「架构约束」)', '## Related constraints (see AGENTS.md "Architecture constraints")'), ...items, '');
 				return o.join('\n');
 			},
@@ -360,7 +333,7 @@ function skillDefs(c: PackCtx): SkillDef[] {
 					t('- 所有外部输入是否校验;是否存在字符串拼接 SQL、命令或路径。', '- Is all external input validated, and is any SQL, command, or path built by string concatenation?'),
 					t('- 日志、错误信息、响应中是否出现密码、令牌、密钥或个人敏感信息。', '- Do logs, error messages, or responses expose passwords, tokens, keys, or personal sensitive data?'),
 					t('- 新增依赖是否必要、是否在维护、是否有已知漏洞。', '- Is each new dependency necessary, maintained, and free of known vulnerabilities?'), '');
-				const items = slugBlock(c, ['security/authn-authz', 'security/password-hashing', 'security/jwt-session', 'security/oauth-sso', 'security/rbac', 'security/web-attacks', 'security/secrets-management', 'security/audit-log', 'security/https-tls', 'api/validation', 'api/rate-limiting', 'middleware/object-storage']);
+				const items = slugBlock(c, ['security/authn-authz', 'security/password-hashing', 'security/jwt-session', 'security/oauth-sso', 'security/rbac', 'security/web-attacks', 'security/secrets-management', 'security/audit-log', 'api/validation', 'api/rate-limiting', 'middleware/object-storage']);
 				if (items.length) o.push(t('## 相关约束(见 AGENTS.md「架构约束」)', '## Related constraints (see AGENTS.md "Architecture constraints")'), ...items, '');
 				return o.join('\n');
 			},
@@ -374,13 +347,10 @@ function skillDefs(c: PackCtx): SkillDef[] {
 			use: t('宣布完成、提交或开 PR 之前的最后检查', 'Final check before declaring work done, committing, or opening a PR'),
 			description: desc,
 			build: () => {
-				const col = t(':', ': ');
 				const o = fm('definition-of-done', desc);
 				o.push(t('# 完成前检查', '# Definition of done'), '');
 				o.push(t('## 1. 运行验证(必须实际执行,贴出输出)', '## 1. Run verification (must actually execute; paste the output)'));
-				const gs = gates(c);
-				if (gs.length) for (const g of gs) o.push(`- \`${inDir(g.dir, g.cmd)}\`${col}${g.name}`);
-				else o.push(t('- 运行项目的测试与构建命令(见 AGENTS.md)。', '- Run the project test and build commands (see AGENTS.md).'));
+				o.push(t('- 按仓库已有方式验证:优先跑 CI 同款检查,或 README / package 脚本里的测试与构建;不要臆造命令。', '- Verify the way the repository already does: prefer the same checks as CI, or the test and build scripts in the README / package files; do not invent commands.'));
 				o.push('', t('## 2. 核对约束', '## 2. Check constraints'),
 					t('- 本次改动涉及的模块,逐条对照 AGENTS.md「架构约束」与「语言规范」。', '- For each module touched by this change, check every rule in the "Architecture constraints" and "Language conventions" sections of AGENTS.md.'),
 					t('- 是否新增了清单之外的依赖、服务或模块?有则停下来请示。', '- Did you add any dependency, service, or module outside the list? If so, stop and ask first.'),
@@ -447,12 +417,12 @@ function buildCursorRules(c: PackCtx): PackFile[] {
 function buildCi(c: PackCtx): string {
 	const sh = shape(c);
 	const t = T(c);
-	const o: string[] = [t('# 由 AI 工程底座生成的 CI 骨架。action 与工具版本请按需更新,命令以 AGENTS.md 为准。', '# CI skeleton generated by the AI engineering foundation. Update action and tool versions as needed; AGENTS.md is the source of truth for commands.'), 'name: ci', 'on:', '  push:', '    branches: [main]', '  pull_request:', '', 'jobs:'];
-	const job = (name: string, lang: ReturnType<typeof NODE_OF>, dir: string, gs: Gate[]) => {
+	const o: string[] = [t('# 由 AI 工程底座生成的 CI 骨架。action 与工具版本请按需更新。', '# CI skeleton generated by the AI engineering foundation. Update action and tool versions as needed.'), 'name: ci', 'on:', '  push:', '    branches: [main]', '  pull_request:', '', 'jobs:'];
+	const job = (name: string, lang: ReturnType<typeof NODE_OF>, dir: string, gs: PackGate[]) => {
 		const step = (cmd: string) => (dir === '.' ? [`      - run: ${cmd}`] : [`      - run: ${cmd}`, `        working-directory: ${dir}`]);
 		o.push(`  ${name}:`, '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v4', ...lang.ci.setup, ...(lang.ci.extra ?? []));
 		if (lang.ci.install) o.push(...step(lang.ci.install));
-		for (const g of gs) o.push(...step(g.cmd));
+		for (const g of gs) o.push(...step(g.ciCmd ?? g.cmd));
 		o.push('');
 	};
 	if (sh.be) job('backend', L(c), sh.beDir, gates(c).filter((g) => !g.fe));
@@ -480,7 +450,7 @@ function buildBootstrap(c: PackCtx): string {
 		t('确认后:', 'After I confirm:'),
 		t('1. 按 AGENTS.md「实施分期」实施:先 P0,再 P1;P2 不要提前做。', '1. Implement in the phases from AGENTS.md: P0 first, then P1; do not start P2 early.'),
 		t('2. 补齐目录骨架、依赖与配置、`.env.example`、可运行的 CI(已有则核对并合并,不要覆盖现有内容)、各已选模块的最小可运行接入。', '2. Complete the directory skeleton, dependencies and configuration, `.env.example`, a working CI (if one exists, check it and merge rather than overwrite), and a minimal working integration for each selected module.'),
-		t('3. 补全 AGENTS.md 的命令(以实际为准),确认「待定」项后写入技术栈,并在「仓库结构与命令」补充目录树与一次典型请求的路径。', '3. Complete the commands in AGENTS.md (matching reality), record confirmed "TBD" choices in the tech stack, and add the directory tree and the path of a typical request under "Repository layout and commands".'),
+		t('3. 确认「待定」项后写入技术栈,并在「仓库结构」补充目录树与一次典型请求的路径;命令以仓库脚本与 CI 为准。', '3. Record confirmed "TBD" choices in the tech stack, and add the directory tree and the path of a typical request under "Repository layout"; commands come from repository scripts and CI.'),
 		t('4. 每一批改动完成前按 definition-of-done 执行全部检查,并贴出真实输出。', '4. Before finishing each batch of changes, run every check in definition-of-done and paste the real output.'),
 		t('5. 清单之外的模块只指出并说明理由,不要擅自实现;不确定先问我。', '5. For modules outside the list, only point them out and explain why; do not implement them on your own. If unsure, ask me first.'),
 	];
@@ -494,7 +464,7 @@ export function buildPack(c: PackCtx): PackFile[] {
 	const t = T(c);
 	const files: PackFile[] = [];
 	const pre = (d: string) => (d === '.' ? '' : d + '/');
-	files.push({ path: 'AGENTS.md', kind: 'doc', note: t('长期规则:栈、命令、红线、分期', 'Long-term rules: stack, commands, hard limits, phases'), where: isAgentsTool(c.tool) ? t('放在项目根目录。Codex、Cursor 等工具会自动读取。', 'Place in the project root. Tools such as Codex and Cursor read it automatically.') : t('放在项目根目录。Claude Code 会自动读取。', 'Place in the project root. Claude Code reads it automatically.'), text: buildAgents(c) });
+	files.push({ path: 'AGENTS.md', kind: 'doc', note: t('长期规则:栈、红线、分期', 'Long-term rules: stack, hard limits, phases'), where: isAgentsTool(c.tool) ? t('放在项目根目录。Codex、Cursor 等工具会自动读取。', 'Place in the project root. Tools such as Codex and Cursor read it automatically.') : t('放在项目根目录。Claude Code 会自动读取。', 'Place in the project root. Claude Code reads it automatically.'), text: buildAgents(c) });
 
 	const dirs = isAgentsTool(c.tool) ? ['.agents/skills'] : ['.claude/skills'];
 	for (const d of dirs) {
@@ -511,7 +481,7 @@ export function buildPack(c: PackCtx): PackFile[] {
 	}
 	const ag = archGateOf(c, sh);
 	if (ag?.file) {
-		files.push({ path: `${pre(sh.beDir)}${ag.file.path}`, kind: 'config', note: t('分层依赖的自动检查', 'Automated layering dependency check'), where: t('需要先安装对应工具(见 AGENTS.md 命令);包名约定为 app,不同请调整。', 'Install the matching tool first (see the commands in AGENTS.md); the package name is assumed to be app, so adjust it if yours differs.'), text: ag.file.text });
+		files.push({ path: `${pre(sh.beDir)}${ag.file.path}`, kind: 'config', note: t('分层依赖的自动检查', 'Automated layering dependency check'), where: t('需要先安装对应工具(见语言生态文档);包名约定为 app,不同请调整。', 'Install the matching tool first (see the language ecosystem docs); the package name is assumed to be app, so adjust it if yours differs.'), text: ag.file.text });
 	}
 	files.push({ path: 'bootstrap-prompt.md', kind: 'prompt', note: t('粘贴给 AI 的启动提示词', 'Starter prompt to paste to the AI'), where: t('不需要放进项目:把上面的文件放好后,把这段粘贴给 AI 开始工作。', 'Does not go into the project: after placing the files above, paste this to the AI to start the work.'), text: buildBootstrap(c) });
 	// Claude Code 只读 CLAUDE.md:规则文件直接用这个名字,文中引用同步改名,不再另生成 AGENTS.md

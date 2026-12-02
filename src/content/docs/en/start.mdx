@@ -28,7 +28,7 @@ The pack depends on the AI tool and modules you chose, so not every file appears
 
 | File | Purpose | When it is generated |
 |---|---|---|
-| `CLAUDE.md` | Long-term rules: stack, commands, hard architecture limits, phasing. Read automatically by Claude Code. | Claude Code |
+| `CLAUDE.md` | Long-term rules: stack, hard architecture limits, phasing. Read automatically by Claude Code. | Claude Code |
 | `AGENTS.md` | Same content. Read automatically by Codex and Cursor. | Codex or Cursor |
 | `.claude/skills/` | On-demand how-to checklists: add an endpoint, database migration, security review, pre-completion check. | Claude Code |
 | `.agents/skills/` | Same as above. | Codex or Cursor |
@@ -43,10 +43,5 @@ A topic page opens with a one-line introduction. It then follows a fixed order:
 
 1. **Why use it** (or how to choose): the problem it solves and when you need it; selection-focused topics give decision steps directly.
 2. **How to do it**: key mechanisms, recommended implementation and common mistakes.
-3. **Component comparison**: the same data as the home page diagram. When language-specific components are the majority, it splits into backend-language tabs; otherwise it lists everything at once, marks language-only options with "Only X", and shows every language's integration notes. Pros, cons and integration start expanded.
-4. **Per-language implementation**: code samples cover C#, Python, TypeScript, Rust and Go; switching the language tab on any page **syncs the whole site**. Topics without samples (such as UI approach and backend framework) skip this section.
-5. **Checklist**: go through it item by item when you are done.
-
-## For AI
-
-Topics have a fixed structure so AI can check them item by item. The site provides [llms.txt](/en/llms.txt) and [llms-full.txt](/en/llms-full.txt); before asking AI to generate a project, you can also paste it the checklist from a matching [scenario example](/en/blueprints/web-app-with-login/).
+3. **Component comparison**: the same data as the home page diagram. When language-specific components are the majority, it splits into backend-language tabs; otherwise it lists everything at once and marks language-only options with "Only X". Pros and cons start expanded.
+4. **Checklist**: go through it item by item when you are done.

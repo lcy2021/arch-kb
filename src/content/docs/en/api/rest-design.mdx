@@ -13,7 +13,7 @@ impl:
   go: { lib: "net/http + chi Gin; oapi-codegen swaggo OpenAPI", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -82,111 +82,9 @@ The most common trap: always return 200 and hide errors in the body. Monitoring,
 
 **4. Nesting for ownership**: `GET /users/5/orders` means user 5's orders. Keep nesting to at most two levels.
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-var orders = app.MapGroup("/orders");
-
-orders.MapGet("/{id:int}", async (int id, AppDb db) =>
-    await db.Orders.FindAsync(id) is { } o ? Results.Ok(o) : Results.NotFound());
-
-orders.MapPost("/", async (OrderDto dto, AppDb db) =>
-{
-    var order = new Order { Item = dto.Item };
-    db.Orders.Add(order);
-    await db.SaveChangesAsync();
-    return Results.Created($"/orders/{order.Id}", order);
-});
-
-orders.MapDelete("/{id:int}", (int id) => Results.NoContent());
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import FastAPI, HTTPException, status
-
-app = FastAPI()
-
-@app.get("/orders/{order_id}")
-def get_order(order_id: int):
-    order = fake_db.get(order_id)
-    if order is None:
-        raise HTTPException(status_code=404, detail="Order not found")
-    return order
-
-@app.post("/orders", status_code=status.HTTP_201_CREATED)
-def create_order(dto: OrderDto):
-    return save(dto)
-
-@app.delete("/orders/{order_id}", status_code=204)
-def delete_order(order_id: int):
-    remove(order_id)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-app.get("/orders/:id", async (req, reply) => {
-  const order = fakeDb.get(Number(req.params.id));
-  if (!order) return reply.code(404).send({ detail: "Order not found" });
-  return order;
-});
-
-app.post("/orders", async (req, reply) => {
-  return reply.code(201).send(save(req.body));
-});
-
-app.delete("/orders/:id", async (_req, reply) => {
-  return reply.code(204).send();
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-async fn get_order(Path(id): Path<i32>) -> Result<Json<Order>, StatusCode> {
-    fake_db.get(&id).cloned().map(Json).ok_or(StatusCode::NOT_FOUND)
-}
-
-async fn create_order(Json(dto): Json<OrderDto>) -> (StatusCode, Json<Order>) {
-    (StatusCode::CREATED, Json(save(dto)))
-}
-
-async fn delete_order(Path(_id): Path<i32>) -> StatusCode {
-    StatusCode::NO_CONTENT
-}
-
-Router::new()
-    .route("/orders/{id}", get(get_order).delete(delete_order))
-    .route("/orders", post(create_order));
-```
-</TabItem>
-<TabItem label="Go">
-```go
-r := chi.NewRouter()
-r.Get("/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
-    order, ok := fakeDB[chi.URLParam(r, "id")]
-    if !ok {
-        http.Error(w, "Order not found", http.StatusNotFound)
-        return
-    }
-    json.NewEncoder(w).Encode(order)
-})
-r.Post("/orders", func(w http.ResponseWriter, r *http.Request) {
-    w.WriteHeader(http.StatusCreated)
-    json.NewEncoder(w).Encode(save(r.Body))
-})
-r.Delete("/orders/{id}", func(w http.ResponseWriter, _ *http.Request) {
-    w.WriteHeader(http.StatusNoContent)
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="tip">
 List endpoints must consider pagination (see [Pagination](/en/api/pagination/)), use a unified error format (see [Error handling](/en/api/error-handling/)), and for future breaking changes see [API versioning](/en/api/versioning/).

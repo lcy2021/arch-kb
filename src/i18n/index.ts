@@ -22,13 +22,12 @@ export const pick = (locale: Locale) => <T>(zh: T, en: T): T => (locale === 'en'
 /** 侧边栏分组名译文(中文名 → 英文名),astro.config.mjs 与 routeData.ts 共用 */
 export const groupNames: Record<string, string> = {
 	'怎么用': 'Getting started',
-	'前端': 'Frontend',
-	'怎么组织代码': 'Code organization',
-	'数据': 'Data',
+	'框架': 'Framework',
 	'接口': 'API',
-	'配套服务': 'Supporting services',
 	'安全': 'Security',
-	'性能': 'Performance',
+	'应用结构': 'App structure',
+	'配套服务': 'Supporting services',
+	'数据': 'Data',
 	'上线与运维': 'Release & operations',
 	'场景示例': 'Scenario examples',
 };

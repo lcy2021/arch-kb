@@ -27,9 +27,6 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 - [ ] **必须** 多步写入用事务 → [事务](/data/transactions/)
 - [ ] **建议** 使用连接池 → [连接池](/data/connection-pool/)
 - [ ] **建议** ORM 与手写 SQL 各用其所 → [ORM](/data/orm/)
-- [ ] **必须** 定期备份并演练恢复 → [备份与恢复](/data/backup-recovery/)
-- [ ] **再做** 读写分离 → [读写分离](/data/read-write-split/)
-- [ ] **再做** 分库分表 → [分库分表](/data/sharding/)
 
 ## 3. 接口
 
@@ -50,7 +47,6 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 - [ ] **建议** 定时与后台任务 → [后台任务](/middleware/background-jobs/)
 - [ ] **按需** 全文搜索 → [搜索引擎](/middleware/search-engine/)
 - [ ] **按需** 文件上传用对象存储 → [对象存储](/middleware/object-storage/)
-- [ ] **建议** 反向代理 / 网关 → [反向代理与网关](/middleware/reverse-proxy-gateway/)
 - [ ] **按需** 实时推送 → [实时通信](/middleware/realtime/)
 
 ## 5. 安全
@@ -61,25 +57,18 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 - [ ] **按需** 第三方登录 / 单点登录 → [OAuth 与 SSO](/security/oauth-sso/)
 - [ ] **建议** 角色权限模型 → [RBAC](/security/rbac/)
 - [ ] **必须** 防常见攻击 → [常见 Web 攻击](/security/web-attacks/)
-- [ ] **必须** 全站 HTTPS → [HTTPS](/security/https-tls/)
 - [ ] **必须** 密钥不进代码 → [密钥管理](/security/secrets-management/)
 - [ ] **建议** 关键操作留审计日志 → [审计日志](/security/audit-log/)
 
 ## 6. 性能
 
 - [ ] **建议** 缓存(先确认瓶颈) → [缓存](/performance/caching/)
-- [ ] **建议** 静态资源走 CDN → [CDN](/performance/cdn/)
-- [ ] **再做** 负载均衡,应用保持无状态 → [负载均衡](/performance/load-balancing/)
 
 ## 7. 上线与运维
 
 - [ ] **必须** 结构化日志 → [日志](/ops/logging/)
-- [ ] **建议** 指标监控与告警 → [指标监控](/ops/metrics-monitoring/)
-- [ ] **再做** 分布式追踪 → [追踪](/ops/tracing/)
 - [ ] **建议** 健康检查与优雅停机 → [健康检查](/ops/health-check/)
-- [ ] **建议** 容器化部署 → [容器化](/ops/containers/)
 - [ ] **建议** CI/CD 自动化 → [CI/CD](/ops/ci-cd/)
-- [ ] **建议** 可回滚的发布 → [发布策略](/ops/deployment-strategies/)
 - [ ] **建议** 配置按环境分离 → [配置管理](/ops/config-environments/)
 - [ ] **建议** 线上错误可追踪 → [错误追踪](/ops/error-tracking/)
 - [ ] **建议** 有自动化测试 → [测试策略](/ops/testing-strategy/)

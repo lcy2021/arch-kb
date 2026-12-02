@@ -17,17 +17,18 @@ const stats = [
 	{ n: optionsBySlug['frontend/frontend-framework']?.length ?? 0, label: t('界面方案', 'UI approaches') },
 ];
 const slabDefs = [
-	{ key: 'entry', sub: t('CDN · 网关 · HTTPS', 'CDN · Gateway · HTTPS') },
+	{ key: 'stack', sub: t('语言 · 框架 · 界面', 'Lang · Framework · UI') },
 	{ key: 'api', sub: t('REST · 校验 · 幂等', 'REST · Validation · Idempotency') },
 	{ key: 'security', sub: t('认证 · 权限 · 审计', 'Authn · Authz · Audit') },
-	{ key: 'app', sub: t('分层 · ORM · 十二要素', 'Layers · ORM · 12-factor') },
+	{ key: 'app', sub: t('分层 · 单体 · 十二要素', 'Layers · Monolith · 12-factor') },
 	{ key: 'middleware', sub: t('队列 · 缓存 · 搜索', 'Queue · Cache · Search') },
-	{ key: 'data', sub: t('数据库 · 备份 · 迁移', 'Database · Backup · Migration') },
-	{ key: 'ops', sub: t('日志 · 监控 · 发布', 'Logs · Monitoring · Release') },
+	{ key: 'data', sub: t('数据库 · 索引 · 迁移', 'Database · Indexes · Migration') },
+	{ key: 'ops', sub: t('日志 · 测试 · CI', 'Logs · Tests · CI') },
 ];
-const slabs = slabDefs.map((d) => {
-	const l = layers.find((x) => x.key === d.key)!;
-	return { ...d, name: l.name.replace(/\(.*\)$/, ''), desc: l.desc, c: l.color, n: l.slugs.length };
+const slabs = slabDefs.flatMap((d) => {
+	const l = layers.find((x) => x.key === d.key);
+	if (!l) return [];
+	return [{ ...d, name: l.name.replace(/\(.*\)$/, ''), desc: l.desc, c: l.color, n: l.slugs.length }];
 });
 ---
 

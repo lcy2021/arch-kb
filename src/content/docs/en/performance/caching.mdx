@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 1 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Flow from '../../../../components/Flow.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -54,92 +54,9 @@ Caching is not free. The hardest part is: **when the data changes, how do you up
 Do not rush to add a cache. **First confirm where it is slow** (missing indexes? a bad query?). Optimizing the query is often more effective than adding a cache.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-public async Task<Product?> GetProduct(int id)
-{
-    return await _cache.GetOrCreateAsync($"product:{id}", async entry =>
-    {
-        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
-        return await _db.Products.FindAsync(id);
-    });
-}
-// _cache is an injected IMemoryCache
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from cachetools import TTLCache, cached
-
-product_cache = TTLCache(maxsize=1000, ttl=300)   # up to 1,000 entries, 5-minute TTL
-
-@cached(product_cache)
-def get_product(product_id: int):
-    return db.query(Product).get(product_id)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { LRUCache } from "lru-cache";
-
-const productCache = new LRUCache<number, Product>({
-  max: 1000,                 // up to 1,000 entries
-  ttl: 5 * 60 * 1000,        // 5-minute TTL
-});
-
-async function getProduct(id: number) {
-  const hit = productCache.get(id);
-  if (hit) return hit;
-  const product = await db.product.findUnique({ where: { id } });
-  if (product) productCache.set(id, product);
-  return product;
-}
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use moka::future::Cache;
-use std::time::Duration;
-
-let cache: Cache<i32, Product> = Cache::builder()
-    .max_capacity(1000)                          // up to 1,000 entries
-    .time_to_live(Duration::from_secs(300))      // 5-minute TTL
-    .build();
-
-async fn get_product(id: i32) -> Option<Product> {
-    cache.get_with(id, async { db.find(id).await }).await
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import "github.com/dgraph-io/ristretto/v2"
-
-cache, _ := ristretto.NewCache(&ristretto.Config[int, *Product]{
-    NumCounters: 10_000,
-    MaxCost:     1_000, // about 1,000 entries
-    BufferItems: 64,
-})
-
-func getProduct(id int) *Product {
-    if v, ok := cache.Get(id); ok {
-        return v
-    }
-    p := db.Find(id)
-    cache.SetWithTTL(id, p, 1, 5*time.Minute)
-    return p
-}
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

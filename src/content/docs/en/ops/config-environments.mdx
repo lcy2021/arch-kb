@@ -14,7 +14,7 @@ impl:
   go: { lib: "caarlos0/env", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -23,7 +23,7 @@ import Pipeline from '../../../../components/Pipeline.astro';
 
 ## Why use it
 
-- **One build, many places**: the same build artifact (see [Containers](/en/ops/containers/)) can run in development, test, and production.
+- **One build, many places**: the same build artifact can run in development, test, and production.
 - **Safer**: passwords and tokens stay out of the repository (see [Secrets management](/en/security/secrets-management/)).
 - **Change config without changing code**: adjust timeouts and feature switches without republishing.
 
@@ -54,100 +54,9 @@ This is also a core principle of the [Twelve-factor app](/en/architecture/twelve
 - Environments that differ too much in structure—"works in test, fails in production". Prefer environments that differ only in values, not in shape.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// appsettings.json: { "Payment": { "BaseUrl": "https://sandbox.example.com", "TimeoutSeconds": 10 } }
-// Override in production with environment variables (double underscore for nesting): Payment__BaseUrl=https://pay.example.com
-public class PaymentOptions
-{
-    public string BaseUrl { get; set; } = "";
-    public int TimeoutSeconds { get; set; } = 10;
-}
-
-builder.Services.AddOptions<PaymentOptions>()
-    .Bind(builder.Configuration.GetSection("Payment"))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();   // validate at startup
-
-// Usage: inject IOptions<PaymentOptions> via the constructor
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="APP_")
-
-    database_url: str                      # required; missing value fails startup
-    debug: bool = False
-    timeout_seconds: int = Field(10, ge=1)
-
-settings = Settings()   # reads APP_DATABASE_URL and other env vars
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import "dotenv/config";
-import { z } from "zod";
-
-const settings = z.object({
-  databaseUrl: z.string().min(1),          // required; missing value fails startup
-  debug: z.coerce.boolean().default(false),
-  timeoutSeconds: z.coerce.number().int().min(1).default(10),
-}).parse({
-  databaseUrl: process.env.APP_DATABASE_URL,
-  debug: process.env.APP_DEBUG,
-  timeoutSeconds: process.env.APP_TIMEOUT_SECONDS,
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use figment::{Figment, providers::Env};
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-struct Settings {
-    database_url: String,                  // required; missing value fails startup
-    #[serde(default)]
-    debug: bool,
-    #[serde(default = "default_timeout")]
-    timeout_seconds: u64,
-}
-fn default_timeout() -> u64 { 10 }
-
-let settings: Settings = Figment::new()
-    .merge(Env::prefixed("APP_"))
-    .extract()?;
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import "github.com/caarlos0/env/v11"
-
-type Settings struct {
-    DatabaseURL    string `env:"APP_DATABASE_URL,required"` // required
-    Debug          bool   `env:"APP_DEBUG"`
-    TimeoutSeconds int    `env:"APP_TIMEOUT_SECONDS" envDefault:"10"`
-}
-
-cfg, err := env.ParseAs[Settings]()
-if err != nil {
-    log.Fatal(err) // refuse to start if required config is missing
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 .NET distinguishes environments via `ASPNETCORE_ENVIRONMENT` (or `DOTNET_ENVIRONMENT`) and additionally loads matching files such as `appsettings.Production.json`. For local secrets you can use `dotnet user-secrets`; in production use your cloud vendor's secrets service.

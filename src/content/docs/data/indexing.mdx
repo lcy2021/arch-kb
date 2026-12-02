@@ -14,7 +14,7 @@ sidebar:
   order: 3
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
@@ -51,97 +51,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 外键列常被忘记建索引,而它们经常用于关联查询。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// EF Core:在 OnModelCreating 中配置,然后生成迁移
-modelBuilder.Entity<User>()
-    .HasIndex(u => u.Email)
-    .IsUnique();
-
-modelBuilder.Entity<Order>()
-    .HasIndex(o => new { o.UserId, o.CreatedAt });  // 联合索引
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# SQLAlchemy 2.0 风格
-from datetime import datetime
-from sqlalchemy import Index, String
-from sqlalchemy.orm import Mapped, mapped_column
-
-class User(Base):
-    __tablename__ = "users"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True)  # 唯一索引
-
-class Order(Base):
-    __tablename__ = "orders"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int]
-    created_at: Mapped[datetime]
-    __table_args__ = (Index("ix_orders_user_created", "user_id", "created_at"),)
-```
-Django 中则在字段上写 `db_index=True`,或在 `Meta.indexes` 里声明。
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { pgTable, serial, varchar, timestamp, integer, uniqueIndex, index } from "drizzle-orm/pg-core";
-
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  email: varchar("email", { length: 255 }).notNull(),
-}, (t) => [uniqueIndex("users_email_uidx").on(t.email)]); // 唯一索引
-
-export const orders = pgTable("orders", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-}, (t) => [index("ix_orders_user_created").on(t.userId, t.createdAt)]); // 联合索引
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use sea_orm::entity::prelude::*;
-
-#[derive(Clone, Debug, DeriveEntityModel)]
-#[sea_orm(table_name = "users")]
-pub struct Model {
-    #[sea_orm(primary_key)]
-    pub id: i32,
-    #[sea_orm(unique)] // 唯一索引
-    pub email: String,
-}
-
-// orders 联合索引在迁移中声明:
-// Index::create().name("ix_orders_user_created")
-//     .table(Orders).col(user_id).col(created_at)
-```
-</TabItem>
-<TabItem label="Go">
-```go
-type User struct {
-	ID    uint   `gorm:"primaryKey"`
-	Email string `gorm:"uniqueIndex;size:255"` // 唯一索引
-}
-
-type Order struct {
-	ID        uint
-	UserID    uint      `gorm:"index:ix_orders_user_created"`
-	CreatedAt time.Time `gorm:"index:ix_orders_user_created"` // 联合索引
-}
-
-db.AutoMigrate(&User{}, &Order{})
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

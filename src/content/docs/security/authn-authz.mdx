@@ -13,7 +13,7 @@ impl:
   go: { lib: "alexedwards/scs", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Flow from '../../../components/Flow.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
@@ -50,92 +50,9 @@ import Pipeline from '../../../components/Pipeline.astro';
   ]}
 />
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 认证:所有接口默认需要登录
-builder.Services.AddAuthentication().AddJwtBearer();
-builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser().Build());   // 默认拒绝匿名
-
-// 授权:只能读自己的订单
-app.MapGet("/orders/{id}", async (int id, ClaimsPrincipal user, AppDb db) =>
-{
-    var uid = user.FindFirstValue(ClaimTypes.NameIdentifier);
-    var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.UserId == uid);
-    return order is null ? Results.NotFound() : Results.Ok(order);
-});
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# 认证:依赖项解析当前用户(get_current_user 内部校验 JWT)
-@app.get("/orders/{order_id}")
-def get_order(order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    # 授权:查询时带上"属于当前用户"
-    order = db.query(Order).filter_by(id=order_id, user_id=user.id).first()
-    if order is None:
-        raise HTTPException(status_code=404)
-    return order
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import passport from "passport";
-
-app.get("/orders/:id", passport.authenticate("jwt", { session: false }), async (req, res) => {
-  const user = req.user as { id: number };
-  const order = await db.order.findFirst({
-    where: { id: Number(req.params.id), userId: user.id }, // 授权:属于当前用户
-  });
-  if (!order) return res.status(404).end();              // 越权也返回 404
-  return res.json(order);
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-async fn get_order(
-    Path(id): Path<i64>,
-    user: AuthUser,                                      // 提取器内部校验 JWT
-    State(db): State<PgPool>,
-) -> Result<Json<Order>, StatusCode> {
-    let order = sqlx::query_as::<_, Order>(
-        "SELECT * FROM orders WHERE id = $1 AND user_id = $2",
-    )
-    .bind(id)
-    .bind(user.id)
-    .fetch_optional(&db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    order.map(Json).ok_or(StatusCode::NOT_FOUND)         // 越权也返回 404
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-func getOrder(c *gin.Context) {
-    user := currentUser(c)                               // 中间件已校验 JWT
-    id := c.Param("id")
-    var order Order
-    err := db.Where("id = ? AND user_id = ?", id, user.ID).First(&order).Error
-    if errors.Is(err, gorm.ErrRecordNotFound) {
-        c.Status(http.StatusNotFound)                    // 越权也返回 404
-        return
-    }
-    c.JSON(http.StatusOK, order)
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="tip">
 越权时返回 404 而不是 403,可以避免泄露"这个资源存在"。

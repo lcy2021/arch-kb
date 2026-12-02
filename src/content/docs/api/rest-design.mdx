@@ -13,7 +13,7 @@ impl:
   go: { lib: "net/http + chi 或 Gin;用 oapi-codegen 或 swaggo 保持 OpenAPI 一致", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
@@ -82,111 +82,9 @@ import Pipeline from '../../../components/Pipeline.astro';
 
 **4. 嵌套表达从属关系**:`GET /users/5/orders` 表示用户 5 的订单。嵌套不超过两层。
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-var orders = app.MapGroup("/orders");
-
-orders.MapGet("/{id:int}", async (int id, AppDb db) =>
-    await db.Orders.FindAsync(id) is { } o ? Results.Ok(o) : Results.NotFound());
-
-orders.MapPost("/", async (OrderDto dto, AppDb db) =>
-{
-    var order = new Order { Item = dto.Item };
-    db.Orders.Add(order);
-    await db.SaveChangesAsync();
-    return Results.Created($"/orders/{order.Id}", order);
-});
-
-orders.MapDelete("/{id:int}", (int id) => Results.NoContent());
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import FastAPI, HTTPException, status
-
-app = FastAPI()
-
-@app.get("/orders/{order_id}")
-def get_order(order_id: int):
-    order = fake_db.get(order_id)
-    if order is None:
-        raise HTTPException(status_code=404, detail="订单不存在")
-    return order
-
-@app.post("/orders", status_code=status.HTTP_201_CREATED)
-def create_order(dto: OrderDto):
-    return save(dto)
-
-@app.delete("/orders/{order_id}", status_code=204)
-def delete_order(order_id: int):
-    remove(order_id)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-app.get("/orders/:id", async (req, reply) => {
-  const order = fakeDb.get(Number(req.params.id));
-  if (!order) return reply.code(404).send({ detail: "订单不存在" });
-  return order;
-});
-
-app.post("/orders", async (req, reply) => {
-  return reply.code(201).send(save(req.body));
-});
-
-app.delete("/orders/:id", async (_req, reply) => {
-  return reply.code(204).send();
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-async fn get_order(Path(id): Path<i32>) -> Result<Json<Order>, StatusCode> {
-    fake_db.get(&id).cloned().map(Json).ok_or(StatusCode::NOT_FOUND)
-}
-
-async fn create_order(Json(dto): Json<OrderDto>) -> (StatusCode, Json<Order>) {
-    (StatusCode::CREATED, Json(save(dto)))
-}
-
-async fn delete_order(Path(_id): Path<i32>) -> StatusCode {
-    StatusCode::NO_CONTENT
-}
-
-Router::new()
-    .route("/orders/{id}", get(get_order).delete(delete_order))
-    .route("/orders", post(create_order));
-```
-</TabItem>
-<TabItem label="Go">
-```go
-r := chi.NewRouter()
-r.Get("/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
-    order, ok := fakeDB[chi.URLParam(r, "id")]
-    if !ok {
-        http.Error(w, "订单不存在", http.StatusNotFound)
-        return
-    }
-    json.NewEncoder(w).Encode(order)
-})
-r.Post("/orders", func(w http.ResponseWriter, r *http.Request) {
-    w.WriteHeader(http.StatusCreated)
-    json.NewEncoder(w).Encode(save(r.Body))
-})
-r.Delete("/orders/{id}", func(w http.ResponseWriter, _ *http.Request) {
-    w.WriteHeader(http.StatusNoContent)
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="tip">
 列表接口务必考虑分页(见 [分页](/api/pagination/)),错误响应用统一格式(见 [错误处理](/api/error-handling/)),接口将来要改时参见 [版本管理](/api/versioning/)。

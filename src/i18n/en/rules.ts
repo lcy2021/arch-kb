@@ -9,18 +9,6 @@ export const en: Record<string, string[]> = {
 		'Framework/runtime upgrades must be committed separately, not mixed with feature changes.',
 	],
 
-	'performance/cdn': [
-		'Static asset filenames must include a content hash and use long cache lifetimes; HTML and APIs carrying user data must not be cached by the CDN.',
-	],
-	'middleware/reverse-proxy-gateway': [
-		'The app must listen only on an internal port, with all external traffic entering through the reverse proxy/gateway; read the client IP and protocol from proxy forwarding headers, and trust only configured proxies.',
-	],
-	'security/https-tls': [
-		'All external traffic must use HTTPS; cookies must have Secure and HttpOnly; never disable certificate verification in code or configuration.',
-	],
-	'performance/load-balancing': [
-		'App instances must be stateless: never keep the only copy of sessions, uploaded files, or caches in process memory or on local disk.',
-	],
 	'api/rate-limiting': [
 		'Login, sign-up, SMS/email verification code and similar endpoints must have separate, stricter rate limits; when limited, return 429 with Retry-After.',
 	],
@@ -151,25 +139,10 @@ export const en: Record<string, string[]> = {
 	'data/connection-pool': [
 		'Always use a connection pool with a maximum size and an acquire timeout; connections must be returned after use and never held long-term outside a request.',
 	],
-	'data/backup-recovery': [
-		'Provide executable backup and restore scripts and document the restore steps; backups must be restore-tested regularly, otherwise they are considered invalid.',
-	],
-	'data/read-write-split': [
-		'With read/write splitting, scenarios that must "read immediately after writing" must read from the primary; only other reads may go to replicas.',
-	],
-	'data/sharding': [
-		'Once a shard key is chosen, it must not be changed casually; cross-shard queries and transactions must be designed explicitly and never assumed to work by default.',
-	],
 
 	'ops/logging': [
 		'Use structured logging with a request ID; log at appropriate levels, and never use print/Console.WriteLine in place of logging.',
 		'Passwords, tokens, full ID numbers, and bank card numbers must never appear in logs.',
-	],
-	'ops/metrics-monitoring': [
-		'Every external endpoint must expose at least request count, error rate, and latency metrics; when adding a key business flow, add business metrics at the same time.',
-	],
-	'ops/tracing': [
-		'The request ID/trace ID must propagate through all outbound calls and background jobs and must never be lost midway.',
 	],
 	'ops/health-check': [
 		'Provide two separate endpoints, a liveness check (is the process up) and a readiness check (are dependencies available); health check endpoints must not require login and must not do heavy work.',
@@ -177,15 +150,9 @@ export const en: Record<string, string[]> = {
 	'ops/error-tracking': [
 		'Unhandled exceptions must be reported to the error tracking platform with the version and request ID, and scrubbed of sensitive data before reporting.',
 	],
-	'ops/containers': [
-		'Images must use a pinned base image version, run as a non-root user, and never bake secrets into the image; builds must be reproducible.',
-	],
 	'ops/ci-cd': [
 		'Every commit must automatically run build, tests, and static checks; a failing check must block merging or deployment.',
 		'The deployment process must be completable by the pipeline in one step; never depend on manually editing files on servers.',
-	],
-	'ops/deployment-strategies': [
-		'Every release must be rollbackable to the previous version; database changes must be compatible with both the old and new versions of the code running at the same time.',
 	],
 	'ops/config-environments': [
 		'Development, testing, and production use the same code with different configuration; validate required configuration at startup and exit immediately with an error if any is missing.',

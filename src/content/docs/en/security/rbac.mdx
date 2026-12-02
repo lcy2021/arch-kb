@@ -13,7 +13,7 @@ impl:
   go: { lib: "See component comparison on this page", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -59,95 +59,9 @@ Do not let roles proliferate. When you start needing "role A without one permiss
   ]}
 />
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("CanRefund", p => p.RequireRole("OrderAdmin", "Finance"));
-
-app.MapPost("/orders/{id}/refund", (int id) => Results.Ok())
-   .RequireAuthorization("CanRefund");
-```
-
-A Policy can also use custom Claim requirements, for example `p.RequireClaim("permission", "order:refund")`, so the code depends on permissions rather than role names.
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import Depends, HTTPException
-
-def require_permission(perm: str):
-    def checker(user: User = Depends(get_current_user)):
-        if perm not in user.permissions:      # permission set expanded from roles
-            raise HTTPException(status_code=403)
-        return user
-    return checker
-
-@app.post("/orders/{order_id}/refund")
-def refund(order_id: int, user: User = Depends(require_permission("order:refund"))):
-    return {"ok": True}
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-function requirePermission(perm: string) {
-  return (req, res, next) => {
-    const user = req.user as { permissions: string[] };
-    if (!user.permissions.includes(perm)) {              // permission set expanded from roles
-      return res.status(403).end();
-    }
-    next();
-  };
-}
-
-app.post("/orders/:id/refund", requirePermission("order:refund"), (_req, res) => {
-  res.json({ ok: true });
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-fn require_perm(perm: &'static str) -> impl Fn(AuthUser) -> Result<AuthUser, StatusCode> {
-    move |user| {
-        if user.permissions.iter().any(|p| p == perm) {  // expanded from roles; do not hard-code role names
-            Ok(user)
-        } else {
-            Err(StatusCode::FORBIDDEN)
-        }
-    }
-}
-
-async fn refund(user: AuthUser) -> StatusCode {
-    if require_perm("order:refund")(user).is_err() {
-        return StatusCode::FORBIDDEN;
-    }
-    StatusCode::OK
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-func requirePermission(perm string) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        user := currentUser(c)
-        if !contains(user.Permissions, perm) {           // permission set expanded from roles
-            c.AbortWithStatus(http.StatusForbidden)
-            return
-        }
-        c.Next()
-    }
-}
-
-r.POST("/orders/:id/refund", requirePermission("order:refund"), refund)
-```
-</TabItem>
-</Tabs>
 
 <Aside type="tip">
 Django ships with Groups and Permissions; views can use decorators such as `@permission_required("app.refund_order")`, so you do not need to reinvent this.

@@ -5,7 +5,7 @@ const t = pick(locale);
 const faqsZh = [
 	{
 		q: '这是什么?',
-		a: '一个让 AI 写出稳定、安全、可维护代码的工程底座生成器。AI 写代码很快,但常漏掉限流、幂等、备份、审计日志这类约束,也容易在不同会话里选不同的写法。这里先把架构选定,再生成 AGENTS.md、skills、CI 与架构决策记录,把约束放进仓库,让 AI 每次改代码都遵守。',
+		a: '一个让 AI 写出稳定、安全、可维护代码的工程底座生成器。AI 写代码很快,但常漏掉限流、幂等、审计日志这类约束,也容易在不同会话里选不同的写法。这里先把架构选定,再生成 AGENTS.md、skills、CI 与架构决策记录,把约束放进仓库,让 AI 每次改代码都遵守。',
 	},
 	{
 		q: '为什么 AI 生成的项目难以长期维护?',
@@ -13,11 +13,11 @@ const faqsZh = [
 	},
 	{
 		q: '生成的文件包里有什么?',
-		a: 'AGENTS.md(技术栈、命令、架构约束、实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流,以及一段启动提示词。后端为 Python 且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
+		a: 'AGENTS.md(技术栈、架构约束、实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流,以及一段启动提示词。后端为 Python 且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
 	},
 	{
 		q: 'AGENTS.md 和 skills 怎么分工?',
-		a: 'AGENTS.md 每次对话都会加载,只放不变量:技术栈、命令、红线。skills 只在任务相关时加载,放"怎么做"的清单,例如新增接口要落实哪些校验与鉴权。这样既不会让常驻上下文膨胀,又能在关键场景给出具体步骤。Claude Code 读取 .claude/skills,Codex 等读取 .agents/skills,可在页面上选择目标工具。',
+		a: 'AGENTS.md 每次对话都会加载,只放不变量:技术栈、红线。skills 只在任务相关时加载,放"怎么做"的清单,例如新增接口要落实哪些校验与鉴权。这样既不会让常驻上下文膨胀,又能在关键场景给出具体步骤。Claude Code 读取 .claude/skills,Codex 等读取 .agents/skills,可在页面上选择目标工具。',
 	},
 	{
 		q: '约束是怎么保证被执行的?',
@@ -37,11 +37,11 @@ const faqsZh = [
 	},
 	{
 		q: '小项目需要把所有模块都选上吗?',
-		a: '不需要。模块有三档:"必须"是上线前基本要有的(P0);"建议"能明显提升稳定性(P1);"规模大了再做"有明确触发条件才值得引入,比如分库分表、读写分离(P2)。生成的 AGENTS.md 会按这个分期列出,并要求 AI 先完成 P0 再做 P1,不要提前实现 P2。',
+		a: '不需要。模块有三档:"必须"是上线前基本要有的(P0);"建议"能明显提升稳定性(P1);"规模大了再做"有明确触发条件才值得引入,比如消息队列或搜索引擎(P2)。生成的 AGENTS.md 会按这个分期列出,并要求 AI 先完成 P0 再做 P1,不要提前实现 P2。',
 	},
 	{
 		q: '后端为什么是这几种语言?',
-		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、Rust(Axum / Actix Web)、Go(chi / Gin)和 TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)。流程是先选语言,框架和组件再按语言过滤。五种语言在框架、校验、ORM、迁移、任务队列、限流、日志、配置、健康检查等环节都有组件与词条落地示例;个别强绑定某一生态的选项(如 YARP、SQL Server)不会硬造其他语言的克隆。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
+		a: '目前覆盖 Python(FastAPI / Django / Flask)、C#(ASP.NET Core)、Rust(Axum / Actix Web)、Go(chi / Gin)和 TypeScript(Fastify / NestJS / Hono,以及 Next.js、Nuxt 全栈)。流程是先选语言,框架和组件再按语言过滤。五种语言在框架、校验、ORM、迁移、任务队列、限流、日志、配置、健康检查等环节都有组件数据;个别强绑定某一生态的选项(如 YARP、SQL Server)不会硬造其他语言的克隆。语言的命令、规范、CI 都来自同一份注册表,新增语言只需补数据。',
 	},
 	{
 		q: '界面需要单独做前端吗?',
@@ -67,7 +67,7 @@ const faqsZh = [
 const faqsEn = [
 	{
 		q: 'What is this?',
-		a: 'An engineering foundation generator that helps AI write stable, secure, maintainable code. AI writes fast but often skips constraints like rate limiting, idempotency, backups and audit logs, and may pick different approaches in different sessions. Here you settle the architecture first, then generate AGENTS.md, skills, CI and architecture decision records, so the constraints live in the repo and AI follows them on every change.',
+		a: 'An engineering foundation generator that helps AI write stable, secure, maintainable code. AI writes fast but often skips constraints like rate limiting, idempotency, and audit logs, and may pick different approaches in different sessions. Here you settle the architecture first, then generate AGENTS.md, skills, CI and architecture decision records, so the constraints live in the repo and AI follows them on every change.',
 	},
 	{
 		q: 'Why are AI-generated projects hard to maintain?',
@@ -75,11 +75,11 @@ const faqsEn = [
 	},
 	{
 		q: 'What is in the generated pack?',
-		a: 'AGENTS.md (stack, commands, architecture constraints, phasing), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, and a kickoff prompt. For a Python backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
+		a: 'AGENTS.md (stack, architecture constraints, phasing), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, and a kickoff prompt. For a Python backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
 	},
 	{
 		q: 'How do AGENTS.md and skills divide the work?',
-		a: 'AGENTS.md is loaded in every conversation and holds only invariants: stack, commands, red lines. Skills load only when relevant and hold how-to checklists, such as which validation and auth a new endpoint needs. That keeps the always-on context small while still giving concrete steps in key scenarios. Claude Code reads .claude/skills and Codex and similar tools read .agents/skills; pick your target tool on the page.',
+		a: 'AGENTS.md is loaded in every conversation and holds only invariants: stack and red lines. Skills load only when relevant and hold how-to checklists, such as which validation and auth a new endpoint needs. That keeps the always-on context small while still giving concrete steps in key scenarios. Claude Code reads .claude/skills and Codex and similar tools read .agents/skills; pick your target tool on the page.',
 	},
 	{
 		q: 'How are the constraints actually enforced?',
@@ -99,11 +99,11 @@ const faqsEn = [
 	},
 	{
 		q: 'Do small projects need every module?',
-		a: 'No. Modules come in three tiers: "Required" is the baseline before launch (P0); "Recommended" clearly improves stability (P1); "When you scale" is worth adding only once a clear trigger appears, such as sharding or read-write splitting (P2). The generated AGENTS.md lists them in these phases and tells AI to finish P0 first, then P1, and not to build P2 early.',
+		a: 'No. Modules come in three tiers: "Required" is the baseline before launch (P0); "Recommended" clearly improves stability (P1); "When you scale" is worth adding only once a clear trigger appears, such as a message queue or search engine (P2). The generated AGENTS.md lists them in these phases and tells AI to finish P0 first, then P1, and not to build P2 early.',
 	},
 	{
 		q: 'Why these backend languages?',
-		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), Rust (Axum / Actix Web), Go (chi / Gin) and TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt). You pick a language first, then frameworks and components are filtered by it. All five languages have components and topic-page samples for frameworks, validation, ORM, migrations, job queues, rate limiting, logging, config, health checks, and more. Options tightly bound to one ecosystem (such as YARP or SQL Server) are not cloned into other languages. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
+		a: 'Currently Python (FastAPI / Django / Flask), C# (ASP.NET Core), Rust (Axum / Actix Web), Go (chi / Gin) and TypeScript (Fastify / NestJS / Hono, plus full-stack Next.js and Nuxt). You pick a language first, then frameworks and components are filtered by it. All five languages have component data for frameworks, validation, ORM, migrations, job queues, rate limiting, logging, config, health checks, and more. Options tightly bound to one ecosystem (such as YARP or SQL Server) are not cloned into other languages. Each language\'s commands, conventions and CI come from one registry, so adding a language only needs data.',
 	},
 	{
 		q: 'Do I need a separate frontend?',

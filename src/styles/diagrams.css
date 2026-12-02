@@ -120,7 +120,7 @@
 .cmp2-list > .cmp2 { margin: 0 !important; }
 @media (max-width: 40rem) { .cmp2-wrap .cmp2-list { grid-template-columns: minmax(0, 1fr); } }
 
-/* Starlight Tabs(各语言落地)与 ComponentCompare 语言标签同款 */
+/* Starlight Tabs(遗留示例)与 ComponentCompare 语言标签同款 */
 .sl-markdown-content starlight-tabs .tablist-wrapper,
 .sl-markdown-content .tablist-wrapper {
 	border-bottom: 1px solid var(--sl-color-hairline);

@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 2 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -27,7 +27,7 @@ Four of the most common uses:
 - **Cache**: store query results — see [Caching](/en/performance/caching/).
 - **Distributed lock**: when multiple servers handle the same work (such as a scheduled job), use it to decide "who runs".
 - **Counter**: likes, view counts, rate-limit tallies. The `INCR` command is atomic (safe under concurrency) — see [Rate limiting](/en/api/rate-limiting/).
-- **Session**: keep login state in Redis so any server that receives the user can recognize them — see [Load balancing](/en/performance/load-balancing/).
+- **Session**: keep login state in Redis so any server that receives the user can recognize them.
 
 ## How to do it
 
@@ -64,96 +64,9 @@ Do not use Redis as the only database for important data. Orders, balances, and 
 Distributed locks must have an **expiry**. Otherwise a crashed holder never releases the lock. When releasing, confirm the lock is still yours.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-var mux = await ConnectionMultiplexer.ConnectAsync("localhost:6379");
-var db = mux.GetDatabase();
-
-// Cache: expire after 10 minutes
-await db.StringSetAsync("user:1", json, TimeSpan.FromMinutes(10));
-
-// Counter
-long views = await db.StringIncrementAsync("page:home:views");
-
-// Simple lock: succeed only if the key is missing; auto-expire after 30 seconds
-bool got = await db.StringSetAsync("lock:report", "worker-1",
-    TimeSpan.FromSeconds(30), When.NotExists);
-```
-Create one `ConnectionMultiplexer` for the whole app and reuse it.
-</TabItem>
-<TabItem label="Python">
-```python
-import redis
-
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
-
-r.set("user:1", json_str, ex=600)       # cache, expire in 10 minutes
-views = r.incr("page:home:views")       # counter
-
-# Simple lock: nx=True means set only if the key is missing
-got = r.set("lock:report", "worker-1", nx=True, ex=30)
-
-# redis-py also ships a packaged lock
-with r.lock("lock:report2", timeout=30):
-    do_work()
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import Redis from "ioredis";
-
-const r = new Redis({ host: "localhost", port: 6379 });
-
-await r.set("user:1", jsonStr, "EX", 600);               // cache, expire in 10 minutes
-const views = await r.incr("page:home:views");           // counter
-
-// Simple lock: NX means set only if the key is missing; expires in 30s
-const got = await r.set("lock:report", "worker-1", "EX", 30, "NX");
-if (got === "OK") {
-  try { await doWork(); } finally { await r.del("lock:report"); }
-}
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use redis::Commands;
-
-let client = redis::Client::open("redis://127.0.0.1/")?;
-let mut con = client.get_connection()?;
-
-let _: () = con.set_ex("user:1", json_str, 600)?;        // cache, expire in 10 minutes
-let views: i64 = con.incr("page:home:views", 1)?;        // counter
-
-// Simple lock: NX + EX
-let got: Option<String> = redis::cmd("SET")
-    .arg("lock:report").arg("worker-1").arg("EX").arg(30).arg("NX")
-    .query(&mut con)?;
-```
-</TabItem>
-<TabItem label="Go">
-```go
-rdb := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
-
-rdb.Set(ctx, "user:1", jsonStr, 10*time.Minute)          // cache, expire in 10 minutes
-views, _ := rdb.Incr(ctx, "page:home:views").Result()    // counter
-
-// Simple lock: NX means set only if the key is missing
-ok, _ := rdb.SetNX(ctx, "lock:report", "worker-1", 30*time.Second).Result()
-if ok {
-    defer rdb.Del(ctx, "lock:report")
-    doWork()
-}
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

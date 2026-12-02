@@ -14,7 +14,7 @@ impl:
   go: { lib: "GitHub Actions(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -32,7 +32,7 @@ import Pipeline from '../../../../components/Pipeline.astro';
 
 - **Catch problems early**: bad code is stopped by tests before it is merged.
 - **Repeatable**: the process is written as a file, so anyone who triggers it gets the same result.
-- **Make releases routine**: frequent small releases are far less risky than rare big ones (see [Deployment strategies](/en/ops/deployment-strategies/)).
+- **Make releases routine**: frequent small releases are far less risky than rare big ones.
 
 ## How to do it
 
@@ -41,7 +41,7 @@ A typical flow, in order; stop on any failure:
 1. **Check out the code and install dependencies** (use caching to speed this up)
 2. **Lint / static analysis**
 3. **Run tests** (see [Testing strategy](/en/ops/testing-strategy/))
-4. **Build the artifact** (such as a [Docker image](/en/ops/containers/)), tag it with a version (commit SHA or version number—do not use only `latest`)
+4. **Build the artifact** (such as a Docker image), tag it with a version (commit SHA or version number—do not use only `latest`)
 5. **Push to the artifact registry**
 6. **Auto-deploy to the test environment**, then deploy to production after smoke tests pass (you can add a manual approval)
 7. **Run database migrations automatically on deploy** (see [Database migrations](/en/data/migrations/))
@@ -65,98 +65,11 @@ A typical flow, in order; stop on any failure:
 - **No rollback plan**: before you deploy, know how to return to the previous version.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
 
-## Per-language implementation
-
 Using GitHub Actions as an example (place it in `.github/workflows/ci.yml`):
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release
-```
-</TabItem>
-<TabItem label="Python">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - run: pytest
-```
-</TabItem>
-<TabItem label="TypeScript">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-```
-</TabItem>
-<TabItem label="Rust">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked
-```
-</TabItem>
-<TabItem label="Go">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.23"
-          cache: true
-      - run: go test ./...
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 The sample above covers only the "continuous integration" part. Building images, pushing artifacts, and deploying depend on your platform (cloud vendor, Kubernetes, and so on)—add those steps from the matching docs. Action version numbers change; follow the official documentation.

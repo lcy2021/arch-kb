@@ -13,7 +13,7 @@ impl:
   go: { lib: "SQL 的 LIMIT / OFFSET(由 sqlc 生成)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -76,96 +76,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 "总条数"(`COUNT(*)`)在大表上很贵。信息流场景通常不需要显示总数,只需知道"有没有下一页"。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 偏移量
-app.MapGet("/orders", async (AppDb db, int page = 1, int size = 20) =>
-{
-    size = Math.Clamp(size, 1, 100);
-    return await db.Orders.OrderBy(o => o.Id)
-        .Skip((page - 1) * size).Take(size).ToListAsync();
-});
-
-// 游标:以 Id 作为游标
-app.MapGet("/feed", async (AppDb db, int? after, int limit = 20) =>
-{
-    limit = Math.Clamp(limit, 1, 100);
-    return await db.Orders.Where(o => after == null || o.Id > after)
-        .OrderBy(o => o.Id).Take(limit).ToListAsync();
-});
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import Query
-
-@app.get("/orders")
-def list_orders(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
-                db: Session = Depends(get_db)):
-    return (db.query(Order).order_by(Order.id)
-              .offset((page - 1) * size).limit(size).all())
-
-@app.get("/feed")
-def feed(after: int | None = None, limit: int = Query(20, ge=1, le=100),
-         db: Session = Depends(get_db)):
-    q = db.query(Order).order_by(Order.id)
-    if after is not None:
-        q = q.filter(Order.id > after)
-    return q.limit(limit).all()
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-app.get("/orders", async (req) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const size = Math.min(100, Math.max(1, Number(req.query.size) || 20));
-  return prisma.order.findMany({
-    orderBy: { id: "asc" }, skip: (page - 1) * size, take: size,
-  });
-});
-
-app.get("/feed", async (req) => {
-  const after = req.query.after ? Number(req.query.after) : undefined;
-  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
-  return prisma.order.findMany({
-    where: after ? { id: { gt: after } } : {},
-    orderBy: { id: "asc" }, take: limit,
-  });
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-let size = size.clamp(1, 100);
-let offset = sqlx::query_as!(Order,
-    "SELECT * FROM orders ORDER BY id LIMIT $1 OFFSET $2", size, (page - 1) * size)
-    .fetch_all(&pool).await?;
-
-let limit = limit.clamp(1, 100);
-let cursor = sqlx::query_as!(Order,
-    "SELECT * FROM orders WHERE ($1::bigint IS NULL OR id > $1) ORDER BY id LIMIT $2",
-    after, limit)
-    .fetch_all(&pool).await?;
-```
-</TabItem>
-<TabItem label="Go">
-```go
-// sqlc: ListOrders :many  SELECT * FROM orders ORDER BY id LIMIT $1 OFFSET $2
-orders, _ := q.ListOrders(ctx, ListOrdersParams{Limit: size, Offset: (page - 1) * size})
-
-// sqlc: Feed :many  SELECT * FROM orders WHERE id > sqlc.narg('after') ORDER BY id LIMIT $1
-feed, _ := q.Feed(ctx, FeedParams{After: after, Limit: limit})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="tip">
 示例用自增 Id 当游标,仅为说明思路。如果按时间排序,游标要同时包含时间和 Id,避免时间相同导致漏数据。Django REST Framework 已内置 `CursorPagination`,可直接使用。

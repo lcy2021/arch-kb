@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 4 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -58,98 +58,9 @@ Do not reach for this immediately. For a monolith with a single downstream that 
 There are two relay styles: poll the outbox table on a timer (simple), or read the database change log (CDC, such as Debezium — better performance, heavier to operate).
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Same DbContext, one SaveChanges = one transaction
-db.Orders.Add(order);
-db.Outbox.Add(new OutboxMessage
-{
-    Id = Guid.NewGuid(),
-    Type = "OrderCreated",
-    Payload = JsonSerializer.Serialize(new { order.Id }),
-    CreatedAt = DateTime.UtcNow
-});
-await db.SaveChangesAsync();   // order and message either both exist or neither does
-
-// Relay process (loop inside a BackgroundService):
-// query rows where SentAt == null -> publish -> set SentAt -> SaveChanges
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# Same Session, one commit = one transaction
-with Session(engine) as s:
-    order = Order(amount=100)
-    s.add(order)
-    s.flush()                       # get order.id
-    s.add(Outbox(type="OrderCreated",
-                 payload=json.dumps({"id": order.id})))
-    s.commit()                      # both land together
-
-# Relay process: loop over rows with empty sent_at -> publish to the queue -> mark sent_at
-```
-When multiple relay processes run in parallel, use the database's `FOR UPDATE SKIP LOCKED` so they do not grab the same row.
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-await prisma.$transaction(async (tx) => {
-  const order = await tx.order.create({ data: { amount: 100 } });
-  await tx.outbox.create({
-    data: {
-      type: "OrderCreated",
-      payload: JSON.stringify({ id: order.id }),
-    },
-  });
-});                                                      // both land together
-
-// Relay process: loop over rows with empty sentAt -> publish to the queue -> mark sentAt
-```
-When multiple relay processes run in parallel, use `SELECT … FOR UPDATE SKIP LOCKED` so they do not grab the same row.
-</TabItem>
-<TabItem label="Rust">
-```rust
-let mut tx = pool.begin().await?;
-let order_id: i64 = sqlx::query_scalar(
-    "INSERT INTO orders (amount) VALUES ($1) RETURNING id",
-)
-.bind(100)
-.fetch_one(&mut *tx)
-.await?;
-sqlx::query("INSERT INTO outbox (type, payload) VALUES ($1, $2)")
-    .bind("OrderCreated")
-    .bind(serde_json::json!({ "id": order_id }))
-    .execute(&mut *tx)
-    .await?;
-tx.commit().await?;                                      // both land together
-// Relay process: loop over rows with empty sent_at -> publish -> mark sent_at
-```
-</TabItem>
-<TabItem label="Go">
-```go
-tx, _ := db.BeginTx(ctx, nil)
-var orderID int64
-tx.QueryRowContext(ctx,
-    "INSERT INTO orders (amount) VALUES ($1) RETURNING id", 100,
-).Scan(&orderID)
-payload, _ := json.Marshal(map[string]int64{"id": orderID})
-tx.ExecContext(ctx,
-    "INSERT INTO outbox (type, payload) VALUES ($1, $2)",
-    "OrderCreated", payload,
-)
-tx.Commit()                                              // both land together
-
-// Relay process: loop over rows with empty sent_at -> publish to the queue -> mark sent_at
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

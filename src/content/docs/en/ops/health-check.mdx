@@ -14,7 +14,7 @@ impl:
   go: { lib: "net/http /healthz", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -24,7 +24,7 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 ## Why use it
 
 - **Automatic recovery**: when a process hangs, the platform sees the check fail and restarts it.
-- **No half-ready traffic**: while starting up or before the database is connected, user requests are not sent to it (see [Load balancing](/en/performance/load-balancing/)).
+- **No half-ready traffic**: while starting up or before the database is connected, user requests are not sent to it.
 - **Releases do not drop requests**: when shutting down the old version, finish in-flight requests first so users do not notice.
 
 ## Do not confuse the two probes
@@ -43,10 +43,9 @@ Putting a database check into the liveness probe: one database blip marks every 
 ## How to do it
 
 1. Expose two endpoints, such as `/health/live` and `/health/ready`, returning 200 when healthy.
-2. Point platform probes at them in Docker, Kubernetes, and similar (see [Containers](/en/ops/containers/)).
+2. Point platform probes at them in Docker, Kubernetes, and similar.
 3. Implement **graceful shutdown**: on a stop signal (SIGTERM), first mark as "not ready" and stop taking new requests, wait for in-flight requests to finish (with a cap, such as 30 seconds), then exit.
 4. The platform's "force-kill wait" must be longer than your graceful-shutdown window.
-
 
 <Sequence
   title="Graceful shutdown: stop taking new work, then finish in-flight requests"
@@ -60,114 +59,9 @@ Putting a database check into the liveness probe: one database blip marks every 
   ]}
 />
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-builder.Services.AddHealthChecks()
-    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: new[] { "live" });
-    // Database checks usually come from AspNetCore.HealthChecks.* community packages, tagged "ready"
-
-builder.Services.Configure<HostOptions>(o =>
-    o.ShutdownTimeout = TimeSpan.FromSeconds(30));   // max wait for graceful shutdown
-
-var app = builder.Build();
-app.MapHealthChecks("/health/live", new HealthCheckOptions
-    { Predicate = c => c.Tags.Contains("live") });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
-    { Predicate = c => c.Tags.Contains("ready") });
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import FastAPI, Response
-
-app = FastAPI()
-ready = {"db": False}
-
-@app.on_event("startup")
-async def startup():
-    # Mark ready only after the database connection succeeds
-    ready["db"] = True
-
-@app.get("/health/live")
-def live():
-    return {"status": "ok"}
-
-@app.get("/health/ready")
-def ready_check(response: Response):
-    if not ready["db"]:
-        response.status_code = 503
-    return {"ready": ready["db"]}
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { Controller, Get } from "@nestjs/common";
-import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from "@nestjs/terminus";
-
-@Controller("health")
-export class HealthController {
-  constructor(
-    private health: HealthCheckService,
-    private db: TypeOrmHealthIndicator,
-  ) {}
-
-  @Get("live")
-  live() {
-    return { status: "ok" }; // liveness: no external dependencies
-  }
-
-  @Get("ready")
-  @HealthCheck()
-  ready() {
-    return this.health.check([() => this.db.pingCheck("db")]);
-  }
-}
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use axum::{http::StatusCode, routing::get, Router};
-use std::sync::atomic::{AtomicBool, Ordering};
-
-static DB_READY: AtomicBool = AtomicBool::new(false);
-
-async fn live() -> &'static str { "ok" } // liveness: no external dependencies
-
-async fn ready() -> StatusCode {
-    if DB_READY.load(Ordering::Relaxed) { StatusCode::OK } else { StatusCode::SERVICE_UNAVAILABLE }
-}
-
-let app = Router::new()
-    .route("/health/live", get(live))
-    .route("/health/ready", get(ready));
-```
-</TabItem>
-<TabItem label="Go">
-```go
-var dbReady atomic.Bool
-
-http.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-    w.Write([]byte("ok")) // liveness: no external dependencies
-})
-
-http.HandleFunc("/health/ready", func(w http.ResponseWriter, _ *http.Request) {
-    if !dbReady.Load() {
-        http.Error(w, "not ready", http.StatusServiceUnavailable)
-        return
-    }
-    w.Write([]byte("ok"))
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 After SIGTERM, uvicorn and gunicorn stop accepting new connections and wait for in-flight requests; adjust the wait with `--timeout-graceful-shutdown` (uvicorn) or `--graceful-timeout` (gunicorn). Newer FastAPI prefers lifespan over `on_event`, with the same idea.

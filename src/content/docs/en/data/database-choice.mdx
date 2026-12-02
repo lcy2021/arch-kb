@@ -14,7 +14,7 @@ sidebar:
   order: 1
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -52,87 +52,13 @@ The database is the hardest part of a system to replace. Bad code can be rewritt
 "NoSQL is faster and more modern" is a myth. Many teams pick NoSQL "in case we get big later", then end up hand-joining in application code and hand-enforcing consistency once the business gets complex—not worth it.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Relational: EF Core + PostgreSQL (install Npgsql.EntityFrameworkCore.PostgreSQL)
-builder.Services.AddDbContext<AppDb>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-
-// NoSQL example: official MongoDB driver
-var client = new MongoClient("mongodb://localhost:27017");
-var logs = client.GetDatabase("app").GetCollection<BsonDocument>("logs");
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# Relational: SQLAlchemy + PostgreSQL (psycopg driver)
-from sqlalchemy import create_engine
-engine = create_engine("postgresql+psycopg://user:pwd@localhost/app")
-
-# NoSQL example: official MongoDB driver PyMongo
-from pymongo import MongoClient
-logs = MongoClient("mongodb://localhost:27017")["app"]["logs"]
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { PrismaClient } from "@prisma/client";
-import { MongoClient } from "mongodb";
-
-// Relational: Prisma + PostgreSQL
-const prisma = new PrismaClient();
-
-// NoSQL example: official MongoDB driver
-const mongo = new MongoClient("mongodb://localhost:27017");
-await mongo.connect();
-const logs = mongo.db("app").collection("logs");
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use mongodb::Client;
-use sqlx::postgres::PgPoolOptions;
-
-// Relational: SQLx + PostgreSQL
-let pool = PgPoolOptions::new()
-    .connect("postgres://user:pwd@localhost/app")
-    .await?;
-
-// NoSQL example: official MongoDB driver
-let client = Client::with_uri_str("mongodb://localhost:27017").await?;
-let logs = client.database("app").collection("logs");
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import (
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-)
-
-// Relational: GORM + PostgreSQL (or write SQL and generate with sqlc)
-db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-
-// NoSQL example: official MongoDB driver
-client, err := mongo.Connect(ctx, options.Client().ApplyURI("mongodb://localhost:27017"))
-logs := client.Database("app").Collection("logs")
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 
 - [ ] Core business data lives in a relational database
 - [ ] Before introducing NoSQL, you can name a concrete reason a relational database cannot solve
-- [ ] Someone owns backups for every database (see [backup and recovery](/en/data/backup-recovery/))
+- [ ] Someone owns backups and restore drills for every database
 - [ ] Schema changes go through [migrations](/en/data/migrations/)

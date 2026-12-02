@@ -14,7 +14,7 @@ sidebar:
   order: 2
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Sequence from '../../../../components/Sequence.astro';
 import Concept from '../../../../components/Concept.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -58,100 +58,9 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 - Letting the business layer take HTTP request objects directly, so it cannot be tested outside a web environment.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Register: interface -> implementation
-builder.Services.AddScoped<IOrderService, OrderService>();
-
-// Business layer: receive dependencies through the constructor
-public class OrderService(AppDb db) : IOrderService { /* ... */ }
-
-// API layer: the framework injects IOrderService automatically
-app.MapPost("/orders", async (OrderDto dto, IOrderService svc) =>
-    Results.Ok(await svc.CreateAsync(dto)));
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# FastAPI declares dependencies with Depends
-from fastapi import Depends, FastAPI
-
-app = FastAPI()
-
-class OrderService:
-    def __init__(self, db: Session = Depends(get_db)):
-        self.db = db
-    def create(self, dto): ...
-
-@app.post("/orders")
-def create_order(dto: OrderDto, svc: OrderService = Depends()):
-    return svc.create(dto)
-# In tests, swap in a fake with app.dependency_overrides
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { Injectable, Controller, Post, Body } from "@nestjs/common";
-
-@Injectable()
-export class OrderService {
-  constructor(private db: AppDb) {}
-  create(dto: OrderDto) { /* business rules live here */ }
-}
-
-@Controller("orders")
-export class OrderController {
-  constructor(private orders: OrderService) {}
-  @Post() create(@Body() dto: OrderDto) {
-    return this.orders.create(dto); // API layer is assembly only
-  }
-}
-// In tests, replace OrderService with a mock in TestingModule
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-struct OrderService { db: AppDb }
-impl OrderService {
-    fn new(db: AppDb) -> Self { Self { db } } // inject dependencies through the constructor
-    fn create(&self, dto: OrderDto) -> Order { /* ... */ }
-}
-
-async fn create_order(
-    axum::extract::State(svc): axum::extract::State<std::sync::Arc<OrderService>>,
-    axum::Json(dto): axum::Json<OrderDto>,
-) -> axum::Json<Order> {
-    axum::Json(svc.create(dto)) // API layer is assembly only
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-type OrderService struct{ db *sql.DB }
-
-func NewOrderService(db *sql.DB) *OrderService {
-    return &OrderService{db: db} // inject dependencies through the constructor
-}
-
-func (s *OrderService) Create(dto OrderDto) Order { /* ... */ }
-
-func createOrder(svc *OrderService) http.HandlerFunc {
-    return func(w http.ResponseWriter, r *http.Request) {
-        // API layer is assembly only; business rules live in OrderService
-        json.NewEncoder(w).Encode(svc.Create(dto))
-    }
-}
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

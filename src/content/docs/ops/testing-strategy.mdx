@@ -14,7 +14,7 @@ impl:
   go: { lib: "标准库 testing(表驱动测试),断言可用 testify", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import BarChart from '../../../components/BarChart.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
@@ -39,7 +39,6 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 倒过来(大量 E2E、几乎没有单元测试)就是"冰淇淋筒",又慢又脆,很多团队因此放弃测试。
 
-
 <BarChart
   title="健康的测试数量比例(金字塔)"
   unit=" 份"
@@ -55,7 +54,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 1. **业务规则写单元测试**:计算价格、权限判断这类逻辑最值得测,且最容易测。
 2. **与外部打交道的部分写集成测试**:SQL、缓存、消息队列。不要用内存假数据库冒充,SQL 方言差异会让测试通过而生产失败。
-3. **用 Testcontainers 起真实依赖**:它在测试时自动用 Docker 启动一个真实的数据库容器,测完销毁,保证环境干净一致(见 [容器化](/ops/containers/))。
+3. **用 Testcontainers 起真实依赖**:它在测试时自动用 Docker 启动一个真实的数据库容器,测完销毁,保证环境干净一致。
 4. **E2E 只保留少数关键流程**,如"注册-下单-支付"。
 5. **测试之间互相独立**,不依赖执行顺序,每个测试自己准备数据。
 6. **接入 CI**,失败就不能合并。
@@ -67,105 +66,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - **不稳定的测试放着不管**:会让大家习惯性无视红灯。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 单元测试:xUnit
-public class PriceTests
-{
-    [Theory]
-    [InlineData(100, 0.1, 90)]
-    [InlineData(200, 0.0, 200)]
-    public void ApplyDiscount_ReturnsExpected(decimal price, decimal rate, decimal expected)
-    {
-        Assert.Equal(expected, PriceCalculator.ApplyDiscount(price, rate));
-    }
-}
-
-// 集成测试:用 Testcontainers 启动真实 PostgreSQL(需 Testcontainers.PostgreSql 包)
-// var db = new PostgreSqlBuilder().Build();
-// await db.StartAsync();
-// var connStr = db.GetConnectionString();
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import pytest
-from testcontainers.postgres import PostgresContainer
-
-# 单元测试:pytest
-@pytest.mark.parametrize("price,rate,expected", [(100, 0.1, 90), (200, 0.0, 200)])
-def test_apply_discount(price, rate, expected):
-    assert apply_discount(price, rate) == expected
-
-# 集成测试:用 Testcontainers 启动真实 PostgreSQL
-@pytest.fixture(scope="session")
-def db_url():
-    with PostgresContainer("postgres:16") as pg:
-        yield pg.get_connection_url()
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { describe, expect, it } from "vitest";
-
-function applyDiscount(price: number, rate: number) {
-  return price * (1 - rate);
-}
-
-describe("applyDiscount", () => {
-  it.each([
-    [100, 0.1, 90],
-    [200, 0.0, 200],
-  ])("price %i rate %f => %i", (price, rate, expected) => {
-    expect(applyDiscount(price, rate)).toBe(expected);
-  });
-});
-// 集成测试可用 testcontainers 启动真实 PostgreSQL
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-fn apply_discount(price: f64, rate: f64) -> f64 {
-    price * (1.0 - rate)
-}
-
-#[test]
-fn apply_discount_returns_expected() {
-    for (price, rate, expected) in [(100.0, 0.1, 90.0), (200.0, 0.0, 200.0)] {
-        assert!((apply_discount(price, rate) - expected).abs() < f64::EPSILON);
-    }
-}
-// 集成测试可用 testcontainers-rs 启动真实 PostgreSQL
-```
-</TabItem>
-<TabItem label="Go">
-```go
-func applyDiscount(price, rate float64) float64 {
-    return price * (1 - rate)
-}
-
-func TestApplyDiscount(t *testing.T) {
-    cases := []struct{ price, rate, expected float64 }{
-        {100, 0.1, 90},
-        {200, 0.0, 200},
-    }
-    for _, c := range cases {
-        if got := applyDiscount(c.price, c.rate); got != c.expected {
-            t.Fatalf("got %v want %v", got, c.expected)
-        }
-    }
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 Testcontainers 需要运行测试的机器(包括 CI)装有 Docker。.NET 版和 Python 版的类名、包名随版本略有调整,请以各自官方文档为准。

@@ -13,7 +13,7 @@ impl:
   go: { lib: "chi 的 r.Route(\"/v1\", ...)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
@@ -65,90 +65,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 版本号是用来管"接口契约"的,不要为每次小修复都升版本。也不要让两个版本各自复制一份完整业务代码,应共用底层业务逻辑,只在入口处转换数据格式。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 安装 Asp.Versioning.Http
-builder.Services.AddApiVersioning(o =>
-{
-    o.DefaultApiVersion = new ApiVersion(1, 0);
-    o.AssumeDefaultVersionWhenUnspecified = true;
-    o.ReportApiVersions = true;   // 响应头中列出支持的版本
-    o.ApiVersionReader = new UrlSegmentApiVersionReader();   // 从路径 /v1/... 读取版本(库默认读查询参数)
-});
-
-var versions = app.NewApiVersionSet().HasApiVersion(1.0).HasApiVersion(2.0).Build();
-
-app.MapGet("/v{version:apiVersion}/orders", () => "v1 结果").WithApiVersionSet(versions).MapToApiVersion(1.0);
-app.MapGet("/v{version:apiVersion}/orders", () => "v2 结果").WithApiVersionSet(versions).MapToApiVersion(2.0);
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import APIRouter, FastAPI
-
-v1 = APIRouter(prefix="/v1")
-v2 = APIRouter(prefix="/v2")
-
-@v1.get("/orders")
-def orders_v1():
-    return [{"id": 1, "name": "A"}]
-
-@v2.get("/orders")
-def orders_v2():
-    return {"items": [{"id": 1, "title": "A"}]}
-
-app = FastAPI()
-app.include_router(v1)
-app.include_router(v2)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-await app.register(async (v1) => {
-  v1.get("/orders", async () => [{ id: 1, name: "A" }]);
-}, { prefix: "/v1" });
-
-await app.register(async (v2) => {
-  v2.get("/orders", async () => ({ items: [{ id: 1, title: "A" }] }));
-}, { prefix: "/v2" });
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-let v1 = Router::new()
-    .route("/orders", get(|| async { Json(json!([{"id": 1, "name": "A"}])) }));
-let v2 = Router::new()
-    .route("/orders", get(|| async { Json(json!({"items": [{"id": 1, "title": "A"}]})) }));
-
-Router::new().nest("/v1", v1).nest("/v2", v2);
-```
-</TabItem>
-<TabItem label="Go">
-```go
-r := chi.NewRouter()
-r.Route("/v1", func(r chi.Router) {
-    r.Get("/orders", func(w http.ResponseWriter, _ *http.Request) {
-        json.NewEncoder(w).Encode([]any{map[string]any{"id": 1, "name": "A"}})
-    })
-})
-r.Route("/v2", func(r chi.Router) {
-    r.Get("/orders", func(w http.ResponseWriter, _ *http.Request) {
-        json.NewEncoder(w).Encode(map[string]any{
-            "items": []any{map[string]any{"id": 1, "title": "A"}},
-        })
-    })
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 Asp.Versioning 的具体配置(尤其是 Minimal API 与 Controller 的差异、版本读取方式)请以官方文档为准。

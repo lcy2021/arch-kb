@@ -13,7 +13,7 @@ impl:
   go: { lib: "自己写(sqlc / database/sql + 唯一约束,识别 PostgreSQL 的 23505 唯一冲突错误)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Flow from '../../../components/Flow.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -69,108 +69,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 只在代码里"先查再写"不够:两个并发请求可能同时查到"没处理过"。必须靠数据库唯一约束兜底。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 表上有 IdempotencyKey 的唯一索引
-public async Task<IResult> CreateOrder(HttpContext ctx, AppDb db, OrderDto dto)
-{
-    var key = ctx.Request.Headers["Idempotency-Key"].ToString();
-    var existing = await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key);
-    if (existing is not null) return Results.Ok(existing);
-
-    var order = new Order { IdempotencyKey = key, Amount = dto.Amount };
-    db.Orders.Add(order);
-    try { await db.SaveChangesAsync(); }
-    catch (DbUpdateException)   // 并发下唯一索引冲突:另一个请求已写入
-    {
-        return Results.Ok(await db.Orders.FirstAsync(o => o.IdempotencyKey == key));
-    }
-    return Results.Created($"/orders/{order.Id}", order);
-}
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# orders 表上 idempotency_key 有 unique 约束
-from fastapi import Header
-from sqlalchemy.exc import IntegrityError
-
-@app.post("/orders")
-def create_order(dto: OrderDto, idempotency_key: str = Header(), db: Session = Depends(get_db)):
-    existing = db.query(Order).filter_by(idempotency_key=idempotency_key).first()
-    if existing:
-        return existing
-    order = Order(idempotency_key=idempotency_key, amount=dto.amount)
-    db.add(order)
-    try:
-        db.commit()
-    except IntegrityError:   # 并发下唯一约束冲突:另一个请求已写入
-        db.rollback()
-        return db.query(Order).filter_by(idempotency_key=idempotency_key).one()
-    return order
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-// orders.idempotencyKey 有 unique 约束; Prisma 冲突码为 P2002
-app.post("/orders", async (req) => {
-  const key = req.headers["idempotency-key"] as string;
-  const existing = await prisma.order.findUnique({ where: { idempotencyKey: key } });
-  if (existing) return existing;
-  try {
-    return await prisma.order.create({ data: { idempotencyKey: key, amount: req.body.amount } });
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      return prisma.order.findUniqueOrThrow({ where: { idempotencyKey: key } });
-    }
-    throw e;
-  }
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-// orders.idempotency_key 有 unique 约束
-let existing = sqlx::query_as!(Order, "SELECT * FROM orders WHERE idempotency_key = $1", key)
-    .fetch_optional(&pool).await?;
-if let Some(order) = existing { return Ok(order); }
-
-match sqlx::query_as!(Order,
-    "INSERT INTO orders (idempotency_key, amount) VALUES ($1, $2) RETURNING *", key, amount)
-    .fetch_one(&pool).await
-{
-    Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("23505") => {
-        sqlx::query_as!(Order, "SELECT * FROM orders WHERE idempotency_key = $1", key)
-            .fetch_one(&pool).await
-    }
-    other => other,
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-// orders.idempotency_key 有 unique 约束; PostgreSQL 唯一冲突码为 23505
-existing, err := q.GetOrderByKey(ctx, key)
-if err == nil {
-    return existing, nil
-}
-order, err := q.CreateOrder(ctx, CreateOrderParams{Key: key, Amount: amount})
-var pgErr *pgconn.PgError
-if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-    return q.GetOrderByKey(ctx, key)
-}
-return order, err
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

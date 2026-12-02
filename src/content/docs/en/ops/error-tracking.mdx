@@ -14,7 +14,7 @@ impl:
   go: { lib: "sentry-go", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -31,7 +31,7 @@ import Sequence from '../../../../components/Sequence.astro';
 ## How it differs from logs and monitoring
 
 - [Logging](/en/ops/logging/) records "what happened"—high volume, and you have to go looking.
-- [Metrics and monitoring](/en/ops/metrics-monitoring/) tell you "is the whole system abnormal", such as a rising error rate.
+- Overall metrics and alerts tell you "is the whole system abnormal", such as a rising error rate.
 - **Error tracking** tells you "which code, which exception, how many people were affected", and notifies you proactively.
 
 The three complement each other; none replaces the others.
@@ -70,84 +70,9 @@ A **DSN** is an address that tells the SDK which project to send errors to.
 - **Nobody looks**: connecting the tool without regularly working the queue is the same as not connecting. Assign an owner and clean the list regularly.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Requires the Sentry.AspNetCore package
-builder.WebHost.UseSentry(o =>
-{
-    o.Dsn = builder.Configuration["Sentry:Dsn"];
-    o.Environment = builder.Environment.EnvironmentName;
-    o.SendDefaultPii = false;   // do not send personal data by default
-    o.TracesSampleRate = 0.1;   // 10% performance sampling, optional
-});
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import os
-import sentry_sdk
-
-sentry_sdk.init(
-    dsn=os.environ["SENTRY_DSN"],
-    environment=os.getenv("APP_ENV", "development"),
-    release=os.getenv("APP_VERSION"),
-    send_default_pii=False,     # do not send personal data by default
-    traces_sample_rate=0.1,     # 10% performance sampling, optional
-)
-# In FastAPI, Django, Flask, and similar, unhandled exceptions are captured automatically after init
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import * as Sentry from "@sentry/node";
-
-Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  environment: process.env.APP_ENV ?? "development",
-  release: process.env.APP_VERSION,
-  sendDefaultPii: false,     // do not send personal data by default
-  tracesSampleRate: 0.1,     // 10% performance sampling, optional
-});
-// After wiring Nest / Express / Fastify, unhandled exceptions are captured automatically
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-let _guard = sentry::init((
-    std::env::var("SENTRY_DSN").ok(),
-    sentry::ClientOptions {
-        environment: std::env::var("APP_ENV").ok().map(Into::into),
-        release: std::env::var("APP_VERSION").ok().map(Into::into),
-        send_default_pii: false,   // do not send personal data by default
-        traces_sample_rate: 0.1,   // 10% performance sampling, optional
-        ..Default::default()
-    },
-));
-// _guard flushes unsent events when main returns
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import "github.com/getsentry/sentry-go"
-
-err := sentry.Init(sentry.ClientOptions{
-    Dsn:              os.Getenv("SENTRY_DSN"),
-    Environment:      os.Getenv("APP_ENV"),
-    Release:          os.Getenv("APP_VERSION"),
-    SendDefaultPII:   false, // do not send personal data by default
-    TracesSampleRate: 0.1,   // 10% performance sampling, optional
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 Each SDK's init style and option names evolve across versions; after installing, follow the official documentation.

@@ -2,7 +2,6 @@
 // 教程页里的"可选组件对比",数据与首页架构图共用(src/data/components)
 // 先选后端语言,只显示该语言能用的组件:语言专属的组件(如 FastAPI)只在对应语言下出现,
 // 语言通用的组件(如 Redis)始终显示,但接入方式只展示所选语言的。
-// 过滤靠 data-only 属性 + 客户端脚本切换 hidden;无 JS 时全部显示。
 import { getOptionsBySlug, getLanguages, getLangById } from '../i18n/data';
 import { localeOf, pick, slugOf } from '../i18n/index';
 
@@ -17,7 +16,6 @@ const OPS_N: Record<string, number> = { low: 1, mid: 2, high: 3 };
 // 只有"语言专属组件占多数"的页面(如后端框架、ORM)才按语言分标签页;
 // 其余页面(如前端框架)全部直接展示,语言专属的组件用"仅 X"标签标出。
 const tabs = all.filter((o) => o.lang).length * 2 > all.length;
-// 标签页模式下,语言专属组件才带 data-only;通用组件不带,始终显示
 const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 ---
 {all.length > 0 && (
@@ -69,11 +67,11 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 )}
 
 <script>
-	// 语言选择:与「各语言落地」Starlight Tabs(syncKey=lang)共用同一状态
 	const KEY = 'arch-kb-lang';
 	const SL_KEY = 'starlight-synced-tabs__lang';
 	const LABEL: Record<string, string> = { py: 'Python', cs: 'C#', rs: 'Rust', go: 'Go', ts: 'TypeScript' };
 	const FROM: Record<string, string> = { Python: 'py', 'C#': 'cs', Rust: 'rs', Go: 'go', TypeScript: 'ts' };
+	const EVT = 'arch-kb-lang';
 	const stored = (): string | null => {
 		try {
 			const own = localStorage.getItem(KEY);
@@ -93,38 +91,28 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 	const wraps = Array.from(document.querySelectorAll<HTMLElement>('.cmp2-wrap[data-tabs]'));
 	const applyCmp = (lang: string) => {
 		for (const w of wraps) {
-			w.querySelectorAll<HTMLElement>('.cmp2-langs button').forEach((b) => {
+			w.querySelectorAll<HTMLElement>(':scope > .cmp2-bar .cmp2-langs button').forEach((b) => {
 				const on = b.dataset.lang === lang;
 				b.classList.toggle('on', on);
 				b.setAttribute('aria-selected', String(on));
 			});
 			w.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== lang; });
-			const n = w.querySelectorAll('article.cmp2:not([hidden])').length;
-			(w.querySelector('.cmp2-empty') as HTMLElement).hidden = n > 0;
+			const empty = w.querySelector('.cmp2-empty') as HTMLElement | null;
+			if (empty) empty.hidden = w.querySelectorAll('article.cmp2:not([hidden])').length > 0;
 		}
 	};
-	const applyStarlight = (lang: string) => {
-		const label = LABEL[lang];
-		if (!label) return;
-		document.querySelectorAll<HTMLElement>('starlight-tabs[data-sync-key="lang"] [role="tab"]').forEach((tab) => {
-			if (tab.textContent?.trim() === label && tab.getAttribute('aria-selected') !== 'true') tab.click();
-		});
-	};
-	const apply = (lang: string, fromStarlight = false) => {
+	const apply = (lang: string, broadcast = true) => {
 		remember(lang);
 		applyCmp(lang);
-		if (!fromStarlight) applyStarlight(lang);
+		if (broadcast) window.dispatchEvent(new CustomEvent(EVT, { detail: { lang } }));
 	};
 	for (const w of wraps) {
 		const langs: string[] = JSON.parse(w.dataset.langs ?? '[]');
-		w.querySelectorAll<HTMLElement>('.cmp2-langs button').forEach((b) => b.addEventListener('click', () => apply(b.dataset.lang!)));
+		w.querySelectorAll<HTMLElement>(':scope > .cmp2-bar .cmp2-langs button').forEach((b) => b.addEventListener('click', () => apply(b.dataset.lang!)));
 		const s = stored();
 		if (wraps.indexOf(w) === 0) apply(s && langs.includes(s) ? s : w.dataset.default!);
 	}
-	document.addEventListener('click', (e) => {
-		const tab = (e.target as HTMLElement | null)?.closest?.('starlight-tabs[data-sync-key="lang"] [role="tab"]') as HTMLElement | null;
-		if (!tab) return;
-		const id = FROM[tab.textContent?.trim() ?? ''];
-		if (id) apply(id, true);
-	});
+	window.addEventListener(EVT, ((e: CustomEvent<{ lang: string }>) => {
+		if (e.detail?.lang) { remember(e.detail.lang); applyCmp(e.detail.lang); }
+	}) as EventListener);
 </script>

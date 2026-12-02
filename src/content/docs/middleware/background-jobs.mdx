@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 3 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -46,124 +46,13 @@ import Sequence from '../../../components/Sequence.astro';
   ]}
 />
 
-### 选型
-
-| 场景 | C# | Python |
-|---|---|---|
-| 进程内简单循环 | BackgroundService | APScheduler |
-| 持久化任务、重试、管理面板 | Hangfire | Celery(+ Flower 监控) |
-| 复杂调度规则 | Quartz.NET | Celery Beat |
-| 轻量异步 | 同上 | ARQ(基于 Redis,配合 asyncio) |
-
 <Aside type="caution">
 **多实例重复执行**:服务部署 3 台,定时任务就会触发 3 次。要么用带分布式协调的框架(Hangfire、Quartz 集群模式、Celery Beat 只跑一个实例),要么用[锁](/middleware/redis/)抢占。任务本身也要幂等,见 [幂等性](/api/idempotency/)。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 1) Hangfire:即发即忘 + 定时
-BackgroundJob.Enqueue<IEmailService>(s => s.SendWelcomeAsync(userId));
-RecurringJob.AddOrUpdate<IReportService>("daily-report",
-    s => s.BuildAsync(), Cron.Daily);
-
-// 2) 内置 BackgroundService:每分钟做一次
-public class CleanupWorker : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken ct)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
-        while (await timer.WaitForNextTickAsync(ct))
-            { /* 清理逻辑 */ }
-    }
-}
-// 注册:builder.Services.AddHostedService<CleanupWorker>();
-```
-Hangfire 需要配置存储(如 SQL Server、PostgreSQL)。
-</TabItem>
-<TabItem label="Python">
-```python
-# Celery:tasks.py
-from celery import Celery
-app = Celery("proj", broker="redis://localhost:6379/0")
-
-@app.task(bind=True, max_retries=3)
-def send_email(self, user_id):
-    ...  # 失败可用 self.retry(...) 重试
-
-# 在 FastAPI 接口里调用,立即返回
-send_email.delay(user_id)
-
-# APScheduler:进程内定时
-from apscheduler.schedulers.background import BackgroundScheduler
-sched = BackgroundScheduler()
-sched.add_job(cleanup, "interval", minutes=5)
-sched.start()
-```
-Celery 工人用命令 `celery -A tasks worker` 启动,定时用 `celery -A tasks beat`。
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { Queue, Worker } from "bullmq";
-
-const conn = { host: "localhost", port: 6379 };
-const emails = new Queue("emails", { connection: conn });
-
-await emails.add("welcome", { userId });                 // 即发即忘
-await emails.add("daily-report", {}, {
-  repeat: { pattern: "0 8 * * *" },                      // 每天 8 点
-});
-
-new Worker("emails", async (job) => {
-  if (job.name === "welcome") await sendWelcome(job.data.userId);
-}, { connection: conn, attempts: 3 });
-```
-工人进程与 Web 进程分开部署。多实例时用 BullMQ 的 repeat 选项,避免每人各跑一份定时。
-</TabItem>
-<TabItem label="Rust">
-```rust
-use tokio_cron_scheduler::{Job, JobScheduler};
-
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let sched = JobScheduler::new().await?;
-    sched.add(Job::new_async("0 0 8 * * *", |_uuid, _l| {
-        Box::pin(async { build_daily_report().await })
-    })?).await?;
-    sched.start().await?;
-
-    enqueue("email:welcome", user_id).await?;            // 即发即忘,由工人消费
-    tokio::signal::ctrl_c().await?;
-    Ok(())
-}
-```
-进程内定时适合单实例;多实例请用 Redis/队列做分布式锁或专用调度器。
-</TabItem>
-<TabItem label="Go">
-```go
-client := asynq.NewClient(asynq.RedisClientOpt{Addr: "localhost:6379"})
-defer client.Close()
-
-payload, _ := json.Marshal(map[string]int{"userId": userID})
-task := asynq.NewTask("email:welcome", payload)
-client.Enqueue(task, asynq.MaxRetry(3))                  // 即发即忘
-
-mux := asynq.NewServeMux()
-mux.HandleFunc("email:welcome", func(ctx context.Context, t *asynq.Task) error {
-    return sendWelcome(ctx, t.Payload())                 // 返回 error 会按策略重试
-})
-srv := asynq.NewServer(asynq.RedisClientOpt{Addr: "localhost:6379"}, asynq.Config{Concurrency: 4})
-log.Fatal(srv.Run(mux))
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 
@@ -171,5 +60,5 @@ log.Fatal(srv.Run(mux))
 - [ ] 设置了重试次数与间隔,最终失败有告警
 - [ ] 多实例部署时定时任务不会重复触发
 - [ ] 任务参数传 ID 而不是大对象,执行时再查最新数据
-- [ ] 工人进程与 Web 进程分开部署、分开伸缩,见 [容器](/ops/containers/)
+- [ ] 工人进程与 Web 进程分开部署、分开伸缩
 - [ ] 任务执行有日志和耗时记录,见 [日志](/ops/logging/)

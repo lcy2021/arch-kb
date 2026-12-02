@@ -16,7 +16,7 @@ const isHome = slugOf(Astro.url.pathname) === '';
 	</p>
 )}
 
-{/* 无 ComponentCompare 语言条的词条页,仍把「各语言落地」Tabs 与 arch-kb-lang 对齐 */}
+{/* 无 ComponentCompare 语言条时,把页面内 syncKey=lang 的 Tabs 与 arch-kb-lang 对齐 */}
 <script>
 	const KEY = 'arch-kb-lang';
 	const SL_KEY = 'starlight-synced-tabs__lang';

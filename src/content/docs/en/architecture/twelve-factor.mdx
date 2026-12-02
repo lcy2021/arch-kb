@@ -14,7 +14,7 @@ sidebar:
   order: 3
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Pipeline from '../../../../components/Pipeline.astro';
 import Concept from '../../../../components/Concept.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -23,7 +23,7 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 ## Why use it
 
-Following these practices lets the app move across development, test, and production **without code changes**, scale out by running more instances, and fit cleanly into [containers](/en/ops/containers/).
+Following these practices lets the app move across development, test, and production **without code changes**, scale out by running more instances, and fit cleanly into containers.
 
 ## The most important factors
 
@@ -48,92 +48,9 @@ Following these practices lets the app move across development, test, and produc
 Storing uploaded images on the server's local disk: after scaling to two machines, users sometimes see the file and sometimes do not. Store them in object storage (such as a cloud vendor's storage service).
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// ASP.NET Core reads environment variables by default
-// ConnectionStrings__Default overrides the same key in config files (double underscore means nesting)
-var conn = builder.Configuration.GetConnectionString("Default");
-
-// Logging: console output by default
-builder.Logging.AddConsole();
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# pydantic-settings: read config from environment variables and validate types
-from pydantic_settings import BaseSettings
-
-class Settings(BaseSettings):
-    database_url: str
-    secret_key: str
-
-settings = Settings()   # reads DATABASE_URL, SECRET_KEY
-
-import logging, sys
-logging.basicConfig(stream=sys.stdout, level=logging.INFO)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { z } from "zod";
-import pino from "pino";
-
-const settings = z.object({
-  databaseUrl: z.string(),
-  secretKey: z.string(),
-}).parse({
-  databaseUrl: process.env.DATABASE_URL, // read from env, never hardcode
-  secretKey: process.env.SECRET_KEY,
-});
-
-const log = pino(); // writes to stdout by default
-log.info("boot");
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use figment::{Figment, providers::Env};
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-struct Settings {
-    database_url: String,
-    secret_key: String,
-}
-
-let settings: Settings = Figment::new()
-    .merge(Env::raw()) // read config from environment variables
-    .extract()?;
-
-tracing_subscriber::fmt().init(); // logs go to stdout
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import (
-    "log/slog"
-    "os"
-    "github.com/caarlos0/env/v11"
-)
-
-type Settings struct {
-    DatabaseURL string `env:"DATABASE_URL,required"`
-    SecretKey   string `env:"SECRET_KEY,required"`
-}
-
-cfg, _ := env.ParseAs[Settings]()
-slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil))) // logs go to stdout
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

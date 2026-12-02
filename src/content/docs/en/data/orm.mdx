@@ -14,7 +14,7 @@ sidebar:
   order: 6
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import BarChart from '../../../../components/BarChart.astro';
@@ -49,97 +49,9 @@ import BarChart from '../../../../components/BarChart.astro';
 Splicing user input into a SQL string is the most dangerous pattern. Whether you use an ORM or raw SQL, values must go through **parameters**.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Eager-load associations to avoid N+1
-var orders = await db.Orders
-    .Include(o => o.User)
-    .Where(o => o.Status == "Unpaid")
-    .ToListAsync();
-
-// Raw SQL: interpolation is turned into parameters by EF Core, not string concatenation
-var minAmount = 100;
-var big = await db.Orders
-    .FromSql($"SELECT * FROM Orders WHERE Amount > {minAmount}")
-    .ToListAsync();
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from sqlalchemy import select, text
-from sqlalchemy.orm import selectinload
-
-# Eager-load associations to avoid N+1
-stmt = select(Order).options(selectinload(Order.user)).where(Order.status == "unpaid")
-orders = session.scalars(stmt).all()
-
-# Raw SQL: pass values with :name placeholders
-rows = session.execute(
-    text("SELECT * FROM orders WHERE amount > :min"), {"min": 100}
-).all()
-```
-In Django, the equivalent eager-loading helpers are `select_related` and `prefetch_related`.
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
-
-// Eager-load associations to avoid N+1
-const orders = await prisma.order.findMany({
-  where: { status: "unpaid" },
-  include: { user: true },
-});
-
-// Raw SQL: Prisma.sql is parameterized, not string concatenation
-const minAmount = 100;
-const big = await prisma.$queryRaw`
-  SELECT * FROM orders WHERE amount > ${minAmount}
-`;
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
-
-// Eager-load associations to avoid N+1
-let orders = order::Entity::find()
-    .filter(order::Column::Status.eq("unpaid"))
-    .find_with_related(user::Entity)
-    .all(db)
-    .await?;
-
-// Raw SQL: pass values with $1 placeholders — do not concatenate
-let min_amount = 100;
-let big = sqlx::query("SELECT * FROM orders WHERE amount > $1")
-    .bind(min_amount)
-    .fetch_all(db)
-    .await?;
-```
-</TabItem>
-<TabItem label="Go">
-```go
-// Eager-load associations to avoid N+1
-var orders []Order
-db.Preload("User").Where("status = ?", "unpaid").Find(&orders)
-
-// Raw SQL: pass values with ? placeholders — do not concatenate
-minAmount := 100
-rows, err := db.Raw("SELECT * FROM orders WHERE amount > ?", minAmount).Rows()
-defer rows.Close()
-
-// sqlc equivalent: write named parameters in SQL files, then generate typed Go
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

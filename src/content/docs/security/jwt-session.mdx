@@ -13,7 +13,7 @@ impl:
   go: { lib: "alexedwards/scs 或 gorilla/sessions", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -61,115 +61,16 @@ import Sequence from '../../../components/Sequence.astro';
 ## Cookie 怎么设才安全
 
 - `HttpOnly`:前端脚本读不到,防 XSS 偷取。
-- `Secure`:只通过 HTTPS 传输,见 [HTTPS 与证书](/security/https-tls/)。
+- `Secure`:只通过 HTTPS 传输。
 - `SameSite=Lax` 或 `Strict`:减轻 CSRF 攻击,见 [常见攻击](/security/web-attacks/)。
 
 <Aside type="caution">
 把 JWT 存在浏览器 `localStorage` 里,一旦页面有 XSS 漏洞,令牌会被直接偷走。浏览器场景更推荐放进 HttpOnly Cookie。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Cookie 会话
-builder.Services.AddAuthentication("Cookies")
-    .AddCookie("Cookies", o =>
-    {
-        o.Cookie.HttpOnly = true;
-        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        o.Cookie.SameSite = SameSiteMode.Lax;
-        o.ExpireTimeSpan = TimeSpan.FromHours(8);
-    });
-
-// 或 JWT:校验关键项
-builder.Services.AddAuthentication().AddJwtBearer(o =>
-    o.TokenValidationParameters = new()
-    {
-        ValidateIssuer = true, ValidateAudience = true,
-        ValidateLifetime = true, ValidateIssuerSigningKey = true,
-        // ValidIssuer / ValidAudience / IssuerSigningKey 从配置读取
-    });
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import datetime as dt
-import jwt  # PyJWT
-
-SECRET = load_secret()  # 从环境变量或密钥服务读取
-
-def make_token(user_id: int) -> str:
-    payload = {"sub": str(user_id),
-               "exp": dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=15)}
-    return jwt.encode(payload, SECRET, algorithm="HS256")
-
-def read_token(token: str) -> dict:
-    # 明确指定允许的算法;过期会抛出 jwt.ExpiredSignatureError
-    return jwt.decode(token, SECRET, algorithms=["HS256"])
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import jwt from "jsonwebtoken";
-
-const SECRET = process.env.JWT_SECRET!;                  // 从环境变量或密钥服务读取
-
-function makeToken(userId: number): string {
-  return jwt.sign({ sub: String(userId) }, SECRET, {
-    algorithm: "HS256",
-    expiresIn: "15m",
-  });
-}
-function readToken(token: string) {
-  // 明确指定允许的算法;过期会抛 TokenExpiredError
-  return jwt.verify(token, SECRET, { algorithms: ["HS256"] });
-}
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
-
-#[derive(serde::Serialize, serde::Deserialize)]
-struct Claims { sub: String, exp: usize }
-
-fn make_token(user_id: i64, secret: &[u8]) -> anyhow::Result<String> {
-    let claims = Claims { sub: user_id.to_string(), exp: now_plus_secs(15 * 60) };
-    Ok(encode(&Header::new(Algorithm::HS256), &claims, &EncodingKey::from_secret(secret))?)
-}
-fn read_token(token: &str, secret: &[u8]) -> anyhow::Result<Claims> {
-    let v = Validation::new(Algorithm::HS256);            // 明确允许的算法
-    Ok(decode::<Claims>(token, &DecodingKey::from_secret(secret), &v)?.claims)
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-sessionManager := scs.New()
-sessionManager.Lifetime = 8 * time.Hour
-sessionManager.Cookie.HttpOnly = true
-sessionManager.Cookie.Secure = true
-sessionManager.Cookie.SameSite = http.SameSiteLaxMode
-
-func login(w http.ResponseWriter, r *http.Request) {
-    sessionManager.Put(r.Context(), "user_id", userID)   // 服务端会话,不把敏感信息放进 Cookie
-}
-
-func me(w http.ResponseWriter, r *http.Request) {
-    userID := sessionManager.GetInt64(r.Context(), "user_id")
-    fmt.Fprint(w, userID)
-}
-```
-也可用 `github.com/golang-jwt/jwt/v5` 签发短命访问令牌,校验时锁定 `SigningMethodHS256`。
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 Django 的 Session 默认存数据库,开启方式和 Cookie 安全选项(`SESSION_COOKIE_SECURE`、`SESSION_COOKIE_HTTPONLY`、`SESSION_COOKIE_SAMESITE`)在 settings 中配置。会话存储量大时可放到 [Redis](/middleware/redis/)。

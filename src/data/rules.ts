@@ -16,18 +16,6 @@ export const rules: Record<string, string[]> = {
 	],
 
 	// ── 入口
-	'performance/cdn': [
-		'静态资源文件名带内容哈希并设置长缓存;HTML 与带用户数据的接口不得被 CDN 缓存。',
-	],
-	'middleware/reverse-proxy-gateway': [
-		'应用只监听内网端口,对外流量统一经反向代理/网关进入;读取客户端 IP 与协议时使用代理转发头,并只信任已配置的代理。',
-	],
-	'security/https-tls': [
-		'所有对外流量走 HTTPS;Cookie 必须带 Secure 与 HttpOnly;不得在代码或配置里关闭证书校验。',
-	],
-	'performance/load-balancing': [
-		'应用实例必须无状态:不在进程内存或本地磁盘保存会话、上传文件和缓存的唯一副本。',
-	],
 	'api/rate-limiting': [
 		'登录、注册、短信/邮件验证码等接口必须有独立且更严格的限流;被限流时返回 429 并带 Retry-After。',
 	],
@@ -163,26 +151,11 @@ export const rules: Record<string, string[]> = {
 	'data/connection-pool': [
 		'必须使用连接池并设置上限与获取超时;连接用完必须归还,不得在请求之外长期持有。',
 	],
-	'data/backup-recovery': [
-		'提供可执行的备份与恢复脚本,并写明恢复步骤;备份必须定期做恢复演练,否则视为无效。',
-	],
-	'data/read-write-split': [
-		'读写分离后,"刚写完立刻要读到"的场景必须读主库;其他读操作才可走从库。',
-	],
-	'data/sharding': [
-		'分片键一旦选定不得随意变更;跨分片的查询和事务要显式设计,不能默认可用。',
-	],
 
 	// ── 上线与运维
 	'ops/logging': [
 		'使用结构化日志并带请求 ID;按级别输出,不要用 print/Console.WriteLine 代替日志。',
 		'日志中禁止出现密码、令牌、完整证件号和银行卡号。',
-	],
-	'ops/metrics-monitoring': [
-		'每个对外接口至少暴露请求量、错误率和耗时三类指标;新增关键业务流程时同步增加业务指标。',
-	],
-	'ops/tracing': [
-		'请求 ID/追踪 ID 必须贯穿所有出站调用与后台任务,不得在中途丢失。',
 	],
 	'ops/health-check': [
 		'提供存活检查(进程是否在)和就绪检查(依赖是否可用)两个独立端点;健康检查接口不要求登录且不做重操作。',
@@ -190,15 +163,9 @@ export const rules: Record<string, string[]> = {
 	'ops/error-tracking': [
 		'未处理的异常必须上报到错误追踪平台,附带版本号与请求 ID,并先脱敏再上报。',
 	],
-	'ops/containers': [
-		'镜像使用固定版本的基础镜像、以非 root 用户运行、不把密钥打进镜像;构建要可重复。',
-	],
 	'ops/ci-cd': [
 		'每次提交自动执行构建、测试和静态检查;检查不通过不得合并或部署。',
 		'部署流程必须可由流水线一键完成,禁止依赖手工在服务器上改文件。',
-	],
-	'ops/deployment-strategies': [
-		'每次发布必须可回滚到上一版本;数据库变更要兼容新旧两个版本的代码同时运行。',
 	],
 	'ops/config-environments': [
 		'开发、测试、生产使用同一份代码、不同的配置;启动时校验必需的配置项,缺失则立即报错退出。',

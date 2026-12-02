@@ -14,7 +14,7 @@ sidebar:
   order: 3
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Pipeline from '../../../components/Pipeline.astro';
 import Concept from '../../../components/Concept.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
@@ -23,7 +23,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 ## 为什么要用
 
-遵守这些准则,应用就能**不改代码**地在开发、测试、生产之间切换,能轻松多开几份实例分担流量,也适合放进 [容器](/ops/containers/)。
+遵守这些准则,应用就能**不改代码**地在开发、测试、生产之间切换,能轻松多开几份实例分担流量,也适合放进容器。
 
 ## 最关键的几条
 
@@ -48,92 +48,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 把用户上传的图片存在服务器本地磁盘:扩容到两台机器后,用户一会儿看得到、一会儿看不到。应存到对象存储(如各云厂商的存储服务)。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// ASP.NET Core 默认已读取环境变量
-// 环境变量 ConnectionStrings__Default 会覆盖配置文件中的同名项(双下划线代表层级)
-var conn = builder.Configuration.GetConnectionString("Default");
-
-// 日志:默认输出到控制台
-builder.Logging.AddConsole();
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# pydantic-settings:从环境变量读配置,并自动校验类型
-from pydantic_settings import BaseSettings
-
-class Settings(BaseSettings):
-    database_url: str
-    secret_key: str
-
-settings = Settings()   # 读取环境变量 DATABASE_URL、SECRET_KEY
-
-import logging, sys
-logging.basicConfig(stream=sys.stdout, level=logging.INFO)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { z } from "zod";
-import pino from "pino";
-
-const settings = z.object({
-  databaseUrl: z.string(),
-  secretKey: z.string(),
-}).parse({
-  databaseUrl: process.env.DATABASE_URL, // 从环境变量读,不写进代码
-  secretKey: process.env.SECRET_KEY,
-});
-
-const log = pino(); // 默认写到标准输出
-log.info("boot");
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use figment::{Figment, providers::Env};
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-struct Settings {
-    database_url: String,
-    secret_key: String,
-}
-
-let settings: Settings = Figment::new()
-    .merge(Env::raw()) // 从环境变量读配置
-    .extract()?;
-
-tracing_subscriber::fmt().init(); // 日志输出到标准输出
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import (
-    "log/slog"
-    "os"
-    "github.com/caarlos0/env/v11"
-)
-
-type Settings struct {
-    DatabaseURL string `env:"DATABASE_URL,required"`
-    SecretKey   string `env:"SECRET_KEY,required"`
-}
-
-cfg, _ := env.ParseAs[Settings]()
-slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil))) // 日志输出到标准输出
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

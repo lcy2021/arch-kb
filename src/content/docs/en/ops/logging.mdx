@@ -14,7 +14,7 @@ impl:
   go: { lib: "log/slog", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -59,99 +59,9 @@ Do not write passwords, tokens, bank card numbers, or national ID numbers into l
 
 Another common pitfall: logging on every loop iteration and blowing up disk and cost; or marking every exception as `Error`, so real problems are drowned out.
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Program.cs: use Serilog to write JSON to the console
-builder.Host.UseSerilog((ctx, cfg) => cfg
-    .ReadFrom.Configuration(ctx.Configuration)
-    .Enrich.FromLogContext()
-    .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter()));
-
-// Business code: inject ILogger and use message templates instead of string concatenation
-public class OrderService(ILogger<OrderService> logger)
-{
-    public void Create(int orderId, int userId)
-    {
-        logger.LogInformation("Order created {OrderId} for user {UserId}", orderId, userId);
-    }
-}
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import structlog
-
-structlog.configure(processors=[
-    structlog.contextvars.merge_contextvars,   # merge request-scoped context (e.g. correlation id)
-    structlog.processors.add_log_level,
-    structlog.processors.TimeStamper(fmt="iso"),
-    structlog.processors.JSONRenderer(),
-])
-log = structlog.get_logger()
-
-structlog.contextvars.bind_contextvars(request_id="abc123")
-log.info("order_created", order_id=42, user_id=7)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import pino from "pino";
-
-const logger = pino({
-  level: process.env.LOG_LEVEL ?? "info",
-  // write JSON to stdout for the platform to collect
-});
-
-function createOrder(orderId: number, userId: number, requestId: string) {
-  const log = logger.child({ request_id: requestId });
-  log.info({ order_id: orderId, user_id: userId }, "order_created");
-}
-
-createOrder(42, 7, "abc123");
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use tracing::{info, info_span};
-use tracing_subscriber::EnvFilter;
-
-fn main() {
-    tracing_subscriber::fmt()
-        .json()
-        .with_env_filter(EnvFilter::from_default_env())
-        .init(); // write JSON to stdout
-
-    let _span = info_span!("request", request_id = "abc123").entered();
-    info!(order_id = 42, user_id = 7, "order_created");
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-package main
-
-import (
-    "log/slog"
-    "os"
-)
-
-func main() {
-    slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
-
-    log := slog.With("request_id", "abc123")
-    log.Info("order_created", "order_id", 42, "user_id", 7)
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 In C#, `{OrderId}` is a named placeholder that Serilog stores as a separate field, not as dead concatenated text. Serilog's JSON formatter comes from the separate `Serilog.Formatting.Compact` package, and console output from `Serilog.Sinks.Console`.
@@ -164,4 +74,4 @@ In C#, `{OrderId}` is a named placeholder that Serilog stores as a separate fiel
 - [ ] Production defaults to Information and can be adjusted without restart
 - [ ] Logs contain no passwords, tokens, ID numbers, or similar sensitive data
 - [ ] Logs go to standard output and are collected centrally
-- [ ] Logs can be correlated with [tracing](/en/ops/tracing/) and [error tracking](/en/ops/error-tracking/) via the same id
+- [ ] Logs can be correlated with [error tracking](/en/ops/error-tracking/) via the same request id

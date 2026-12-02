@@ -14,7 +14,7 @@ sidebar:
   order: 1
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import Concept from '../../../../components/Concept.astro';
@@ -37,7 +37,7 @@ Microservices mainly solve **organization and scale** problems (many teams waiti
 
 1. Start with a **modular monolith**: one program, but split internally by business (orders, users, payments); modules talk only through clear interfaces and each owns its tables.
 2. Split only when there is a real signal: a module needs independent scale-out, teams block each other, or a module needs a different stack.
-3. When splitting, take one module at a time and start with the clearest boundary; add [timeouts and retries](/en/api/timeouts-retries/) to service calls, pair retries with [idempotency](/en/api/idempotency/); use a [message queue](/en/middleware/message-queue/) for async coordination; deploy with [containers](/en/ops/containers/).
+3. When splitting, take one module at a time and start with the clearest boundary; add [timeouts and retries](/en/api/timeouts-retries/) to service calls, pair retries with [idempotency](/en/api/idempotency/); use a [message queue](/en/middleware/message-queue/) for async coordination; automate deploy with [CI/CD](/en/ops/ci-cd/).
 
 <Pipeline
   title="Should you split into microservices?"
@@ -55,71 +55,9 @@ Microservices mainly solve **organization and scale** problems (many teams waiti
 **Distributed monolith**: you split into many services, but they still share one database and must ship together. You get every microservice headache without the benefits.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```text
-# Modular monolith: one solution, projects by business
-MyShop.sln
-├─ MyShop.Web          # ASP.NET Core entry; assembly only
-├─ MyShop.Orders       # Orders module (own entities and services)
-├─ MyShop.Users        # Users module
-└─ MyShop.Payments     # Payments module
-# Modules depend only on each other's public interfaces, never on each other's tables
-```
-</TabItem>
-<TabItem label="Python">
-```text
-# Modular monolith: one project, packages by business
-myshop/
-├─ main.py             # FastAPI entry; assembly only
-├─ orders/             # Orders module (models, service, router)
-├─ users/              # Users module
-└─ payments/           # Payments module
-# Modules call only each other's exposed functions/interfaces; never read or write each other's tables
-# In Django, this is multiple apps under one project
-```
-</TabItem>
-<TabItem label="TypeScript">
-```text
-# Modular monolith: one repo, NestJS modules by business
-myshop/
-├─ src/main.ts           # Nest entry; assembly only
-├─ src/orders/           # Orders module (entity, service, controller)
-├─ src/users/            # Users module
-└─ src/payments/         # Payments module
-# Modules depend only on each other's public interfaces, never on each other's tables
-```
-</TabItem>
-<TabItem label="Rust">
-```text
-# Modular monolith: one crate, modules by business
-myshop/
-├─ src/main.rs           # Entry; assembly only
-├─ src/orders/           # Orders module (model, service, handler)
-├─ src/users/            # Users module
-└─ src/payments/         # Payments module
-# Modules depend only on each other's public interfaces, never on each other's tables
-```
-</TabItem>
-<TabItem label="Go">
-```text
-# Modular monolith: one module, packages by business
-myshop/
-├─ cmd/api/main.go       # Entry; assembly only
-├─ internal/orders/      # Orders module (model, service, handler)
-├─ internal/users/       # Users module
-└─ internal/payments/    # Payments module
-# Modules call only each other's exposed functions/interfaces; never read or write each other's tables
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

@@ -13,7 +13,7 @@ impl:
   go: { lib: "chi  r.Route(\"/v1\", ...)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -65,90 +65,9 @@ Beginners should use **path versioning**.
 Versions manage the API contract—do not bump them for every small fix. Do not copy a full business layer per version either; share the underlying logic and only transform shapes at the entry points.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Install Asp.Versioning.Http
-builder.Services.AddApiVersioning(o =>
-{
-    o.DefaultApiVersion = new ApiVersion(1, 0);
-    o.AssumeDefaultVersionWhenUnspecified = true;
-    o.ReportApiVersions = true;   // list supported versions in response headers
-    o.ApiVersionReader = new UrlSegmentApiVersionReader();   // read version from path /v1/... (library default is query string)
-});
-
-var versions = app.NewApiVersionSet().HasApiVersion(1.0).HasApiVersion(2.0).Build();
-
-app.MapGet("/v{version:apiVersion}/orders", () => "v1 result").WithApiVersionSet(versions).MapToApiVersion(1.0);
-app.MapGet("/v{version:apiVersion}/orders", () => "v2 result").WithApiVersionSet(versions).MapToApiVersion(2.0);
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import APIRouter, FastAPI
-
-v1 = APIRouter(prefix="/v1")
-v2 = APIRouter(prefix="/v2")
-
-@v1.get("/orders")
-def orders_v1():
-    return [{"id": 1, "name": "A"}]
-
-@v2.get("/orders")
-def orders_v2():
-    return {"items": [{"id": 1, "title": "A"}]}
-
-app = FastAPI()
-app.include_router(v1)
-app.include_router(v2)
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-await app.register(async (v1) => {
-  v1.get("/orders", async () => [{ id: 1, name: "A" }]);
-}, { prefix: "/v1" });
-
-await app.register(async (v2) => {
-  v2.get("/orders", async () => ({ items: [{ id: 1, title: "A" }] }));
-}, { prefix: "/v2" });
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-let v1 = Router::new()
-    .route("/orders", get(|| async { Json(json!([{"id": 1, "name": "A"}])) }));
-let v2 = Router::new()
-    .route("/orders", get(|| async { Json(json!({"items": [{"id": 1, "title": "A"}]})) }));
-
-Router::new().nest("/v1", v1).nest("/v2", v2);
-```
-</TabItem>
-<TabItem label="Go">
-```go
-r := chi.NewRouter()
-r.Route("/v1", func(r chi.Router) {
-    r.Get("/orders", func(w http.ResponseWriter, _ *http.Request) {
-        json.NewEncoder(w).Encode([]any{map[string]any{"id": 1, "name": "A"}})
-    })
-})
-r.Route("/v2", func(r chi.Router) {
-    r.Get("/orders", func(w http.ResponseWriter, _ *http.Request) {
-        json.NewEncoder(w).Encode(map[string]any{
-            "items": []any{map[string]any{"id": 1, "title": "A"}},
-        })
-    })
-})
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 For Asp.Versioning specifics (especially Minimal API vs Controllers, and how versions are read), follow the official docs.

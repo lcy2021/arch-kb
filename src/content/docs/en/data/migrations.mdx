@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 2 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -49,76 +49,9 @@ import Pipeline from '../../../../components/Pipeline.astro';
 Dropping a column or changing a type can lose data. In production, do it in steps: add the new column → dual-write → migrate data → then drop the old column.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```bash
-dotnet tool install --global dotnet-ef
-dotnet ef migrations add AddUserEmail   # generate migration
-dotnet ef database update                # apply migration
-```
-</TabItem>
-<TabItem label="Python">
-```bash
-alembic init migrations
-alembic revision --autogenerate -m "add user email"   # generate migration
-alembic upgrade head                                   # apply migration
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { execSync } from "node:child_process";
-
-// Prisma: generate a migration from schema.prisma and apply it locally
-execSync("npx prisma migrate dev --name add_user_email", { stdio: "inherit" });
-
-// Production: apply committed migrations only; do not generate
-// npx prisma migrate deploy
-
-// Drizzle equivalent:
-// npx drizzle-kit generate
-// npx drizzle-kit migrate
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-// SQLx: migration files live in migrations/, named with a timestamp
-// sqlx migrate add add_user_email
-// sqlx migrate run
-use sqlx::postgres::PgPoolOptions;
-
-let pool = PgPoolOptions::new()
-    .connect(&std::env::var("DATABASE_URL")?)
-    .await?;
-sqlx::migrate!("./migrations").run(&pool).await?;
-// Do destructive changes (drop column / change type) in steps; back up first
-```
-</TabItem>
-<TabItem label="Go">
-```go
-// Goose: migration files live in migrations/
-// goose -dir migrations postgres "$DATABASE_URL" create add_user_email sql
-// goose -dir migrations postgres "$DATABASE_URL" up
-import (
-	"database/sql"
-	"log"
-	"os"
-	"github.com/pressly/goose/v3"
-)
-
-db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
-if err := goose.Up(db, "migrations"); err != nil {
-	log.Fatal(err)
-}
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

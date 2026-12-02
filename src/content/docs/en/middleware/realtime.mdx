@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 8 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
@@ -58,121 +58,16 @@ Rule of thumb: **server push only → prefer SSE first**; high-frequency bidirec
 />
 
 <Aside type="caution">
-**Long-lived connections consume resources**: every online user holds a connection, so the server must handle the concurrency. **Across multiple servers**, user A on server 1 and user B on server 2 means A's message is invisible to server 2 unless you forward via a [Redis](/en/middleware/redis/) (or similar) "backplane". The reverse proxy must allow long-lived connections and raise idle timeouts — see [Reverse proxy](/en/middleware/reverse-proxy-gateway/) and [Load balancing](/en/performance/load-balancing/).
+**Long-lived connections consume resources**: every online user holds a connection, so the server must handle the concurrency. **Across multiple servers**, user A on server 1 and user B on server 2 means A's message is invisible to server 2 unless you forward via a [Redis](/en/middleware/redis/) (or similar) "backplane". The reverse proxy must allow long-lived connections and raise idle timeouts.
 </Aside>
 
 <Aside type="caution">
 Authenticate when the connection is established; do not trust by default — see [Authentication and authorization](/en/security/authn-authz/). Disconnects are normal: clients should reconnect automatically, and servers must tolerate duplicate messages.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// SignalR: a Hub is a "chat room"
-public class ChatHub : Hub
-{
-    public async Task Send(string user, string message) =>
-        await Clients.All.SendAsync("ReceiveMessage", user, message);
-}
-
-// Program.cs
-builder.Services.AddSignalR();
-app.MapHub<ChatHub>("/chat");
-
-// Push from other code: inject IHubContext<ChatHub>
-// await hub.Clients.All.SendAsync("ReceiveMessage", "system", "Order shipped");
-```
-For multi-machine deploy, plug in a Redis backplane (`AddStackExchangeRedis`).
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import StreamingResponse
-import asyncio
-
-app = FastAPI()
-
-@app.websocket("/ws")
-async def ws_endpoint(ws: WebSocket):
-    await ws.accept()
-    try:
-        while True:
-            text = await ws.receive_text()
-            await ws.send_text(f"received:{text}")
-    except WebSocketDisconnect:
-        pass
-
-# SSE: server → client only
-async def ticker():
-    for i in range(5):
-        yield f"data: update {i}\n\n"
-        await asyncio.sleep(1)
-
-@app.get("/events")
-async def events():
-    return StreamingResponse(ticker(), media_type="text/event-stream")
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { createServer } from "node:http";
-import { Server } from "socket.io";
-
-const io = new Server(createServer().listen(3000));
-
-io.use((socket, next) => {                               // authenticate on connect
-  next();
-});
-io.on("connection", (socket) => {
-  socket.on("chat", (msg: string) => io.emit("chat", msg));
-});
-// Multi-machine deploy: plug in @socket.io/redis-adapter
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use axum::{extract::ws::{Message, WebSocket, WebSocketUpgrade}, response::IntoResponse, routing::get, Router};
-
-async fn ws_handler(ws: WebSocketUpgrade) -> impl IntoResponse {
-    ws.on_upgrade(handle_socket)
-}
-async fn handle_socket(mut socket: WebSocket) {
-    while let Some(Ok(Message::Text(text))) = socket.recv().await {
-        let _ = socket.send(Message::Text(format!("received:{text}").into())).await;
-    }
-}
-let app = Router::new().route("/ws", get(ws_handler));
-```
-</TabItem>
-<TabItem label="Go">
-```go
-var upgrader = websocket.Upgrader{}
-
-func ws(w http.ResponseWriter, r *http.Request) {
-    c, err := upgrader.Upgrade(w, r, nil)
-    if err != nil {
-        return
-    }
-    defer c.Close()
-    for {
-        _, msg, err := c.ReadMessage()
-        if err != nil {
-            break
-        }
-        c.WriteMessage(websocket.TextMessage, []byte("received:"+string(msg)))
-    }
-}
-http.HandleFunc("/ws", ws)
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 5 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
@@ -66,102 +66,11 @@ import Sequence from '../../../components/Sequence.astro';
 搜索索引与数据库之间有**延迟**,刚写入的数据可能暂时搜不到。别让关键业务逻辑(如"判断用户名是否已存在")依赖它。另外要准备"从数据库全量重建索引"的办法。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
 
-## 各语言落地
-
 以下用 Meilisearch 示意,Elasticsearch 的用法类似:建索引、写文档、按关键词查询。
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// NuGet: Meilisearch
-var client = new MeilisearchClient("http://localhost:7700", "masterKey");
-var index = client.Index("products");
-
-await index.AddDocumentsAsync(new[]
-{
-    new Product { Id = 1, Title = "机械键盘" },
-    new Product { Id = 2, Title = "无线鼠标" }
-});
-
-var result = await index.SearchAsync<Product>("键盘");
-foreach (var p in result.Hits) Console.WriteLine(p.Title);
-```
-写入是异步任务,刚添加的文档稍后才能搜到。
-</TabItem>
-<TabItem label="Python">
-```python
-# pip install meilisearch
-import meilisearch
-
-client = meilisearch.Client("http://localhost:7700", "masterKey")
-index = client.index("products")
-
-index.add_documents([
-    {"id": 1, "title": "机械键盘"},
-    {"id": 2, "title": "无线鼠标"},
-])
-
-result = index.search("键盘")
-for hit in result["hits"]:
-    print(hit["title"])
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { MeiliSearch } from "meilisearch";
-
-const client = new MeiliSearch({ host: "http://localhost:7700", apiKey: "masterKey" });
-const index = client.index("products");
-
-await index.addDocuments([
-  { id: 1, title: "机械键盘" },
-  { id: 2, title: "无线鼠标" },
-]);
-
-const result = await index.search("键盘");
-for (const hit of result.hits) console.log(hit.title);
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use meilisearch_sdk::client::Client;
-
-let client = Client::new("http://localhost:7700", Some("masterKey"))?;
-let index = client.index("products");
-index.add_documents(&[
-    serde_json::json!({"id": 1, "title": "机械键盘"}),
-    serde_json::json!({"id": 2, "title": "无线鼠标"}),
-], Some("id")).await?;
-
-let result = index.search().with_query("键盘").execute::<serde_json::Value>().await?;
-for hit in result.hits {
-    println!("{:?}", hit.result["title"]);
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-client := meilisearch.New("http://localhost:7700", meilisearch.WithAPIKey("masterKey"))
-index := client.Index("products")
-
-docs := []map[string]any{
-    {"id": 1, "title": "机械键盘"},
-    {"id": 2, "title": "无线鼠标"},
-}
-_, _ = index.AddDocuments(docs, nil)
-
-res, _ := index.Search("键盘", &meilisearch.SearchRequest{})
-for _, hit := range res.Hits {
-    log.Println(hit)
-}
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 

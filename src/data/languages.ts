@@ -18,7 +18,10 @@ export interface VersionChoice {
 
 export interface Gate {
 	name: string;
+	/** 本地 / AGENTS.md 用的跨平台 CLI 命令 */
 	cmd: string;
+	/** 仅 CI(ubuntu shell)使用;缺省则用 cmd */
+	ciCmd?: string;
 }
 
 export interface ArchGate {
@@ -197,7 +200,8 @@ export const languages: Language[] = [
 		install: 'go mod download',
 		run: 'go run ./cmd/server',
 		gates: [
-			{ name: '格式', cmd: 'test -z "$(gofmt -l .)"' },
+			// cmd 跨平台(输出须为空);ciCmd 在 ubuntu 上非空则失败
+			{ name: '格式(输出须为空)', cmd: 'gofmt -l .', ciCmd: 'test -z "$(gofmt -l .)"' },
 			{ name: 'vet', cmd: 'go vet ./...' },
 			{ name: 'lint', cmd: 'golangci-lint run' },
 			{ name: '测试(含竞态检测)', cmd: 'go test -race ./...' },

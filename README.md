@@ -6,7 +6,7 @@
 
 - 首页架构工作台：选择模板（默认：个人站点 / Astro）、编辑架构图、对比组件,按 AI 工具生成项目文件(AGENTS.md + skills + 启动提示词;选 Cursor 时额外生成 `.cursor/rules/*.mdc`,可打包 zip)
 - 语言优先:先选后端语言(Python / C# / Rust / Go / TypeScript),框架与组件再按语言过滤;界面可选服务端渲染、全栈框架或独立前端
-- 9 个文档主题：架构、API、数据、中间件、安全、性能、运维、前端、蓝图
+- 文档侧栏与首页架构图同序：框架、接口、安全、应用结构、配套服务、数据、上线与运维、场景示例
 - SEO：sitemap、`og:image`、`llms.txt` / `llms-full.txt`
 
 ## 技术栈
@@ -78,8 +78,9 @@ $env:SITE_URL="https://example.com"; npm run build
 
 ## 更新记录
 
+- 去掉与写代码无关的基建/运维词条（CDN、负载均衡、反代、HTTPS、监控、追踪、容器、发布策略、备份、读写分离、分库分表），工作台聚焦代码约束
 - 后端语言：去掉 Java，改为 Rust(Axum / Actix Web)；展示顺序为 Python → C# → Rust → Go → TypeScript
-- 完成英文 i18n：53 篇词条 MDX、`/en/` 路由、工作台覆盖层与 `llms.txt` 英文化
+- 完成英文 i18n：约 42 篇词条 MDX、`/en/` 路由、工作台覆盖层与 `llms.txt` 英文化
 - 布局下限为平板宽度（`min-width: 48rem`）；首页窄屏菜单、Studio 防溢出、对照表可横滑
 - 首页架构工作台 + FAQ + 备案页脚（ICP + 公安）
 - 静态构建，含 Pagefind 搜索索引和 sitemap

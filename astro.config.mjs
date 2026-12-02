@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { layers } from './src/data/builder.ts';
 import { groupNames } from './src/i18n/index.ts';
 
 // 首访按浏览器语言选择:中文浏览器留在根路径,其余进 /en/。
@@ -10,7 +11,11 @@ if(!localStorage.getItem('lang')){var n=(navigator.languages&&navigator.language
 if(want!==cur){var t=want==='en'?'/en'+p:(p.replace(/^\/en/,'')||'/');location.replace(t+location.search+location.hash);return;}}
 localStorage.setItem('lang',cur);}catch(e){}})();`;
 
-const group = (zh, items) => ({ label: zh, translations: { en: groupNames[zh] }, items });
+const group = (zh, items) => {
+	const en = groupNames[zh];
+	if (!en) throw new Error(`Missing groupNames entry for sidebar group: ${zh}`);
+	return { label: zh, translations: { en }, items };
+};
 
 // 部署前改成你的真实域名,或设置环境变量 SITE_URL
 // 改成你的 GitHub 仓库地址
@@ -24,7 +29,7 @@ export default defineConfig({
 		starlight({
 			title: { 'zh-CN': 'AI 工程底座', en: 'AI Engineering Foundation' },
 			logo: { src: './src/assets/logo.svg', alt: '' },
-			description: '让 AI 写出稳定、安全、可维护的代码:选定架构与组件,生成 AGENTS.md、skills 与 CI 门禁,附 50 余个工程主题的选型对比与落地做法。',
+			description: '让 AI 写出稳定、安全、可维护的代码:选定架构与组件,生成 AGENTS.md、skills 与 CI 门禁,附 40 余个工程主题的选型对比与落地做法。',
 			defaultLocale: 'root',
 			locales: { root: { label: '简体中文', lang: 'zh-CN' }, en: { label: 'English', lang: 'en' } },
 			routeMiddleware: './src/routeData.ts',
@@ -51,16 +56,10 @@ export default defineConfig({
 			lastUpdated: false,
 			tableOfContents: false,
 			sidebar: [
-				group('怎么用', [{ slug: 'start' }]),
-				group('前端', [{ autogenerate: { directory: 'frontend' } }]),
-				group('怎么组织代码', [{ autogenerate: { directory: 'architecture' } }]),
-				group('数据', [{ autogenerate: { directory: 'data' } }]),
-				group('接口', [{ autogenerate: { directory: 'api' } }]),
-				group('配套服务', [{ autogenerate: { directory: 'middleware' } }]),
-				group('安全', [{ autogenerate: { directory: 'security' } }]),
-				group('性能', [{ autogenerate: { directory: 'performance' } }]),
-				group('上线与运维', [{ autogenerate: { directory: 'ops' } }]),
-				group('场景示例', [{ autogenerate: { directory: 'blueprints' } }]),
+				// 分组顺序与组内词条顺序与首页架构图 layers 保持一致
+				{ label: '怎么用', translations: { en: groupNames['怎么用'] }, slug: 'start' },
+				...layers.map((l) => group(l.name, l.slugs.map((slug) => ({ slug })))),
+				group('场景示例', [{ slug: 'blueprints/web-app-with-login' }]),
 			],
 		}),
 	],

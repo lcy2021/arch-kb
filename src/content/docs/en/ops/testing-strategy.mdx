@@ -14,7 +14,7 @@ impl:
   go: { lib: "testing( ), testify", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import BarChart from '../../../../components/BarChart.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -39,7 +39,6 @@ Shaped like a pyramid: many at the bottom, few at the top.
 
 Turning it upside down (lots of E2E, almost no unit tests) is the "ice-cream cone"—slow and brittle—and many teams abandon testing because of it.
 
-
 <BarChart
   title="A healthy test-count ratio (the pyramid)"
   unit=" tests"
@@ -55,7 +54,7 @@ Turning it upside down (lots of E2E, almost no unit tests) is the "ice-cream con
 
 1. **Unit-test business rules**: price calculations and permission checks are most worth testing and easiest to test.
 2. **Integration-test anything that talks to the outside**: SQL, caches, message queues. Do not fake them with an in-memory database—SQL dialect differences let tests pass while production fails.
-3. **Use Testcontainers for real dependencies**: it starts a real database container with Docker for the test and tears it down afterward, keeping environments clean and consistent (see [Containers](/en/ops/containers/)).
+3. **Use Testcontainers for real dependencies**: it starts a real database container with Docker for the test and tears it down afterward, keeping environments clean and consistent.
 4. **Keep only a few critical E2E flows**, such as "register → order → pay".
 5. **Make tests independent of each other**: no reliance on run order; each test prepares its own data.
 6. **Wire into CI**; failures must block merges.
@@ -67,105 +66,9 @@ Turning it upside down (lots of E2E, almost no unit tests) is the "ice-cream con
 - **Leaving flaky tests alone**: people get used to ignoring red builds.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Unit test: xUnit
-public class PriceTests
-{
-    [Theory]
-    [InlineData(100, 0.1, 90)]
-    [InlineData(200, 0.0, 200)]
-    public void ApplyDiscount_ReturnsExpected(decimal price, decimal rate, decimal expected)
-    {
-        Assert.Equal(expected, PriceCalculator.ApplyDiscount(price, rate));
-    }
-}
-
-// Integration test: start real PostgreSQL with Testcontainers (requires Testcontainers.PostgreSql)
-// var db = new PostgreSqlBuilder().Build();
-// await db.StartAsync();
-// var connStr = db.GetConnectionString();
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import pytest
-from testcontainers.postgres import PostgresContainer
-
-# Unit test: pytest
-@pytest.mark.parametrize("price,rate,expected", [(100, 0.1, 90), (200, 0.0, 200)])
-def test_apply_discount(price, rate, expected):
-    assert apply_discount(price, rate) == expected
-
-# Integration test: start real PostgreSQL with Testcontainers
-@pytest.fixture(scope="session")
-def db_url():
-    with PostgresContainer("postgres:16") as pg:
-        yield pg.get_connection_url()
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { describe, expect, it } from "vitest";
-
-function applyDiscount(price: number, rate: number) {
-  return price * (1 - rate);
-}
-
-describe("applyDiscount", () => {
-  it.each([
-    [100, 0.1, 90],
-    [200, 0.0, 200],
-  ])("price %i rate %f => %i", (price, rate, expected) => {
-    expect(applyDiscount(price, rate)).toBe(expected);
-  });
-});
-// Integration test: start real PostgreSQL with Testcontainers
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-fn apply_discount(price: f64, rate: f64) -> f64 {
-    price * (1.0 - rate)
-}
-
-#[test]
-fn apply_discount_returns_expected() {
-    for (price, rate, expected) in [(100.0, 0.1, 90.0), (200.0, 0.0, 200.0)] {
-        assert!((apply_discount(price, rate) - expected).abs() < f64::EPSILON);
-    }
-}
-// Integration test: start real PostgreSQL with testcontainers-rs
-```
-</TabItem>
-<TabItem label="Go">
-```go
-func applyDiscount(price, rate float64) float64 {
-    return price * (1 - rate)
-}
-
-func TestApplyDiscount(t *testing.T) {
-    cases := []struct{ price, rate, expected float64 }{
-        {100, 0.1, 90},
-        {200, 0.0, 200},
-    }
-    for _, c := range cases {
-        if got := applyDiscount(c.price, c.rate); got != c.expected {
-            t.Fatalf("got %v want %v", got, c.expected)
-        }
-    }
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 Testcontainers needs Docker on the machine that runs tests (including CI). Class and package names in the .NET and Python editions shift slightly across versions; follow each project's official docs.

@@ -13,7 +13,7 @@ impl:
   go: { lib: "(sqlc / database/sql + , PostgreSQL 23505 )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Flow from '../../../../components/Flow.astro';
 import Concept from '../../../../components/Concept.astro';
 import Sequence from '../../../../components/Sequence.astro';
@@ -69,108 +69,9 @@ Naturally **not** idempotent: `POST` (create, pay, transfer).
 "Check then write" in application code is not enough: two concurrent requests can both see "not handled yet". You must fall back on a database unique constraint.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// Table has a unique index on IdempotencyKey
-public async Task<IResult> CreateOrder(HttpContext ctx, AppDb db, OrderDto dto)
-{
-    var key = ctx.Request.Headers["Idempotency-Key"].ToString();
-    var existing = await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key);
-    if (existing is not null) return Results.Ok(existing);
-
-    var order = new Order { IdempotencyKey = key, Amount = dto.Amount };
-    db.Orders.Add(order);
-    try { await db.SaveChangesAsync(); }
-    catch (DbUpdateException)   // unique index conflict under concurrency: another request already wrote it
-    {
-        return Results.Ok(await db.Orders.FirstAsync(o => o.IdempotencyKey == key));
-    }
-    return Results.Created($"/orders/{order.Id}", order);
-}
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# orders.idempotency_key has a unique constraint
-from fastapi import Header
-from sqlalchemy.exc import IntegrityError
-
-@app.post("/orders")
-def create_order(dto: OrderDto, idempotency_key: str = Header(), db: Session = Depends(get_db)):
-    existing = db.query(Order).filter_by(idempotency_key=idempotency_key).first()
-    if existing:
-        return existing
-    order = Order(idempotency_key=idempotency_key, amount=dto.amount)
-    db.add(order)
-    try:
-        db.commit()
-    except IntegrityError:   # unique constraint conflict under concurrency: another request already wrote it
-        db.rollback()
-        return db.query(Order).filter_by(idempotency_key=idempotency_key).one()
-    return order
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-// orders.idempotencyKey has a unique constraint; Prisma conflict code is P2002
-app.post("/orders", async (req) => {
-  const key = req.headers["idempotency-key"] as string;
-  const existing = await prisma.order.findUnique({ where: { idempotencyKey: key } });
-  if (existing) return existing;
-  try {
-    return await prisma.order.create({ data: { idempotencyKey: key, amount: req.body.amount } });
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      return prisma.order.findUniqueOrThrow({ where: { idempotencyKey: key } });
-    }
-    throw e;
-  }
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-// orders.idempotency_key has a unique constraint
-let existing = sqlx::query_as!(Order, "SELECT * FROM orders WHERE idempotency_key = $1", key)
-    .fetch_optional(&pool).await?;
-if let Some(order) = existing { return Ok(order); }
-
-match sqlx::query_as!(Order,
-    "INSERT INTO orders (idempotency_key, amount) VALUES ($1, $2) RETURNING *", key, amount)
-    .fetch_one(&pool).await
-{
-    Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("23505") => {
-        sqlx::query_as!(Order, "SELECT * FROM orders WHERE idempotency_key = $1", key)
-            .fetch_one(&pool).await
-    }
-    other => other,
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-// orders.idempotency_key has a unique constraint; PostgreSQL unique-violation code is 23505
-existing, err := q.GetOrderByKey(ctx, key)
-if err == nil {
-    return existing, nil
-}
-order, err := q.CreateOrder(ctx, CreateOrderParams{Key: key, Amount: amount})
-var pgErr *pgconn.PgError
-if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-    return q.GetOrderByKey(ctx, key)
-}
-return order, err
-```
-</TabItem>
-</Tabs>
 
 ## Checklist
 

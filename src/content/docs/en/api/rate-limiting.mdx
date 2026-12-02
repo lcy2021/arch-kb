@@ -13,7 +13,7 @@ impl:
   go: { lib: "golang.org/x/time/rate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Flow from '../../../../components/Flow.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
 import Concept from '../../../../components/Concept.astro';
@@ -55,95 +55,9 @@ import Pipeline from '../../../../components/Pipeline.astro';
 3. On exceed, return `429 Too Many Requests` with a `Retry-After` header so clients know when to retry.
 4. With multiple servers, keep counters in **shared storage** (e.g. Redis), or each instance counts on its own.
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-builder.Services.AddRateLimiter(o =>
-{
-    o.RejectionStatusCode = 429;
-    o.AddFixedWindowLimiter("api", opt =>
-    {
-        opt.PermitLimit = 60;
-        opt.Window = TimeSpan.FromMinutes(1);
-    });
-});
-
-app.UseRateLimiter();
-app.MapGet("/items", () => "ok").RequireRateLimiting("api");
-```
-</TabItem>
-<TabItem label="Python">
-```python
-from fastapi import FastAPI, Request
-from slowapi import Limiter
-from slowapi.util import get_remote_address
-
-app = FastAPI()
-limiter = Limiter(key_func=get_remote_address)
-app.state.limiter = limiter
-
-@app.get("/items")
-@limiter.limit("60/minute")
-def items(request: Request):
-    return "ok"
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { RateLimiterMemory } from "rate-limiter-flexible";
-
-const limiter = new RateLimiterMemory({ points: 60, duration: 60 }); // 60 per minute
-
-app.addHook("onRequest", async (req, reply) => {
-  try {
-    await limiter.consume(req.ip);
-  } catch {
-    reply.code(429).header("Retry-After", "60").send("Too Many Requests");
-  }
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use governor::{Quota, RateLimiter};
-use std::num::NonZeroU32;
-
-let limiter = RateLimiter::direct(Quota::per_minute(NonZeroU32::new(60).unwrap()));
-
-async fn items(State(limiter): State<Arc<Limiter>>) -> impl IntoResponse {
-    match limiter.check() {
-        Ok(_) => (StatusCode::OK, "ok"),
-        Err(_) => (StatusCode::TOO_MANY_REQUESTS, "rate limited"),
-    }
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import "golang.org/x/time/rate"
-
-var limiter = rate.NewLimiter(1, 60) // ~60 per minute, burst 60
-
-func limit(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        if !limiter.Allow() {
-            w.Header().Set("Retry-After", "60")
-            http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
-            return
-        }
-        next.ServeHTTP(w, r)
-    })
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 slowapi also requires a `RateLimitExceeded` exception handler; see its official docs for details.

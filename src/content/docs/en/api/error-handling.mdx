@@ -13,7 +13,7 @@ impl:
   go: { lib: "+ errors.Is / As", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../../components/Concept.astro';
 import Pipeline from '../../../../components/Pipeline.astro';
 import ComponentCompare from '../../../../components/ComponentCompare.astro';
@@ -65,107 +65,9 @@ RFC 9457 (which replaces RFC 7807) is an industry standard for error response bo
 Do not return exception messages (`ex.Message`, `str(e)`) to the client as-is. They may contain table names, file paths, or even passwords.
 </Aside>
 
-
 ## Component comparison
 
 <ComponentCompare />
-
-## Per-language implementation
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-
-app.UseExceptionHandler();
-
-public class GlobalExceptionHandler(
-    ILogger<GlobalExceptionHandler> log, IProblemDetailsService problems) : IExceptionHandler
-{
-    public async ValueTask<bool> TryHandleAsync(
-        HttpContext ctx, Exception ex, CancellationToken ct)
-    {
-        log.LogError(ex, "Unhandled exception");              // details go to logs
-        ctx.Response.StatusCode = 500;
-        // Let the ProblemDetails service write the body; Content-Type will be application/problem+json
-        return await problems.TryWriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = ctx,
-            Exception = ex,
-            ProblemDetails = new ProblemDetails
-            {
-                Status = 500, Title = "Internal server error"   // no internals exposed outward
-            }
-        });
-    }
-}
-```
-</TabItem>
-<TabItem label="Python">
-```python
-import logging
-from fastapi import Request
-from fastapi.responses import JSONResponse
-
-log = logging.getLogger(__name__)
-
-@app.exception_handler(Exception)
-async def global_handler(request: Request, exc: Exception):
-    log.exception("Unhandled exception")                      # details go to logs
-    return JSONResponse(
-        status_code=500,
-        media_type="application/problem+json",
-        content={"title": "Internal server error", "status": 500},
-    )
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-app.setErrorHandler((err, req, reply) => {
-  req.log.error(err);                              // details go to logs
-  reply
-    .code(500)
-    .type("application/problem+json")
-    .send({ title: "Internal server error", status: 500 }); // no internals exposed outward
-});
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-#[derive(thiserror::Error, Debug)]
-enum AppError {
-    #[error("internal")]
-    Internal(#[from] anyhow::Error),
-}
-
-impl IntoResponse for AppError {
-    fn into_response(self) -> Response {
-        tracing::error!(error = ?self, "unhandled error"); // details go to logs
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            [(header::CONTENT_TYPE, "application/problem+json")],
-            Json(json!({ "title": "Internal server error", "status": 500 })),
-        ).into_response()
-    }
-}
-```
-</TabItem>
-<TabItem label="Go">
-```go
-func writeError(w http.ResponseWriter, err error) {
-    log.Printf("unhandled: %v", err) // details go to logs
-    status, title := http.StatusInternalServerError, "Internal server error"
-    if errors.Is(err, sql.ErrNoRows) {
-        status, title = http.StatusNotFound, "Not found"
-    }
-    w.Header().Set("Content-Type", "application/problem+json")
-    w.WriteHeader(status)
-    json.NewEncoder(w).Encode(map[string]any{"title": title, "status": status})
-}
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 FastAPI's default validation errors and `HTTPException` format are not Problem Details. To unify them, register matching handlers that convert the responses.

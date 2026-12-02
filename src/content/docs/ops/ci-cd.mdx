@@ -14,7 +14,7 @@ impl:
   go: { lib: "GitHub Actions(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
@@ -32,7 +32,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 
 - **尽早发现问题**:坏代码在合并前就被测试拦下。
 - **可重复**:流程写成文件,谁触发结果都一样。
-- **发布变小事**:频繁小发布比偶尔大发布风险低得多(见 [发布策略](/ops/deployment-strategies/))。
+- **发布变小事**:频繁小发布比偶尔大发布风险低得多。
 
 ## 怎么做
 
@@ -41,7 +41,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 1. **拉取代码、安装依赖**(利用缓存提速)
 2. **代码检查**(格式、静态分析)
 3. **运行测试**(见 [测试策略](/ops/testing-strategy/))
-4. **构建制品**(如 [Docker 镜像](/ops/containers/)),打上版本标签(用提交号或版本号,不要只用 latest)
+4. **构建制品**(如 Docker 镜像),打上版本标签(用提交号或版本号,不要只用 latest)
 5. **推送到制品仓库**
 6. **自动部署到测试环境**,冒烟测试通过后部署生产(可加人工审批)
 7. **部署时自动执行数据库迁移**(见 [数据库迁移](/data/migrations/))
@@ -65,98 +65,11 @@ import Pipeline from '../../../components/Pipeline.astro';
 - **没有回滚办法**:部署前要想好如何回到上一个版本。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
 
-## 各语言落地
-
 以 GitHub Actions 为例(放在 `.github/workflows/ci.yml`):
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release
-```
-</TabItem>
-<TabItem label="Python">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - run: pytest
-```
-</TabItem>
-<TabItem label="TypeScript">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-```
-</TabItem>
-<TabItem label="Rust">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked
-```
-</TabItem>
-<TabItem label="Go">
-```yaml
-name: ci
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.23"
-          cache: true
-      - run: go test ./...
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
 上面只展示了"持续集成"部分。构建镜像、推送制品、部署的步骤取决于你的平台(云厂商、Kubernetes 等),请参照对应平台文档添加。Action 的版本号可能更新,以官方文档为准。

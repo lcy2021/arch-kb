@@ -7,7 +7,7 @@ import type { Opt, Slot, TemplateKey } from '../types';
 const ALL: TemplateKey[] = ['webapp', 'api', 'admin', 'shop'];
 
 type Spec = Omit<Opt, 'kind' | 'ops' | 'cost' | 'lang'> & { ops?: Opt['ops']; kind?: string; cost?: string };
-const mk = (lang: LangId, lib: string, s: Spec): Opt => ({ kind: '开源库', ops: 'low', cost: '免费开源', ...s, lang, [lang]: lib });
+const mk = (lang: LangId, _lib: string, s: Spec): Opt => ({ kind: '开源库', ops: 'low', cost: '免费开源', ...s, lang });
 
 export const extensions: Slot[] = [
 	{

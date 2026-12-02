@@ -14,7 +14,7 @@ sidebar:
   order: 1
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
 import Concept from '../../../components/Concept.astro';
 import Pipeline from '../../../components/Pipeline.astro';
@@ -52,87 +52,13 @@ import Pipeline from '../../../components/Pipeline.astro';
 "NoSQL 更快更先进"是误解。很多团队为了"以后可能很大"选了 NoSQL,结果业务一复杂就要在代码里手工拼关联、手工保证一致性,得不偿失。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 关系型:EF Core + PostgreSQL(需安装 Npgsql.EntityFrameworkCore.PostgreSQL)
-builder.Services.AddDbContext<AppDb>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-
-// NoSQL 示例:MongoDB 官方驱动
-var client = new MongoClient("mongodb://localhost:27017");
-var logs = client.GetDatabase("app").GetCollection<BsonDocument>("logs");
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# 关系型:SQLAlchemy + PostgreSQL(驱动 psycopg)
-from sqlalchemy import create_engine
-engine = create_engine("postgresql+psycopg://user:pwd@localhost/app")
-
-# NoSQL 示例:MongoDB 官方驱动 PyMongo
-from pymongo import MongoClient
-logs = MongoClient("mongodb://localhost:27017")["app"]["logs"]
-```
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-import { PrismaClient } from "@prisma/client";
-import { MongoClient } from "mongodb";
-
-// 关系型:Prisma + PostgreSQL
-const prisma = new PrismaClient();
-
-// NoSQL 示例:MongoDB 官方驱动
-const mongo = new MongoClient("mongodb://localhost:27017");
-await mongo.connect();
-const logs = mongo.db("app").collection("logs");
-```
-</TabItem>
-<TabItem label="Rust">
-```rust
-use mongodb::Client;
-use sqlx::postgres::PgPoolOptions;
-
-// 关系型:SQLx + PostgreSQL
-let pool = PgPoolOptions::new()
-    .connect("postgres://user:pwd@localhost/app")
-    .await?;
-
-// NoSQL 示例:MongoDB 官方驱动
-let client = Client::with_uri_str("mongodb://localhost:27017").await?;
-let logs = client.database("app").collection("logs");
-```
-</TabItem>
-<TabItem label="Go">
-```go
-import (
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-)
-
-// 关系型:GORM + PostgreSQL(sqlc 则写 SQL 再生成)
-db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-
-// NoSQL 示例:MongoDB 官方驱动
-client, err := mongo.Connect(ctx, options.Client().ApplyURI("mongodb://localhost:27017"))
-logs := client.Database("app").Collection("logs")
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 
 - [ ] 核心业务数据放在关系型数据库
 - [ ] 引入 NoSQL 前能说出一个具体、无法用关系型解决的理由
-- [ ] 每种数据库都有人负责备份(见 [备份与恢复](/data/backup-recovery/))
+- [ ] 每种数据库都有人负责备份与恢复演练
 - [ ] 表结构变更走 [迁移](/data/migrations/)

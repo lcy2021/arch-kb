@@ -13,7 +13,7 @@ impl:
 sidebar: { order: 4 }
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import Concept from '../../../components/Concept.astro';
 import Sequence from '../../../components/Sequence.astro';
 import ComponentCompare from '../../../components/ComponentCompare.astro';
@@ -58,98 +58,9 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 转发程序有两种做法:定时轮询 outbox 表(简单),或读取数据库变更日志(CDC,如 Debezium,性能好但运维更重)。
 </Aside>
 
-
 ## 可选组件对比
 
 <ComponentCompare />
-
-## 各语言落地
-
-<Tabs syncKey="lang">
-<TabItem label="C#">
-```csharp
-// 同一个 DbContext、同一次 SaveChanges = 同一个事务
-db.Orders.Add(order);
-db.Outbox.Add(new OutboxMessage
-{
-    Id = Guid.NewGuid(),
-    Type = "OrderCreated",
-    Payload = JsonSerializer.Serialize(new { order.Id }),
-    CreatedAt = DateTime.UtcNow
-});
-await db.SaveChangesAsync();   // 订单与消息要么都在,要么都不在
-
-// 转发程序(BackgroundService 里循环执行):
-// 查询 SentAt == null 的行 -> 发布 -> 设置 SentAt -> SaveChanges
-```
-</TabItem>
-<TabItem label="Python">
-```python
-# 同一个 Session、同一次 commit = 同一个事务
-with Session(engine) as s:
-    order = Order(amount=100)
-    s.add(order)
-    s.flush()                       # 拿到 order.id
-    s.add(Outbox(type="OrderCreated",
-                 payload=json.dumps({"id": order.id})))
-    s.commit()                      # 两者同时落库
-
-# 转发进程:循环查询 sent_at 为空的行 -> 发布到队列 -> 标记 sent_at
-```
-多个转发进程并行时,可用数据库的 `FOR UPDATE SKIP LOCKED` 避免抢到同一行。
-</TabItem>
-<TabItem label="TypeScript">
-```typescript
-await prisma.$transaction(async (tx) => {
-  const order = await tx.order.create({ data: { amount: 100 } });
-  await tx.outbox.create({
-    data: {
-      type: "OrderCreated",
-      payload: JSON.stringify({ id: order.id }),
-    },
-  });
-});                                                      // 两者同时落库
-
-// 转发进程:循环查询 sentAt 为空的行 -> 发布到队列 -> 标记 sentAt
-```
-多个转发进程并行时,可用 `SELECT … FOR UPDATE SKIP LOCKED` 避免抢到同一行。
-</TabItem>
-<TabItem label="Rust">
-```rust
-let mut tx = pool.begin().await?;
-let order_id: i64 = sqlx::query_scalar(
-    "INSERT INTO orders (amount) VALUES ($1) RETURNING id",
-)
-.bind(100)
-.fetch_one(&mut *tx)
-.await?;
-sqlx::query("INSERT INTO outbox (type, payload) VALUES ($1, $2)")
-    .bind("OrderCreated")
-    .bind(serde_json::json!({ "id": order_id }))
-    .execute(&mut *tx)
-    .await?;
-tx.commit().await?;                                      // 两者同时落库
-// 转发进程:循环查询 sent_at 为空的行 -> 发布 -> 标记 sent_at
-```
-</TabItem>
-<TabItem label="Go">
-```go
-tx, _ := db.BeginTx(ctx, nil)
-var orderID int64
-tx.QueryRowContext(ctx,
-    "INSERT INTO orders (amount) VALUES ($1) RETURNING id", 100,
-).Scan(&orderID)
-payload, _ := json.Marshal(map[string]int64{"id": orderID})
-tx.ExecContext(ctx,
-    "INSERT INTO outbox (type, payload) VALUES ($1, $2)",
-    "OrderCreated", payload,
-)
-tx.Commit()                                              // 两者同时落库
-
-// 转发进程:循环查询 sent_at 为空的行 -> 发布到队列 -> 标记 sent_at
-```
-</TabItem>
-</Tabs>
 
 ## 检查清单
 
