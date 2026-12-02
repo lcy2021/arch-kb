@@ -5,7 +5,7 @@ const t = pick(locale);
 const faqsZh = [
 	{
 		q: '这是什么?',
-		a: '一个让 AI 写出稳定、安全、可维护代码的工程底座生成器。AI 写代码很快,但常漏掉限流、幂等、审计日志这类约束,也容易在不同会话里选不同的写法。这里先把架构选定,再生成 AGENTS.md、skills、CI 与架构决策记录,把约束放进仓库,让 AI 每次改代码都遵守。',
+		a: '一个让 AI 写出稳定、安全、可维护代码的工程底座生成器。AI 写代码很快,但常漏掉限流、幂等、审计日志这类约束,也容易在不同会话里选不同的写法。这里先把架构选定,再生成 AGENTS.md、skills 与 CI,把约束放进仓库,让 AI 每次改代码都遵守。',
 	},
 	{
 		q: '为什么 AI 生成的项目难以长期维护?',
@@ -13,7 +13,7 @@ const faqsZh = [
 	},
 	{
 		q: '生成的文件包里有什么?',
-		a: 'AGENTS.md(技术栈、架构约束、实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流,以及一段启动提示词。后端为 Python 且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
+		a: 'AGENTS.md(选 Claude Code 时为 CLAUDE.md;技术栈、架构约束、实施分期)、按需加载的 skills(新增接口、数据库迁移、安全审查、完成前检查)、CI 工作流,以及一段启动提示词。后端为 Python(FastAPI / Flask)且启用分层时,还会带上分层依赖的自动检查。可「下载全部(zip)」后解压进仓库。',
 	},
 	{
 		q: 'AGENTS.md 和 skills 怎么分工?',
@@ -59,7 +59,7 @@ const faqsZh = [
 const faqsEn = [
 	{
 		q: 'What is this?',
-		a: 'An engineering foundation generator that helps AI write stable, secure, maintainable code. AI writes fast but often skips constraints like rate limiting, idempotency, and audit logs, and may pick different approaches in different sessions. Here you settle the architecture first, then generate AGENTS.md, skills, CI and architecture decision records, so the constraints live in the repo and AI follows them on every change.',
+		a: 'An engineering foundation generator that helps AI write stable, secure, maintainable code. AI writes fast but often skips constraints like rate limiting, idempotency, and audit logs, and may pick different approaches in different sessions. Here you settle the architecture first, then generate AGENTS.md, skills and CI, so the constraints live in the repo and AI follows them on every change.',
 	},
 	{
 		q: 'Why are AI-generated projects hard to maintain?',
@@ -67,7 +67,7 @@ const faqsEn = [
 	},
 	{
 		q: 'What is in the generated pack?',
-		a: 'AGENTS.md (stack, architecture constraints, phasing), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, and a kickoff prompt. For a Python backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
+		a: 'AGENTS.md (CLAUDE.md when you pick Claude Code; stack, architecture constraints, phasing), on-demand skills (add an endpoint, database migration, security review, pre-completion check), a CI workflow, and a kickoff prompt. For a Python (FastAPI / Flask) backend with layering enabled it also includes automated layer-dependency checks. Use "Download all (zip)" and unpack it into your repo.',
 	},
 	{
 		q: 'How do AGENTS.md and skills divide the work?',

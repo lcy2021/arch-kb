@@ -34,7 +34,7 @@ import StepFlow from '../../components/StepFlow.astro';
 | `.agents/skills/` | 同上。 | 选 Codex 或 Cursor |
 | `.cursor/rules/` | 常驻架构约束和按需规则。 | 选 Cursor |
 | `.github/workflows/ci.yml` | lint、类型检查、测试、构建、依赖与密钥扫描,把约束变成机器检查。 | 选了后端或前端,且没有改选其他 CI 工具 |
-| `.importlinter` 等 | 分层依赖的自动检查配置。 | 选了"分层架构",且所选语言支持 |
+| `.importlinter` | 分层依赖的自动检查配置。 | 选了后端和"分层架构",且后端为 Python(FastAPI / Flask);其他语言只在规则文件里写一条说明 |
 | `bootstrap-prompt.md` | 启动提示词,粘贴给 AI,不放进项目。 | 总是 |
 
 ## 每个词条怎么读

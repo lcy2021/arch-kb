@@ -10,11 +10,13 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 适用:有用户注册登录、数据存数据库、对外提供网页或 API 的应用。按层检查,每项链接到对应词条。
 
 <Aside type="tip" title="规模提示">
-标"**必须**"的任何项目都要有;标"**建议**"的看情况简化;标"**再做**"的用户量上来之前不必操心,但要知道它存在。
+标"**必须**"的任何项目都要有;标"**建议**"的看情况简化;标"**按需**"的用户量上来之前不必操心,但要知道它存在。
 </Aside>
 
 ## 1. 架构基础
 
+- [ ] **必须** 选定后端语言与框架 → [后端框架](/architecture/backend-framework/)
+- [ ] **必须** 选定界面方案(服务端渲染、全栈或独立前端) → [界面方案](/frontend/frontend-framework/)
 - [ ] **建议** 选好架构形态,小团队从单体起步 → [单体与微服务](/architecture/monolith-vs-microservices/)
 - [ ] **建议** 分层清晰,依赖注入 → [分层架构](/architecture/layered-architecture/)
 - [ ] **建议** 遵循十二要素 → [十二要素应用](/architecture/twelve-factor/)
@@ -42,7 +44,7 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 ## 4. 配套服务
 
 - [ ] **建议** 耗时操作、跨系统通知走消息队列 → [消息队列](/middleware/message-queue/)
-- [ ] **建议** 数据库写入与发消息要一致 → [事务发件箱](/middleware/outbox-pattern/)
+- [ ] **按需** 数据库写入与发消息要一致 → [事务发件箱](/middleware/outbox-pattern/)
 - [ ] **建议** 需要缓存、锁、计数器时用 Redis → [Redis](/middleware/redis/)
 - [ ] **建议** 定时与后台任务 → [后台任务](/middleware/background-jobs/)
 - [ ] **按需** 全文搜索 → [搜索引擎](/middleware/search-engine/)

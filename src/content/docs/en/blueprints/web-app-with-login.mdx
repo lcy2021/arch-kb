@@ -10,11 +10,13 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 For apps with user signup and login, data in a database, and a public web UI or API. Check layer by layer; each item links to the matching topic.
 
 <Aside type="tip" title="Scale tip">
-Anything marked **Required** must be covered; simplify **Recommended** items when it makes sense; ignore **When you scale** until traffic grows, but know they exist.
+Anything marked **Required** must be covered; simplify **Recommended** items when it makes sense; ignore **As needed** items until traffic grows, but know they exist.
 </Aside>
 
 ## 1. Architecture foundations
 
+- [ ] **Required** Choose the backend language and framework → [Backend framework](/en/architecture/backend-framework/)
+- [ ] **Required** Choose the UI approach (server-rendered, full-stack, or standalone frontend) → [UI approach](/en/frontend/frontend-framework/)
 - [ ] **Recommended** Choose the architecture shape; small teams start with a monolith → [Monolith vs. microservices](/en/architecture/monolith-vs-microservices/)
 - [ ] **Recommended** Clear layering and dependency injection → [Layered architecture](/en/architecture/layered-architecture/)
 - [ ] **Recommended** Follow the twelve-factor practices → [Twelve-factor app](/en/architecture/twelve-factor/)
@@ -42,7 +44,7 @@ Anything marked **Required** must be covered; simplify **Recommended** items whe
 ## 4. Supporting services
 
 - [ ] **Recommended** Slow work and cross-system notifications go through a message queue → [Message queue](/en/middleware/message-queue/)
-- [ ] **Recommended** Database writes and outbound messages stay consistent → [Transactional outbox](/en/middleware/outbox-pattern/)
+- [ ] **As needed** Database writes and outbound messages stay consistent → [Transactional outbox](/en/middleware/outbox-pattern/)
 - [ ] **Recommended** Use Redis for caching, locks, and counters → [Redis](/en/middleware/redis/)
 - [ ] **Recommended** Scheduled and background jobs → [Background and scheduled jobs](/en/middleware/background-jobs/)
 - [ ] **As needed** Full-text search → [Search engine](/en/middleware/search-engine/)
