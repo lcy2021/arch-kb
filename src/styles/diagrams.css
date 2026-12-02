@@ -1,4 +1,63 @@
-/* 教程图表组件:BarChart / Sequence / Pipeline。使用 Starlight 变量,自动适配亮/暗主题。 */
+/* 教程图表组件:BarChart / Sequence / Pipeline / Flow。使用 Starlight 变量,自动适配亮/暗主题。 */
+
+/* ---- 没有它 / 有了它 对比竖向流程图(subgrid 按行同高) ---- */
+.flow {
+	--good: #17b26a; --bad: #e5484d;
+	display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--flow-rows, 9), auto);
+	gap: 0 0.75rem; margin: 1.2rem 0 2rem;
+}
+.flow > .flow-lane { margin: 0; }
+.flow-lane {
+	display: grid; grid-template-rows: subgrid; grid-row: 1 / -1;
+	justify-items: center; align-items: center;
+	padding: 0.85rem 0.9rem 1rem; border-radius: 0.8rem; border: 1px solid var(--sl-color-hairline);
+	background: var(--sl-color-bg-nav, transparent);
+}
+.flow-lane > * { margin: 0; }
+.flow-lane.bad {
+	border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+	background: color-mix(in srgb, var(--bad) 6%, var(--sl-color-bg));
+}
+.flow-lane.good {
+	border-color: color-mix(in srgb, var(--good) 40%, transparent);
+	background: color-mix(in srgb, var(--good) 6%, var(--sl-color-bg));
+}
+.flow-lane-title {
+	font-size: var(--sl-text-xs); font-weight: 700; letter-spacing: 0.05em; text-align: center;
+	align-self: end; padding-bottom: 0.35rem;
+}
+.flow-lane.bad .flow-lane-title { color: var(--bad); }
+.flow-lane.good .flow-lane-title { color: var(--good); }
+.flow-step {
+	width: 100%; max-width: 16rem; margin: 0; padding: 0.45rem 0.75rem; border-radius: 0.55rem;
+	background: var(--sl-color-bg); border: 1px solid var(--sl-color-hairline);
+	font-size: var(--sl-text-sm); line-height: 1.4; text-align: center;
+	display: flex; align-items: center; justify-content: center; align-self: stretch;
+	box-sizing: border-box;
+}
+.flow-step-empty { visibility: hidden; border-color: transparent; background: transparent; }
+.flow-step.key { font-weight: 600; }
+.flow-lane.bad .flow-step.key { border-color: var(--bad); color: var(--bad); }
+.flow-lane.good .flow-step.key { border-color: var(--good); color: var(--good); }
+.flow-step.end-bad {
+	background: var(--bad); color: #fff; border-color: transparent; font-weight: 600; border-radius: 999px;
+}
+.flow-step.end-good {
+	background: var(--good); color: #fff; border-color: transparent; font-weight: 600; border-radius: 999px;
+}
+.flow-arrow { color: var(--sl-color-gray-3); line-height: 1.5; font-size: 0.95rem; }
+@media (max-width: 40rem) {
+	.flow {
+		grid-template-columns: 1fr;
+		grid-template-rows: none;
+		gap: 0.75rem;
+	}
+	.flow-lane {
+		grid-template-rows: none; grid-row: auto;
+		display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+	}
+	.flow-step { align-self: center; }
+}
 .viz { --good: #17b26a; --bad: #e5484d; --warn: #f5a524; --acc: var(--sl-color-accent); margin: 1.4rem 0 2rem; padding: 1rem 1.1rem 0.9rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.8rem; background: var(--sl-color-bg-nav, transparent); }
 .viz-title { font-weight: 700; font-size: var(--sl-text-sm); margin-bottom: 0.8rem; color: var(--sl-color-white); }
 .viz-note { margin: 0.7rem 0 0 !important; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
@@ -34,10 +93,16 @@
 .seq-text { color: var(--sl-color-gray-1); background: var(--sl-color-bg); padding: 0 0.2rem; }
 
 /* ---- 流程图 ---- */
+/* 主轴节点仍居中;旁支相对节点定位(紧贴右侧 + 垂直居中),不再相对整行 50%+11.5rem 甩出去 */
 .pipe-list { list-style: none; padding: 0 !important; margin: 0 !important; display: grid; justify-items: center; }
 .pipe-item { margin: 0 !important; width: 100%; display: grid; justify-items: center; }
-.pipe-line { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; }
-.pipe-node { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.9rem; min-width: 12rem; max-width: 22rem; border-radius: 0.6rem; border: 1px solid var(--sl-color-hairline); background: var(--sl-color-bg); font-size: var(--sl-text-sm); justify-content: center; text-align: center; --c: var(--acc); }
+.pipe-line { display: flex; align-items: center; justify-content: center; width: 100%; }
+.pipe-core { position: relative; display: inline-block; }
+.pipe-node {
+	display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.9rem;
+	min-width: 12rem; max-width: 22rem; border-radius: 0.6rem; border: 1px solid var(--sl-color-hairline);
+	background: var(--sl-color-bg); font-size: var(--sl-text-sm); justify-content: center; text-align: center; --c: var(--acc);
+}
 .pipe-node em { font-style: normal; }
 .pipe-node small { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
 .pipe-node.start { border-radius: 999px; border-color: var(--c); }
@@ -46,10 +111,21 @@
 .pipe-node.end small { color: rgba(255, 255, 255, 0.8); }
 .pipe-node.t-good { --c: var(--good); border-color: var(--good); } .pipe-node.t-bad { --c: var(--bad); border-color: var(--bad); } .pipe-node.t-warn { --c: var(--warn); }
 .pipe-arrow { color: var(--sl-color-gray-3); line-height: 1.5; font-size: 1rem; }
-.pipe-branch { position: absolute; left: calc(50% + 11.5rem); width: 12rem; display: flex; align-items: center; gap: 0.4rem; font-size: var(--sl-text-xs); --c: var(--sl-color-gray-3); color: var(--sl-color-gray-2); }
+.pipe-branch {
+	position: absolute; left: calc(100% + 0.4rem); top: 50%; transform: translateY(-50%);
+	margin: 0; width: max-content; max-width: 13rem;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.4rem;
+	font-size: var(--sl-text-xs); line-height: 1.35; --c: var(--sl-color-gray-3); color: var(--sl-color-gray-2);
+}
 .pipe-branch::before { content: '→'; color: var(--c); }
-.pipe-branch b { color: var(--c); white-space: nowrap; } .pipe-branch.t-bad { --c: var(--bad); } .pipe-branch.t-good { --c: var(--good); } .pipe-branch.t-warn { --c: var(--warn); }
-@media (max-width: 50rem) { .pipe-line { flex-direction: column; gap: 0.2rem; } .pipe-branch { position: static; } .pipe-branch::before { content: '↳'; } }
+.pipe-branch b { color: var(--c); white-space: nowrap; }
+.pipe-branch span { min-width: 0; }
+.pipe-branch.t-bad { --c: var(--bad); } .pipe-branch.t-good { --c: var(--good); } .pipe-branch.t-warn { --c: var(--warn); }
+@media (max-width: 50rem) {
+	.pipe-core { display: flex; flex-direction: column; gap: 0.25rem; }
+	.pipe-branch { position: static; transform: none; max-width: 22rem; }
+	.pipe-branch::before { content: '↳'; }
+}
 @media (prefers-reduced-motion: reduce) { .bar-fill { animation: none; } }
 
 /* ---- 步骤流程图 StepFlow ---- */

@@ -1,7 +1,7 @@
 ---
 title: Message queue
 description: Let one program put "to-do items" into a queue while another takes them out and processes them at its own pace.
-oneLiner: 'Place a "reception desk" between programs: the sender hands over a message and leaves, and the receiver picks it up when free.'
+oneLiner: 'Decouple services with a queue: the sender returns after enqueueing, and the consumer processes at its own pace.'
 withoutIt: Slow operations like sending email or generating reports block user requests; heavy traffic overwhelms downstream services; and when one service goes down, everything upstream fails with it.
 stage: 建议
 impl:

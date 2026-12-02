@@ -1,7 +1,7 @@
 ---
 title: Health checks and graceful shutdown
 description: "Provide liveness and readiness endpoints so the platform knows whether the service is healthy and can accept traffic, and finish in-flight requests properly before shutting down."
-oneLiner: The service exposes an "am I okay?" endpoint for the platform to query regularly, and finishes its current work before being shut down.
+oneLiner: Expose liveness and readiness probes so the platform knows whether traffic can be accepted, and finish in-flight work before shutdown.
 withoutIt: A hung service is never restarted, or a service that has just started is sent traffic before it is ready, so users see a flood of errors; and every release cuts off requests that are being processed.
 stage: 建议
 sidebar:

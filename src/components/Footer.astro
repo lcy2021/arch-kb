@@ -29,8 +29,7 @@ const isHome = slugOf(Astro.url.pathname) === '';
 				if (own && LABEL[own]) return own;
 				const sl = localStorage.getItem(SL_KEY);
 				if (sl && FROM[sl]) return FROM[sl];
-				const b = JSON.parse(localStorage.getItem('arch-kb-builder') ?? 'null');
-				return b?.l && LABEL[b.l] ? b.l : null;
+				return null;
 			} catch { return null; }
 		};
 		const lang = prefer();

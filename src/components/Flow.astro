@@ -1,26 +1,46 @@
 ---
-// 没有它 / 有了它 对比流程图。步骤以 "*" 开头表示关键步骤(高亮)。最后一步为结果节点。
+// 没有它 / 有了它 对比竖向流程图。步骤以 "*" 开头表示关键步骤(高亮)。最后一步为结果节点。
+// 两列用 CSS subgrid 按行对齐,对应步骤同高。
 interface Props { before: string[]; after: string[]; }
 import { localeOf, pick } from '../i18n/index';
 const t = pick(localeOf(Astro.url.pathname));
 const { before, after } = Astro.props;
+
 const render = (steps: string[], kind: 'bad' | 'good') =>
 	steps.map((s, i) => {
 		const key = s.startsWith('*');
-		return { text: key ? s.slice(1) : s, cls: i === steps.length - 1 ? `end-${kind}` : key ? 'key' : '' };
+		const end = i === steps.length - 1;
+		return {
+			text: key ? s.slice(1) : s,
+			cls: [end ? `end-${kind}` : '', key ? 'key' : ''].filter(Boolean).join(' '),
+		};
 	});
+const maxSteps = Math.max(before.length, after.length);
 const lanes = [
-	{ kind: 'bad', title: t('✗ 没有它', '✗ Without it'), steps: render(before, 'bad') },
-	{ kind: 'good', title: t('✓ 有了它', '✓ With it'), steps: render(after, 'good') },
+	{ kind: 'bad' as const, title: t('✗ 没有它', '✗ Without it'), steps: render(before, 'bad') },
+	{ kind: 'good' as const, title: t('✓ 有了它', '✓ With it'), steps: render(after, 'good') },
 ];
+// title + step/arrow pairs (last step has no trailing arrow) → 2 * maxSteps
+const rowCount = 2 * maxSteps;
 ---
-<div class="flow" role="group" aria-label={t('有无对比流程图', 'With vs. without comparison')}>
+<div
+	class="flow"
+	style={`--flow-rows: ${rowCount}`}
+	role="group"
+	aria-label={t('有无对比流程图', 'With vs. without comparison')}
+>
 	{lanes.map((l) => (
-		<div class={`lane ${l.kind}`}>
-			<div class="lane-title">{l.title}</div>
-			<div class="steps">
-				{l.steps.map((s, i) => (<>{i > 0 && <span class="sep">→</span>}<span class={`step ${s.cls}`}>{s.text}</span></>))}
-			</div>
+		<div class={`flow-lane ${l.kind}`}>
+			<div class="flow-lane-title">{l.title}</div>
+			{Array.from({ length: maxSteps }, (_, i) => {
+				const s = l.steps[i];
+				return (
+					<>
+						{s ? <div class={`flow-step ${s.cls}`}>{s.text}</div> : <div class="flow-step flow-step-empty" aria-hidden="true" />}
+						{i < maxSteps - 1 && <div class="flow-arrow" aria-hidden="true">{s && l.steps[i + 1] ? '↓' : ''}</div>}
+					</>
+				);
+			})}
 		</div>
 	))}
 </div>

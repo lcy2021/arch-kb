@@ -84,7 +84,7 @@ const payload = {
 				{layers.map((l, i) => (
 					<>
 						<div class="layer" id={`layer-${l.key}`} data-layer={l.key} style={`--c:${l.color}`}>
-							<div class="layer-head"><strong>{l.name}</strong><span class="layer-desc">{l.desc}</span><em class="layer-count"></em><i class="layer-chev" aria-hidden="true"></i><i class="layer-bar" aria-hidden="true"></i></div>
+							<div class="layer-head"><strong>{l.name}</strong><em class="layer-count"></em><i class="layer-chev" aria-hidden="true"></i><i class="layer-bar" aria-hidden="true"></i></div>
 							<div class="nodes">
 								{l.slugs.map((s) => (
 									<div class="node" data-slug={s} data-stage={mods[s].stage} tabindex="0" role="button">
@@ -106,7 +106,7 @@ const payload = {
 		<aside class="inspector" id="inspector">
 			<div class="insp-empty">
 				<p><strong>{t('👈 点击左侧任一模块', '👈 Click any module on the left')}</strong></p>
-				<p>{t('这里会显示:它是什么、不做会怎样,以及每个可选组件的优缺点,你可以直接选定。', 'This panel shows what it is, what happens without it, and the pros and cons of each component, so you can pick one right here.')}</p>
+				<p>{t('这里会显示:它是什么,以及每个可选组件的优缺点,你可以直接选定。', 'This panel shows what it is, plus the pros and cons of each component, so you can pick one right here.')}</p>
 			</div>
 		</aside>
 	</div>
@@ -161,6 +161,8 @@ const payload = {
 
 	const langName = () => data.langs.find((x: any) => x.id === lang)?.name ?? lang;
 	const OPS: Record<string, string> = { low: t('运维负担:低', 'Ops burden: Low'), mid: t('运维负担:中', 'Ops burden: Medium'), high: t('运维负担:高', 'Ops burden: High') };
+	const kindLabel = (k: string) => (k === '开源框架' || k === 'Open-source framework' ? t('开源', 'Open source') : k);
+	const costLabel = (c: string) => (c === '免费开源' || c === 'Free & open source' ? t('开源', 'Open source') : c);
 
 	let lang: string = 'py'; // 后端语言:由页面上的语言选择器决定,所有模块的组件兼容性都以它为根
 	const FW_SLUG = 'architecture/backend-framework';
@@ -364,8 +366,6 @@ const payload = {
 		const head = h('div', 'insp-head');
 		head.append(h('h3', '', m.title), h('span', `stage-badge s-${m.stage}`, m.stageName));
 		box.append(head, h('p', 'insp-one', m.one));
-		const wo = h('p', 'insp-without'); wo.append(h('b', '', t('不做会怎样:', 'Without it: ')), document.createTextNode(m.without));
-		box.append(wo);
 		const row = h('div', 'insp-actions');
 		const label = h('label', 'toggle');
 		const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = st.on;
@@ -395,8 +395,11 @@ const payload = {
 		for (const o of opts) {
 			const c = h('div', 'opt' + (st.opt === o.id ? ' on' : ''));
 			const top = h('div', 'opt-top');
-			top.append(h('strong', '', o.name), h('span', 'tag', o.kind), h('span', `tag ops-${o.ops}`, OPS[o.ops]), h('span', 'tag', o.cost));
-			if (o.lang) top.append(h('span', 'tag lang', t('仅 ', 'Only ') + (data.langs.find((x: any) => x.id === o.lang)?.name ?? o.lang)));
+			const k = kindLabel(o.kind);
+			const cLabel = costLabel(o.cost);
+			top.append(h('strong', '', o.name), h('span', 'tag', k));
+			if (cLabel && cLabel !== k) top.append(h('span', 'tag', cLabel));
+			top.append(h('span', `tag ops-${o.ops}`, OPS[o.ops]));
 			c.append(top, h('p', 'opt-sum', o.summary));
 			const pc = h('div', 'pc');
 			const pro = h('ul', 'pros'); o.pros.forEach((t: string) => pro.append(h('li', '', t)));
@@ -458,57 +461,10 @@ const payload = {
 		}
 		renderOut();
 		renderInspector();
-		saveState();
 	}
 
-	// Persist selections in localStorage only — keep the address bar clean
-	const STORE_KEY = 'arch-kb-builder';
-	function snapshot() {
-		const sel: Record<string, string> = {};
-		for (const s of Object.keys(state)) if (state[s].on) sel[s] = state[s].opt ?? '';
-		return { sv: 2, t: tpl, l: lang, s: sel, k: tool };
-	}
-	function applyPayload(p: { sv?: number; t: string; l: string; s: Record<string, string>; k?: string }) {
-		tpl = p.t;
-		tool = p.k === 'codex' || p.k === 'cursor' ? p.k : 'claude';
-		lang = data.langs.some((x: any) => x.id === p.l) ? p.l : 'py';
-		for (const s of Object.keys(data.mods)) state[s] = { on: s in p.s, opt: p.s[s] || null };
-		// 旧存档(sv < 2)里没有「前端框架 / 后端框架」两个模块:按当前模板补上默认选择
-		if ((p.sv ?? 1) < 2) {
-			const preset = data.presets.find((x: any) => x.key === tpl);
-			for (const slug of [FE_SLUG, FW_SLUG]) {
-				if (preset?.slugs.includes(slug)) state[slug] = { on: true, opt: defaultOpt(slug, tpl) };
-			}
-		}
-		// Project description is session-only; never restore from cache
-		($('#desc') as HTMLTextAreaElement).value = '';
-	}
-	function saveState() {
-		try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); } catch { /* private mode / quota */ }
-	}
-	function loadState(): boolean {
-		// One-time migrate from legacy JSON hash, then strip it from the URL
-		try {
-			const h = location.hash;
-			if (h.length > 3 && (h.startsWith('#%7B') || h.startsWith('#%7b') || h.startsWith('#{'))) {
-				const p = JSON.parse(decodeURIComponent(h.slice(1)));
-				if ((p.t === '' || data.presets.some((x: any) => x.key === p.t))) {
-					applyPayload(p);
-					history.replaceState(null, '', location.pathname + location.search);
-					saveState();
-					return true;
-				}
-			}
-		} catch { /* ignore bad legacy hash */ }
-		try {
-			const raw = localStorage.getItem(STORE_KEY);
-			if (!raw) return false;
-			const p = JSON.parse(raw);
-			if (!(p.t === '' || data.presets.some((x: any) => x.key === p.t))) return false;
-			applyPayload(p);
-			return true;
-		} catch { return false; }
-	}
+	// Drop any leftover builder cache from older versions
+	try { localStorage.removeItem('arch-kb-builder'); } catch { /* private mode */ }
 
 	// 层折叠 / 导航
 	const foldBtn = $('#foldAll');
@@ -519,17 +475,24 @@ const payload = {
 		$$('.layer').forEach((l) => l.classList.toggle('collapsed', collapse));
 		syncFold();
 	});
+	const setActiveLayer = (k: string) => {
+		$$('.ln').forEach((c) => c.classList.toggle('active', c.dataset.layer === k));
+	};
+	// Default: highlight the first layer until scroll/IO updates it
+	const firstLn = $$('.ln')[0];
+	if (firstLn?.dataset.layer) setActiveLayer(firstLn.dataset.layer);
 	$$('.ln').forEach((c) => c.addEventListener('click', () => {
-		const l = document.getElementById('layer-' + c.dataset.layer)!;
+		const k = c.dataset.layer!;
+		const l = document.getElementById('layer-' + k)!;
 		l.classList.remove('collapsed'); syncFold();
+		setActiveLayer(k);
 		l.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 	}));
 	if ('IntersectionObserver' in window) {
 		const io = new IntersectionObserver((es) => {
-			for (const e of es) if (e.isIntersecting) {
-				const k = (e.target as HTMLElement).dataset.layer;
-				$$('.ln').forEach((c) => c.classList.toggle('active', c.dataset.layer === k));
-			}
+			// Prefer the intersecting entry closest to the top of the band
+			const hit = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+			if (hit) setActiveLayer((hit.target as HTMLElement).dataset.layer!);
 		}, { rootMargin: '-25% 0px -65% 0px' });
 		$$('.layer').forEach((l) => io.observe(l));
 	}
@@ -562,5 +525,5 @@ const payload = {
 		download(makeZip(pack().map((f) => ({ path: f.path, text: f.text }))), 'ai-project-pack.zip');
 	});
 
-	if (loadState()) render(); else applyTemplate('blog');
+	applyTemplate('blog');
 </script>

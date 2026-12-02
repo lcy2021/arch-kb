@@ -13,8 +13,10 @@ const id = slugOf(Astro.locals.starlightRoute.entry.id);
 const all = getOptionsBySlug(locale)[id] ?? [];
 const OPS: Record<string, string> = { low: t('低', 'Low'), mid: t('中', 'Medium'), high: t('高', 'High') };
 const OPS_N: Record<string, number> = { low: 1, mid: 2, high: 3 };
+const kindLabel = (k: string) => (k === '开源框架' || k === 'Open-source framework' ? t('开源', 'Open source') : k);
+const costLabel = (c: string) => (c === '免费开源' || c === 'Free & open source' ? t('开源', 'Open source') : c);
 // 只有"语言专属组件占多数"的页面(如后端框架、ORM)才按语言分标签页;
-// 其余页面(如前端框架)全部直接展示,语言专属的组件用"仅 X"标签标出。
+// 其余页面(如前端框架)全部直接展示。
 const tabs = all.filter((o) => o.lang).length * 2 > all.length;
 const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 ---
@@ -27,19 +29,21 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 		</div>}
 		{tabs && <p class="cmp2-empty" hidden>{t('该语言下暂无此项的组件数据,可以在首页选"暂不决定",让 AI 给出推荐。', 'No component data for this language yet. On the home page choose "Decide later" and let AI recommend one.')}</p>}
 		<div class="cmp2-list">
-			{all.map((o) => (
+			{all.map((o) => {
+				const k = kindLabel(o.kind);
+				const c = costLabel(o.cost);
+				return (
 				<article class="cmp2" id={'cmp-' + o.id} {...only(o)}>
 					<header class="cmp2-head">
 						<h4>{o.name}</h4>
-						<span class="tag">{o.kind}</span>
-						{!tabs && o.lang && <span class="tag lang">{t('仅 ', 'Only ')}{langById[o.lang].name}</span>}
+						<span class="tag">{k}</span>
 						<span class="cmp2-meta">
+							{c && c !== k && <span class="cmp2-cost">{c}</span>}
 							<span class={`cmp2-ops ops-${o.ops}`} title={t('运维负担:', 'Ops burden: ') + OPS[o.ops]}>
 								{t('运维', 'Ops')}
 								<i class="meter" aria-hidden="true">{[1, 2, 3].map((n) => <b class={n <= OPS_N[o.ops] ? 'on' : ''}></b>)}</i>
 								<span class="sr-only">{OPS[o.ops]}</span>
 							</span>
-							<span class="cmp2-cost">{o.cost}</span>
 						</span>
 					</header>
 					<p class="cmp2-sum">{o.summary}</p>
@@ -61,7 +65,8 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 						{o.docs && <p class="cmp2-docs"><a href={o.docs} target="_blank" rel="noopener noreferrer">{t('官方资料 ↗', 'Official docs ↗')}</a></p>}
 					</details>
 				</article>
-			))}
+				);
+			})}
 		</div>
 	</div>
 )}
@@ -78,8 +83,7 @@ const only = (o: any) => (tabs && o.lang ? { 'data-only': o.lang } : {});
 			if (own) return own;
 			const sl = localStorage.getItem(SL_KEY);
 			if (sl && FROM[sl]) return FROM[sl];
-			const b = JSON.parse(localStorage.getItem('arch-kb-builder') ?? 'null');
-			return b?.l ?? null;
+			return null;
 		} catch { return null; }
 	};
 	const remember = (lang: string) => {

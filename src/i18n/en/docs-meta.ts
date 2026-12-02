@@ -120,7 +120,7 @@ export const en: Record<
   'architecture/backend-framework': {
     title: 'Backend framework',
     description: 'Pick the backend language first, then the framework. Compares ASP.NET Core, FastAPI, Django, NestJS, Axum, Go, and more, by how many parts you have to add yourself.',
-    oneLiner: 'A framework is the "shell" of a backend: it decides how endpoints are written, how the database is connected, and how users log in. Some come fully furnished (Django), others give only the skeleton (Flask).',
+    oneLiner: 'Choosing a backend framework sets the default path for routes, middleware, and ecosystem pieces; how much comes built-in varies, and many later components follow that choice.',
     withoutIt: 'Without a specified framework, the AI may choose a different style each time, or even assemble its own "mini framework" that nobody can maintain later and that cannot reuse proven security and performance solutions.',
     impl: {
       csharp: { note: 'Microsoft\'s official framework and the only mainstream choice for .NET' },
@@ -194,7 +194,7 @@ export const en: Record<
   'data/database-choice': {
     title: 'Relational vs. NoSQL',
     description: 'Start with a relational database and introduce NoSQL only with a clear reason; compares where each kind fits, to avoid extremely costly migrations after a wrong choice.',
-    oneLiner: 'Databases fall roughly into two kinds: "relational" ones, like Excel tables with a strict format, and "NoSQL" ones with free-form data optimized for specific scenarios. Most businesses should start with relational.',
+    oneLiner: 'Databases fall roughly into relational ones with a strict schema, and NoSQL tuned for specific scenarios; most products should start with relational.',
     withoutIt: 'You pick an unsuitable database from the start, then find it hard to query "orders linked to users" or build reports, or consistency breaks as data grows, and migration is extremely costly.',
     impl: {
       csharp: { lib: 'EF Core + PostgreSQL / SQL Server; for NoSQL use MongoDB.Driver', note: 'The most mature ecosystem is relational' },
@@ -260,7 +260,7 @@ export const en: Record<
   'frontend/frontend-framework': {
     title: 'UI approach',
     description: 'How to build the UI: render pages directly from the backend (no separate frontend), use an integrated full-stack framework, or use a separate frontend (Astro, Next.js, React, Vue, etc.) that works with the backend through APIs.',
-    oneLiner: 'The UI approach decides what a web page or mini program looks like and how it responds to clicks, and whether it is rendered directly by the backend or built as a separate frontend that only exchanges data through APIs.',
+    oneLiner: 'Choosing a UI approach decides who renders pages and where the code lives—backend templates, an integrated full-stack app, or a separate frontend over APIs—and that choice locks in project layout and deployment.',
     withoutIt: 'Without a specified UI approach, the AI may mix UI code with the backend or use a different style on every page, so changing one button means searching the whole project, and adding a mini program or app later means starting over.',
     impl: {
       csharp: { lib: 'Server-side rendering: Blazor / Razor Pages; decoupled: any frontend + ASP.NET Core API', note: 'With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs' },
@@ -275,7 +275,7 @@ export const en: Record<
   'middleware/background-jobs': {
     title: 'Background and scheduled jobs',
     description: 'Run slow or scheduled work outside the user request, such as report exports and daily reconciliation, avoiding request timeouts and manual execution.',
-    oneLiner: 'Hand work users should not wait for to the "kitchen" to do at its own pace, and hand work that must run at a set time to an "alarm clock" that triggers it automatically.',
+    oneLiner: 'Move slow or scheduled work off the user request—run it in the background, or trigger it on a schedule.',
     withoutIt: 'A user clicks export and waits two minutes until it times out; daily reconciliation and cleanup of expired data depend on someone running them manually, and forgetting causes trouble.',
     impl: {
       csharp: { note: 'Use BackgroundService for simple loops, and Hangfire when you need persistence and a dashboard' },
@@ -288,7 +288,7 @@ export const en: Record<
   'middleware/message-queue': {
     title: 'Message queue',
     description: 'Let one program put "to-do items" into a queue while another takes them out and processes them at its own pace.',
-    oneLiner: 'Place a "reception desk" between programs: the sender hands over a message and leaves, and the receiver picks it up when free.',
+    oneLiner: 'Decouple services with a queue: the sender returns after enqueueing, and the consumer processes at its own pace.',
     withoutIt: 'Slow operations like sending email or generating reports block user requests; heavy traffic overwhelms downstream services; and when one service goes down, everything upstream fails with it.',
     impl: {
       csharp: { note: 'MassTransit and Wolverine are options for higher-level wrappers; check their licensing' },
@@ -301,7 +301,7 @@ export const en: Record<
   'middleware/object-storage': {
     title: 'Object storage and file upload',
     description: 'Store images, videos, and documents in object storage and access them by link, instead of keeping files on the application server\'s disk where they are lost when the machine is replaced.',
-    oneLiner: 'An almost unlimited "network warehouse" where files are stored and fetched by name, and users can transfer files with it directly without going through your server.',
+    oneLiner: 'Store images, videos, and documents as objects in dedicated storage, read and written by URL, so large files need not pass through the app server.',
     withoutIt: 'Files on the application server\'s disk are lost when machines are replaced, are invisible to other machines, fill the disk quickly, and large uploads drag the application down.',
     impl: {
       csharp: { note: 'Most domestic cloud OSS services are S3-compatible, so you can use the S3 SDK with a different endpoint' },
@@ -314,7 +314,7 @@ export const en: Record<
   'middleware/outbox-pattern': {
     title: 'Transactional outbox and eventual consistency',
     description: 'Save the "message to send" in the same database transaction as the business data, then have another program send it out reliably.',
-    oneLiner: 'Lock the letter to be mailed into the same drawer as the order, and let a dedicated person take it out and mail it, so you never get "the order exists but the letter was never sent".',
+    oneLiner: 'Persist the outbound message in the same transaction as the business data, then deliver it through a dedicated process so a successful write never silently skips the message.',
     withoutIt: 'The order is written but the message is never sent (or vice versa), and downstream data such as inventory, notifications, and points is permanently out of sync.',
     impl: {
       csharp: { lib: 'Custom (EF Core + background polling) / MassTransit Outbox / Wolverine / CAP', note: 'Framework built-in outboxes save effort; check versions and licensing when choosing' },
@@ -340,7 +340,7 @@ export const en: Record<
   'middleware/redis': {
     title: 'Redis',
     description: 'A high-speed in-memory key-value database, commonly used for caching, locks, counters, and session storage.',
-    oneLiner: 'An extremely fast "in-memory notebook" where data is stored and fetched by name and shared by multiple servers.',
+    oneLiner: 'Keep hot data in memory under keys that many servers can share; commonly used for caching, locks, counters, and sessions.',
     withoutIt: 'Each server keeps its own cache and login state, leaving data inconsistent; counting, rate limiting, and lock acquisition have to be propped up by a slow database.',
     impl: {
       csharp: { note: 'ASP.NET Core can connect through the Redis implementation of IDistributedCache' },
@@ -406,7 +406,7 @@ export const en: Record<
   'ops/health-check': {
     title: 'Health checks and graceful shutdown',
     description: 'Provide liveness and readiness endpoints so the platform knows whether the service is healthy and can accept traffic, and finish in-flight requests properly before shutting down.',
-    oneLiner: 'The service exposes an "am I okay?" endpoint for the platform to query regularly, and finishes its current work before being shut down.',
+    oneLiner: 'Expose liveness and readiness probes so the platform knows whether traffic can be accepted, and finish in-flight work before shutdown.',
     withoutIt: 'A hung service is never restarted, or a service that has just started is sent traffic before it is ready, so users see a flood of errors; and every release cuts off requests that are being processed.',
     impl: {
       csharp: { lib: 'ASP.NET Core Health Checks (built in)', note: 'Graceful shutdown is built into the Host, and the wait time is configurable' },

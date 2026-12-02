@@ -14,13 +14,15 @@ const t = pick(localeOf(Astro.url.pathname));
 		{steps.map((s, i) => (
 			<li class="pipe-item">
 				<div class="pipe-line">
-					<div class={`pipe-node ${s.kind ?? 'step'} ${s.tone ? 't-' + s.tone : ''}`}>
-						{s.icon && <em>{s.icon}</em>}
-						<span>{s.text}{s.sub && <small>{s.sub}</small>}</span>
+					<div class="pipe-core">
+						<div class={`pipe-node ${s.kind ?? 'step'} ${s.tone ? 't-' + s.tone : ''}`}>
+							{s.icon && <em>{s.icon}</em>}
+							<span>{s.text}{s.sub && <small>{s.sub}</small>}</span>
+						</div>
+						{s.branch && (
+							<div class={`pipe-branch ${s.branch.tone ? 't-' + s.branch.tone : ''}`}><b>{s.branch.label}</b><span>{s.branch.text}</span></div>
+						)}
 					</div>
-					{s.branch && (
-						<div class={`pipe-branch ${s.branch.tone ? 't-' + s.branch.tone : ''}`}><b>{s.branch.label}</b><span>{s.branch.text}</span></div>
-					)}
 				</div>
 				{i < steps.length - 1 && <div class="pipe-arrow" aria-hidden="true">↓</div>}
 			</li>

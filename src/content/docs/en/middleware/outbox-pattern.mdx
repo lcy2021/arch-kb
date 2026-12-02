@@ -1,7 +1,7 @@
 ---
 title: Transactional outbox and eventual consistency
 description: Save the "message to send" in the same database transaction as the business data, then have another program send it out reliably.
-oneLiner: Lock the letter to be mailed into the same drawer as the order, and let a dedicated person take it out and mail it, so you never get "the order exists but the letter was never sent".
+oneLiner: Persist the outbound message in the same transaction as the business data, then deliver it through a dedicated process so a successful write never silently skips the message.
 withoutIt: The order is written but the message is never sent (or vice versa), and downstream data such as inventory, notifications, and points is permanently out of sync.
 stage: 规模大了再做
 impl:
