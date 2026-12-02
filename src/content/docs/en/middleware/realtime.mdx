@@ -5,11 +5,11 @@ oneLiner: Go from "asking every few seconds whether there is a new message" to "
 withoutIt: The frontend can only refresh an endpoint frequently and hope for the best, which wastes server resources and still delays notifications.
 stage: 规模大了再做
 impl:
-  csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "Automatically falls back among WebSocket, SSE, and long polling" }
-  python: { lib: "FastAPI built-in WebSocket / sse-starlette / python-socketio", maturity: stable, note: "Broadcasting across multiple instances requires extra setup such as Redis" }
-  typescript: { lib: "socket.io", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "axum + tokio-tungstenite", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "gorilla/websocket coder/websocket", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "Automatically falls back among WebSocket, SSE, and long polling" }
+ python: { lib: "FastAPI built-in WebSocket / sse-starlette / python-socketio", maturity: stable, note: "Broadcasting across multiple instances requires extra setup such as Redis" }
+ typescript: { lib: "socket.io", maturity: stable }
+ rust: { lib: "axum + tokio-tungstenite", maturity: stable }
+ go: { lib: "gorilla/websocket or coder/websocket", maturity: stable }
 sidebar: { order: 8 }
 ---
 

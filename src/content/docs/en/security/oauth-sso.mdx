@@ -6,11 +6,11 @@ withoutIt: Every system stores its own accounts and passwords, users cannot reme
 stage: 建议
 sidebar: { order: 4 }
 impl:
-  csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth and per-provider packages", maturity: stable, note: "For a self-hosted identity service, consider Keycloak or Duende IdentityServer (commercial license)" }
-  python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "Prefer a mature identity service and do not implement the protocol yourself" }
-  typescript: { lib: "openid-client, Passport OIDC", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "openidconnect + oauth2 crate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "coreos/go-oidc golang.org/x/oauth2", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth and per-provider packages", maturity: stable, note: "For a self-hosted identity service, consider Keycloak or Duende IdentityServer (commercial license)" }
+ python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "Prefer a mature identity service and do not implement the protocol yourself" }
+ typescript: { lib: "openid-client, or Passport's OIDC strategy", maturity: stable }
+ rust: { lib: "openidconnect + oauth2 crates", maturity: stable }
+ go: { lib: "coreos/go-oidc with golang.org/x/oauth2", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -69,7 +69,7 @@ Do not hand-write OAuth/OIDC protocol details. The protocol is fiddly and full o
 <ComponentCompare />
 
 <Aside type="note">
-The sample above only shows starting login. Callback handling (exchange tokens with `authorize_access_token` and establish a local session) and the need for FastAPI to use `SessionMiddleware` are covered in the Authlib official docs.
+Taking Python's Authlib as an example: after starting login, callback handling (exchange tokens with `authorize_access_token` and establish a local session) and the need for FastAPI to use `SessionMiddleware` are covered in the Authlib official docs.
 </Aside>
 
 ## Checklist

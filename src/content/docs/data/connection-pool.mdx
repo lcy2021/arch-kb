@@ -5,11 +5,11 @@ oneLiner: 连接池是一组"预先接通、反复使用"的数据库连接,请�
 withoutIt: 每个请求都新建数据库连接,慢且耗资源;流量一高连接数超过数据库上限,新请求全部报"连接过多"。
 stage: 建议
 impl:
-  csharp: { lib: "ADO.NET 内置连接池(Npgsql / SqlClient);EF Core 的 AddDbContextPool", maturity: stable, note: "默认已开启,重点是正确使用和调参" }
+  csharp: { lib: "ADO.NET 内置连接池(Npgsql / SqlClient);EF Core 的 AddDbContextPool", maturity: stable, note: "连接池默认已开启,重点是正确使用和调参;AddDbContextPool 池化的是 DbContext 实例,不是数据库连接" }
   python: { lib: "SQLAlchemy 内置 QueuePool;Django 的 CONN_MAX_AGE", maturity: stable, note: "Django 默认每请求新建连接,需配置复用" }
-  typescript: { lib: "node-postgres 的 Pool(max 参数);Prisma 的连接池由连接串的 connection_limit 控制", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "SQLx 内置池(max_connections)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "database/sql 内置池(SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime);pgx 有 pgxpool", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "node-postgres 的 Pool(max 参数);Prisma 的连接池由连接串的 connection_limit 控制", maturity: stable }
+  rust: { lib: "SQLx 内置池(max_connections)", maturity: stable }
+  go: { lib: "database/sql 内置池(SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime);pgx 有 pgxpool", maturity: stable }
 sidebar:
   order: 5
 ---

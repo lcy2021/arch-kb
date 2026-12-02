@@ -8,9 +8,9 @@ sidebar: { order: 7 }
 impl:
   csharp: { lib: "Asp.Versioning.Http / Asp.Versioning.Mvc", maturity: stable, note: "原 Microsoft.AspNetCore.Mvc.Versioning 的继任包" }
   python: { lib: "FastAPI 子路由前缀 / DRF versioning", maturity: stable, note: "FastAPI 用 APIRouter 的 prefix 即可" }
-  typescript: { lib: "Fastify 的 register(prefix: \"/v1\");NestJS 的 URI Versioning(enableVersioning)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "路由嵌套 /v1(axum 的 nest,或 actix-web 的 scope)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "chi 的 r.Route(\"/v1\", ...)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Fastify 的 register(prefix: \"/v1\");NestJS 的 URI Versioning(enableVersioning)", maturity: stable }
+  rust: { lib: "路由嵌套 /v1(axum 的 nest,或 actix-web 的 scope)", maturity: stable }
+  go: { lib: "chi 的 r.Route(\"/v1\", ...)", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

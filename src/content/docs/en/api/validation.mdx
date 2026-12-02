@@ -1,16 +1,16 @@
 ---
 title: Input validation
-description: "Check format, range, and length at the first gate where data enters the system, blocking dirty data, oversized input, and injection attacks."
+description: "Check format, range, and length at the first gate where data enters the system, blocking dirty data, oversized input, and maliciously crafted content."
 oneLiner: Check the format, range, and length of all external input (parameters, request bodies, files) first, and reject whatever does not pass.
-withoutIt: Dirty data, oversized content, and maliciously crafted input flow straight into business logic and the database, causing crashes at best and injection attacks and polluted data at worst.
+withoutIt: Dirty data, oversized content, and maliciously crafted input flow straight into business logic and the database, causing crashes at best and polluted data and an opening for injection and other attacks at worst.
 stage: 必须
 sidebar: { order: 4 }
 impl:
   csharp: { lib: "FluentValidation / DataAnnotations", maturity: stable, note: "Use attributes for simple rules and FluentValidation for complex ones" }
   python: { lib: "Pydantic (built into FastAPI) / Django Forms, Serializers", maturity: stable, note: "FastAPI automatically returns 422" }
-  typescript: { lib: "zod", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "validator", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "go-playground/validator", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "zod", maturity: stable }
+  rust: { lib: "validator", maturity: stable }
+  go: { lib: "go-playground/validator", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

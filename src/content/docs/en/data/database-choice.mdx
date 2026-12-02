@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "EF Core + PostgreSQL / SQL Server; for NoSQL use MongoDB.Driver", maturity: stable, note: "The most mature ecosystem is relational" }
   python: { lib: "SQLAlchemy / Django ORM + PostgreSQL; for NoSQL use PyMongo", maturity: stable, note: "Also relational first" }
-  typescript: { lib: "pg(node-postgres) postgres.js, Prisma / Drizzle", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "SQLx(PostgreSQL), tokio-postgres", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "jackc/pgx( ) lib/pq", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "pg (node-postgres) or postgres.js, or via Prisma / Drizzle", maturity: stable, note: "Common database drivers; see the ORM topic for ORM choices" }
+  rust: { lib: "SQLx (PostgreSQL), or tokio-postgres", maturity: stable, note: "Common database drivers; see the ORM topic for ORM choices" }
+  go: { lib: "jackc/pgx (recommended) or lib/pq", maturity: stable, note: "Common database drivers; see the ORM topic for ORM choices" }
 sidebar:
   order: 1
 ---
@@ -34,7 +34,7 @@ The database is the hardest part of a system to replace. Bad code can be rewritt
 ## How to do it
 
 1. **Default to PostgreSQL** (or the MySQL / SQL Server your team already knows). It also supports JSON columns, which covers many "flexible shape" needs.
-2. Add NoSQL only with a **clear reason**: full-text search, ultra-fast caching, or data that is naturally "one whole document" with almost no relational queries.
+2. Add NoSQL only with a **clear reason**: full-text search (for modest data volumes, start with PostgreSQL built-in full-text search and add a search engine only when it falls short), ultra-fast caching, or data that is naturally "one whole document" with almost no relational queries.
 3. The common pattern is **mixing**: relational as the system of record, Redis for cache, a search engine for search—each does its job.
 
 <Pipeline

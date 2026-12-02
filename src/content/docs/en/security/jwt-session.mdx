@@ -6,11 +6,11 @@ withoutIt: You must re-enter your password on every request, or login state can 
 stage: 必须
 sidebar: { order: 3 }
 impl:
-  csharp: { lib: "Cookie authentication (built in) / Microsoft.AspNetCore.Authentication.JwtBearer", maturity: stable, note: "Both are official solutions" }
-  python: { lib: "Django Session / PyJWT / FastAPI dependencies", maturity: stable, note: "Django defaults to cookie sessions" }
-  typescript: { lib: "@fastify/session express-session;Next.js iron-session", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "tower-sessions( 、Redis SQL)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "alexedwards/scs gorilla/sessions", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Cookie authentication (built in) / Microsoft.AspNetCore.Authentication.JwtBearer", maturity: stable, note: "Both are official solutions" }
+ python: { lib: "Django Session / PyJWT / FastAPI dependencies", maturity: stable, note: "Django defaults to cookie sessions" }
+ typescript: { lib: "@fastify/session or express-session; iron-session for Next.js", maturity: stable }
+ rust: { lib: "tower-sessions (can store in memory, Redis, or SQL)", maturity: stable }
+ go: { lib: "alexedwards/scs or gorilla/sessions", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

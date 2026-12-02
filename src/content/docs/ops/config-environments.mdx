@@ -9,9 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "appsettings.json + 环境变量 + IOptions", maturity: stable, note: ".NET 内置配置系统,后面的来源覆盖前面的" }
   python: { lib: "pydantic-settings", maturity: stable, note: "需 pydantic v2 配套的 pydantic-settings 包;Django 项目用 settings 模块 + 环境变量" }
-  typescript: { lib: "zod + dotenv", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "figment 或 envy", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "caarlos0/env", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "zod + dotenv", maturity: stable }
+  rust: { lib: "figment 或 envy", maturity: stable }
+  go: { lib: "caarlos0/env", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

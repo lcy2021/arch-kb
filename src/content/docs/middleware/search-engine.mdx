@@ -7,9 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "Elastic.Clients.Elasticsearch / OpenSearch.Client / Meilisearch .NET SDK", maturity: stable, note: "Elasticsearch 官方客户端已换代,新项目选新客户端" }
   python: { lib: "elasticsearch / opensearch-py / meilisearch", maturity: stable }
-  typescript: { lib: "@elastic/elasticsearch", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "elasticsearch crate(官方)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "elastic/go-elasticsearch", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "@elastic/elasticsearch", maturity: stable }
+  rust: { lib: "meilisearch-sdk / opensearch crate", maturity: growing, note: "Elasticsearch 官方 crate(elasticsearch)更新很少,新项目优先考虑 Meilisearch 或 OpenSearch,或直接调用 REST 接口" }
+  go: { lib: "elastic/go-elasticsearch", maturity: stable }
 sidebar: { order: 5 }
 ---
 
@@ -69,8 +69,6 @@ import Sequence from '../../../components/Sequence.astro';
 ## 可选组件对比
 
 <ComponentCompare />
-
-以下用 Meilisearch 示意,Elasticsearch 的用法类似:建索引、写文档、按关键词查询。
 
 ## 检查清单
 

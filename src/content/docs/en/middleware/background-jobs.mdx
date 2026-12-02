@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "BackgroundService / Hangfire / Quartz.NET", maturity: stable, note: "Use BackgroundService for simple loops, and Hangfire when you need persistence and a dashboard" }
   python: { lib: "Celery / APScheduler / ARQ", maturity: stable, note: "Celery is the most general and mature; ARQ is lightweight but slightly less mature" }
-  typescript: { lib: "bullmq", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "tokio-cron-scheduler", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "hibiken/asynq", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "bullmq", maturity: stable }
+  rust: { lib: "apalis (job queue with retries) / tokio-cron-scheduler (scheduling)", maturity: stable, note: "Use apalis when you need retries and persistence; tokio-cron-scheduler only schedules and keeps state in memory" }
+  go: { lib: "hibiken/asynq", maturity: stable }
 sidebar: { order: 3 }
 ---
 

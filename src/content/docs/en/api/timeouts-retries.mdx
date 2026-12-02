@@ -6,11 +6,11 @@ withoutIt: One slow downstream service leaves every request stuck waiting on it,
 stage: 建议
 sidebar: { order: 8 }
 impl:
-  csharp: { lib: "Microsoft.Extensions.Http.Resilience (based on Polly v8)", maturity: stable, note: "Older projects commonly use Polly directly" }
-  python: { lib: "httpx timeouts + tenacity retries", maturity: growing, note: "No standard library for circuit breakers; third-party libraries such as pybreaker can be used" }
-  typescript: { lib: "cockatiel", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "tower", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "context + cenkalti/backoff", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Microsoft.Extensions.Http.Resilience (based on Polly v8)", maturity: stable, note: "Older projects commonly use Polly directly" }
+ python: { lib: "httpx timeouts + tenacity retries", maturity: growing, note: "No standard library for circuit breakers; third-party libraries such as pybreaker can be used" }
+ typescript: { lib: "cockatiel", maturity: stable }
+ rust: { lib: "tower", maturity: stable }
+ go: { lib: "context timeouts + cenkalti/backoff", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -74,7 +74,7 @@ Networks and other people's services will fail sometimes. Without these three co
 **4. Fallback**: when the breaker is open, return a "good enough" substitute—e.g. cached data—instead of failing the whole page.
 
 <Aside type="caution">
-Retries amplify traffic. If every layer retries 3 times, three layers of calls put 27× pressure on the bottom. Usually retry only at the layer closest to the external call.
+Retries amplify traffic. If every layer makes up to 3 attempts (including the first), three layers of calls put up to 27× the requests on the bottom. Usually retry only at the layer closest to the external call.
 </Aside>
 
 ## Component comparison

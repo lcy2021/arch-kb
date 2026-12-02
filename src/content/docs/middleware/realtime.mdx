@@ -7,9 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "ASP.NET Core SignalR", maturity: stable, note: "自动在 WebSocket、SSE、长轮询间降级" }
   python: { lib: "FastAPI 内置 WebSocket / sse-starlette / python-socketio", maturity: stable, note: "多实例广播需要额外接入 Redis 等" }
-  typescript: { lib: "socket.io", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "axum + tokio-tungstenite", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "gorilla/websocket 或 coder/websocket", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "socket.io", maturity: stable }
+  rust: { lib: "axum + tokio-tungstenite", maturity: stable }
+  go: { lib: "gorilla/websocket 或 coder/websocket", maturity: stable }
 sidebar: { order: 8 }
 ---
 

@@ -8,9 +8,9 @@ sidebar: { order: 3 }
 impl:
   csharp: { lib: "Cookie 认证(内置)/ Microsoft.AspNetCore.Authentication.JwtBearer", maturity: stable, note: "两者均为官方方案" }
   python: { lib: "Django Session / PyJWT / FastAPI 依赖项", maturity: stable, note: "Django 默认即 Cookie Session" }
-  typescript: { lib: "@fastify/session 或 express-session;Next.js 可用 iron-session", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "tower-sessions(可存内存、Redis 或 SQL)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "alexedwards/scs 或 gorilla/sessions", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "@fastify/session 或 express-session;Next.js 可用 iron-session", maturity: stable }
+  rust: { lib: "tower-sessions(可存内存、Redis 或 SQL)", maturity: stable }
+  go: { lib: "alexedwards/scs 或 gorilla/sessions", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

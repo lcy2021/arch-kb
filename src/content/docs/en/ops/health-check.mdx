@@ -7,11 +7,11 @@ stage: 建议
 sidebar:
   order: 4
 impl:
-  csharp: { lib: "ASP.NET Core Health Checks (built in)", maturity: stable, note: "Graceful shutdown is built into the Host, and the wait time is configurable" }
-  python: { lib: "Hand-written FastAPI health endpoint + uvicorn/gunicorn signal handling", maturity: stable, note: "No unified standard library; a simple endpoint is usually written by hand" }
-  typescript: { lib: "@nestjs/terminus", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "axum", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "net/http /healthz", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "ASP.NET Core Health Checks (built in)", maturity: stable, note: "Graceful shutdown is built into the Host, and the wait time is configurable" }
+ python: { lib: "Hand-written FastAPI health endpoint + uvicorn/gunicorn signal handling", maturity: stable, note: "No unified standard library; a simple endpoint is usually written by hand" }
+ typescript: { lib: "@nestjs/terminus", maturity: stable }
+ rust: { lib: "axum routes", maturity: stable }
+ go: { lib: "net/http /healthz", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -44,7 +44,7 @@ Putting a database check into the liveness probe: one database blip marks every 
 
 1. Expose two endpoints, such as `/health/live` and `/health/ready`, returning 200 when healthy.
 2. Point platform probes at them in Docker, Kubernetes, and similar.
-3. Implement **graceful shutdown**: on a stop signal (SIGTERM), first mark as "not ready" and stop taking new requests, wait for in-flight requests to finish (with a cap, such as 30 seconds), then exit.
+3. Implement **graceful shutdown**: on a stop signal (SIGTERM), first mark as "not ready" and stop taking new requests, wait for in-flight requests to finish (with a cap, such as 20 seconds), then exit.
 4. The platform's "force-kill wait" must be longer than your graceful-shutdown window.
 
 <Sequence
@@ -64,7 +64,7 @@ Putting a database check into the liveness probe: one database blip marks every 
 <ComponentCompare />
 
 <Aside type="note">
-After SIGTERM, uvicorn and gunicorn stop accepting new connections and wait for in-flight requests; adjust the wait with `--timeout-graceful-shutdown` (uvicorn) or `--graceful-timeout` (gunicorn). Newer FastAPI prefers lifespan over `on_event`, with the same idea.
+After SIGTERM, uvicorn and gunicorn stop accepting new connections and wait for in-flight requests; adjust the wait with `--timeout-graceful-shutdown` (uvicorn) or `--graceful-timeout` (gunicorn). FastAPI uses lifespan for startup and shutdown logic (`on_event` is deprecated), with the same idea.
 </Aside>
 
 ## Checklist

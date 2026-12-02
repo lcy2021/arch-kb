@@ -6,11 +6,11 @@ withoutIt: The entire database is dumped or deleted, user accounts are hijacked,
 stage: 必须
 sidebar: { order: 6 }
 impl:
-  csharp: { lib: "EF Core parameterization / Razor auto-encoding / Antiforgery / CORS middleware", maturity: stable, note: "Framework defaults block most of it; the key is not to bypass them" }
-  python: { lib: "Django ORM / template auto-escaping / CSRF middleware / CORSMiddleware", maturity: stable, note: "Likewise, do not bypass the framework's default protections" }
-  typescript: { lib: "Prisma / Drizzle ;helmet(Fastify @fastify/helmet)、cors;React", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "SQLx ;tower-http CORS;Askama", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "database/sql ;html/template ;CSRF Go 1.25+ http.CrossOriginProtection ,CORS rs/cors", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "EF Core parameterization / Razor auto-encoding / Antiforgery / CORS middleware", maturity: stable, note: "Framework defaults block most of it; the key is not to bypass them" }
+ python: { lib: "Django ORM / template auto-escaping / CSRF middleware / CORSMiddleware", maturity: stable, note: "Likewise, do not bypass the framework's default protections" }
+ typescript: { lib: "Prisma / Drizzle parameterized queries; helmet (@fastify/helmet for Fastify), cors; React and templates escape by default", maturity: stable }
+ rust: { lib: "SQLx parameterized queries; tower-http security headers and CORS; Askama auto-escaping", maturity: stable }
+ go: { lib: "database/sql placeholders for parameterization; html/template auto-escaping; for CSRF use the Go 1.25+ standard library http.CrossOriginProtection or mature middleware, and rs/cors for CORS", maturity: stable }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -68,7 +68,7 @@ cursor.execute("SELECT * FROM users WHERE name = %s", [name])
 - Never use GET for data-changing operations.
 - If an API uses only a Bearer token in the request header (and does not rely on cookies), CSRF risk is lower; see the trade-offs in [JWT and sessions](/en/security/jwt-session/).
 
-Django enables `CsrfViewMiddleware` by default; ASP.NET Core has Antiforgery, wired into Razor Pages/MVC forms by default, while Minimal APIs need the matching middleware enabled yourself.
+Django enables `CsrfViewMiddleware` by default; ASP.NET Core has Antiforgery: Razor Pages validate by default, MVC controllers need `[AutoValidateAntiforgeryToken]` (or a global filter), and Minimal APIs need the `UseAntiforgery()` middleware enabled yourself.
 
 <Sequence
   title={'CSRF: using your browser to "click the button" for you'}

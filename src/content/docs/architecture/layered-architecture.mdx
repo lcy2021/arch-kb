@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core 内置依赖注入(Microsoft.Extensions.DependencyInjection)", maturity: stable, note: "框架原生支持,开箱即用" }
   python: { lib: "FastAPI 的 Depends;Django 无内置容器,通常手动传参", maturity: stable, note: "也可用第三方 DI 库,但多数项目不需要" }
-  typescript: { lib: "NestJS 按功能分 Module;Fastify 按功能分插件", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "按功能分包;依赖通过构造函数或状态显式注入", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "按功能分包(internal/<feature>)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "NestJS 按功能分 Module;Fastify 按功能分插件", maturity: stable }
+  rust: { lib: "按功能分包;依赖通过构造函数或状态显式注入", maturity: stable }
+  go: { lib: "按功能分包(internal/<feature>)", maturity: stable }
 sidebar:
   order: 2
 ---

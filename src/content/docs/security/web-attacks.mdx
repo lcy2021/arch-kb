@@ -9,9 +9,9 @@ sidebar: { order: 6 }
 impl:
   csharp: { lib: "EF Core 参数化 / Razor 自动编码 / Antiforgery / CORS 中间件", maturity: stable, note: "框架默认就能挡住大部分,关键是别绕开" }
   python: { lib: "Django ORM / 模板自动转义 / CSRF 中间件 / CORSMiddleware", maturity: stable, note: "同样是别绕开框架默认保护" }
-  typescript: { lib: "Prisma / Drizzle 参数化查询;helmet(Fastify 用 @fastify/helmet)、cors;React 与模板默认转义", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "SQLx 参数化查询;tower-http 的安全响应头与 CORS;Askama 自动转义", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "database/sql 占位符参数化;html/template 自动转义;CSRF 用 Go 1.25+ 标准库 http.CrossOriginProtection 或成熟中间件,CORS 用 rs/cors", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Prisma / Drizzle 参数化查询;helmet(Fastify 用 @fastify/helmet)、cors;React 与模板默认转义", maturity: stable }
+  rust: { lib: "SQLx 参数化查询;tower-http 的安全响应头与 CORS;Askama 自动转义", maturity: stable }
+  go: { lib: "database/sql 占位符参数化;html/template 自动转义;CSRF 用 Go 1.25+ 标准库 http.CrossOriginProtection 或成熟中间件,CORS 用 rs/cors", maturity: stable }
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -69,7 +69,7 @@ cursor.execute("SELECT * FROM users WHERE name = %s", [name])
 - 修改数据绝不用 GET 请求。
 - 若接口只用请求头里的 Bearer 令牌(不依赖 Cookie),CSRF 风险较小,取舍见 [JWT 与会话](/security/jwt-session/)。
 
-Django 默认开启 `CsrfViewMiddleware`;ASP.NET Core 有 Antiforgery 服务,Razor Pages/MVC 表单默认接入,Minimal API 需自行启用对应中间件。
+Django 默认开启 `CsrfViewMiddleware`;ASP.NET Core 有 Antiforgery 服务:Razor Pages 默认校验,MVC 控制器需加 `[AutoValidateAntiforgeryToken]`(或全局过滤器),Minimal API 需自行启用 `UseAntiforgery()` 中间件。
 
 <Sequence
   title="CSRF:借你的浏览器替你「点按钮」"

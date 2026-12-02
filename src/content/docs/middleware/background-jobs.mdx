@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "BackgroundService / Hangfire / Quartz.NET", maturity: stable, note: "简单循环用 BackgroundService,要持久化与面板用 Hangfire" }
   python: { lib: "Celery / APScheduler / ARQ", maturity: stable, note: "Celery 最通用、成熟;ARQ 轻量,成熟度略低" }
-  typescript: { lib: "bullmq", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "tokio-cron-scheduler", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "hibiken/asynq", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "bullmq", maturity: stable }
+  rust: { lib: "apalis(任务队列,支持重试)/ tokio-cron-scheduler(定时)", maturity: stable, note: "要重试和持久化用 apalis;tokio-cron-scheduler 只管定时,状态在内存里" }
+  go: { lib: "hibiken/asynq", maturity: stable }
 sidebar: { order: 3 }
 ---
 

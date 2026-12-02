@@ -5,11 +5,11 @@ oneLiner: Persist the outbound message in the same transaction as the business d
 withoutIt: The order is written but the message is never sent (or vice versa), and downstream data such as inventory, notifications, and points is permanently out of sync.
 stage: 规模大了再做
 impl:
-  csharp: { lib: "Custom (EF Core + background polling) / MassTransit Outbox / Wolverine / CAP", maturity: growing, note: "Framework built-in outboxes save effort; check versions and licensing when choosing" }
-  python: { lib: "Custom (SQLAlchemy + polling process)", maturity: emerging, note: "No de facto standard library; usually written by hand, and the logic is not complicated" }
-  typescript: { lib: "Prisma / Drizzle +", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "sqlx +", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "database/sql +", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Custom (EF Core + background polling) / MassTransit Outbox / Wolverine / CAP", maturity: growing, note: "Framework built-in outboxes save effort; check versions and licensing when choosing" }
+ python: { lib: "Custom (SQLAlchemy + polling process)", maturity: emerging, note: "No de facto standard library; usually written by hand, and the logic is not complicated" }
+ typescript: { lib: "Prisma / Drizzle + background polling", maturity: stable }
+ rust: { lib: "sqlx + background polling", maturity: stable }
+ go: { lib: "database/sql + background polling", maturity: stable }
 sidebar: { order: 4 }
 ---
 

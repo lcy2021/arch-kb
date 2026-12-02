@@ -1,16 +1,16 @@
 ---
 title: 输入校验
-description: "在数据进入系统的第一道门检查格式、范围和长度,拦住脏数据、超长输入和注入攻击。"
+description: "在数据进入系统的第一道门检查格式、范围和长度,拦住脏数据、超长输入和恶意构造的内容。"
 oneLiner: 对所有外部传进来的数据(参数、请求体、文件)先检查格式、范围和长度,不合格就直接拒绝。
-withoutIt: 脏数据、超长内容、恶意构造的输入直接进入业务和数据库,轻则报错崩溃,重则被注入攻击、数据被污染。
+withoutIt: 脏数据、超长内容、恶意构造的输入直接进入业务和数据库,轻则报错崩溃,重则数据被污染,并给注入等攻击留下入口。
 stage: 必须
 sidebar: { order: 4 }
 impl:
   csharp: { lib: "FluentValidation / DataAnnotations", maturity: stable, note: "简单规则用特性标注,复杂规则用 FluentValidation" }
   python: { lib: "Pydantic(FastAPI 内置)/ Django Forms、Serializers", maturity: stable, note: "FastAPI 自动返回 422" }
-  typescript: { lib: "zod", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "validator", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "go-playground/validator", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "zod", maturity: stable }
+  rust: { lib: "validator", maturity: stable }
+  go: { lib: "go-playground/validator", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

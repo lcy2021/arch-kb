@@ -8,9 +8,9 @@ sidebar: { order: 2 }
 impl:
   csharp: { lib: "Custom Idempotency-Key middleware + unique index", maturity: stable, note: "No unified official library; the core is a database unique constraint" }
   python: { lib: "Custom Idempotency-Key + unique constraint", maturity: stable, note: "Same as above; middleware works in both FastAPI and Django" }
-  typescript: { lib: "(Prisma / Drizzle + , ;Prisma P2002)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "(SQLx / SeaORM + , )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "(sqlc / database/sql + , PostgreSQL 23505 )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "Hand-rolled (Prisma / Drizzle + a unique constraint, catching the unique-key conflict; Prisma's error code is P2002)", maturity: stable }
+  rust: { lib: "Hand-rolled (SQLx / SeaORM + a unique constraint, catching the database unique conflict)", maturity: stable }
+  go: { lib: "Hand-rolled (sqlc / database/sql + a unique constraint, recognizing PostgreSQL's 23505 unique-violation error)", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

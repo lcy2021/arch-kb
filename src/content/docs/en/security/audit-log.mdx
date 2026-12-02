@@ -8,9 +8,9 @@ sidebar: { order: 9 }
 impl:
   csharp: { lib: "EF Core SaveChanges interceptor / Serilog / custom audit table", maturity: stable, note: "Third-party libraries such as Audit.NET also exist; evaluate before using" }
   python: { lib: "Django signals / django-simple-history / custom audit table", maturity: growing, note: "FastAPI usually records this itself through dependencies or middleware" }
-  typescript: { lib: "+ ;NestJS ,Fastify onResponse", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "+ service Tower", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "+ HTTP service", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "Hand-rolled audit table + recording centrally in the service layer; NestJS can use interceptors, Fastify the onResponse hook", maturity: stable }
+  rust: { lib: "Hand-rolled audit table + recording centrally in the service layer or Tower middleware", maturity: stable }
+  go: { lib: "Hand-rolled audit table + recording centrally in HTTP middleware or the service layer", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -68,7 +68,7 @@ Audit logs themselves hold a lot of personal data. Restrict who can read them, h
 <ComponentCompare />
 
 <Aside type="note">
-The C# sample must register the interceptor on the DbContext with `AddInterceptors`. In production you should also skip changes to `AuditLog` itself and record field diffs; this sample is simplified to show the idea. Django projects can use django-simple-history to save model change history automatically.
+In C#, record changes with an EF Core `SaveChangesInterceptor` and register it on the DbContext with `AddInterceptors`. In production, also skip changes to `AuditLog` itself and record field diffs. Django projects can use django-simple-history to save model change history automatically.
 </Aside>
 
 ## Checklist

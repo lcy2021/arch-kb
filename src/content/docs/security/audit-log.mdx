@@ -8,9 +8,9 @@ sidebar: { order: 9 }
 impl:
   csharp: { lib: "EF Core SaveChanges 拦截器 / Serilog / 自建审计表", maturity: stable, note: "也有第三方 Audit.NET 等库,选用前评估" }
   python: { lib: "Django signals / django-simple-history / 自建审计表", maturity: growing, note: "FastAPI 通常用依赖项或中间件自行记录" }
-  typescript: { lib: "自建审计表 + 服务层统一记录;NestJS 可用拦截器,Fastify 用 onResponse 钩子", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "自建审计表 + service 层或 Tower 中间件统一记录", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "自建审计表 + HTTP 中间件或 service 层统一记录", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "自建审计表 + 服务层统一记录;NestJS 可用拦截器,Fastify 用 onResponse 钩子", maturity: stable }
+  rust: { lib: "自建审计表 + service 层或 Tower 中间件统一记录", maturity: stable }
+  go: { lib: "自建审计表 + HTTP 中间件或 service 层统一记录", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -68,7 +68,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 <ComponentCompare />
 
 <Aside type="note">
-C# 示例需通过 `AddInterceptors` 把拦截器注册到 DbContext。生产中还应跳过 `AuditLog` 自身的变更,并记录字段差异,这里为突出思路做了简化。Django 项目可用 django-simple-history 自动保存模型变更历史。
+C# 里用 EF Core 的 `SaveChangesInterceptor` 记录变更,并通过 `AddInterceptors` 注册到 DbContext。生产中还应跳过 `AuditLog` 自身的变更,并记录字段差异。Django 项目可用 django-simple-history 自动保存模型变更历史。
 </Aside>
 
 ## 检查清单

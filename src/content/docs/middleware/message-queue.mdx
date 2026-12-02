@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "RabbitMQ.Client / Azure.Messaging.ServiceBus / Confluent.Kafka", maturity: stable, note: "高层封装可选 MassTransit、Wolverine,注意核对其许可方式" }
   python: { lib: "pika(RabbitMQ)/ confluent-kafka / redis-py(Streams)/ boto3(SQS)", maturity: stable, note: "多数项目通过 Celery 间接使用队列" }
-  typescript: { lib: "amqplib,或 NestJS microservices 的 RMQ 传输", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "lapin", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "rabbitmq/amqp091-go", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "amqplib,或 NestJS microservices 的 RMQ 传输", maturity: stable }
+  rust: { lib: "lapin", maturity: stable }
+  go: { lib: "rabbitmq/amqp091-go", maturity: stable }
 sidebar: { order: 1 }
 ---
 
@@ -55,7 +55,7 @@ import Sequence from '../../../components/Sequence.astro';
 
 | 方案 | 适合 | 特点 | 注意 |
 |---|---|---|---|
-| RabbitMQ | 通用任务分发、业务消息 | 路由灵活,易上手 | 消息消费后即删,不适合反复回放 |
+| RabbitMQ | 通用任务分发、业务消息 | 路由灵活,易上手 | 传统队列消息消费后即删,不适合反复回放(新版 Streams 可回放) |
 | Kafka | 海量日志、事件流、需回放 | 吞吐极高,消息可保留并重读 | 运维复杂,小项目偏重 |
 | Redis Streams | 已有 Redis、需求简单 | 零额外组件 | 持久性与功能不如专业队列,见 [Redis](/middleware/redis/) |
 | 云队列(SQS、Azure Service Bus 等) | 不想自己运维 | 托管、省心 | 与云厂商绑定,按量计费 |

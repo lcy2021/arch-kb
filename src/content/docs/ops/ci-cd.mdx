@@ -9,9 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "GitHub Actions / Azure DevOps + dotnet CLI", maturity: stable, note: "dotnet restore、build、test、publish 即完整流程" }
   python: { lib: "GitHub Actions / GitLab CI + pytest", maturity: stable, note: "常配合 ruff、mypy 做代码检查" }
-  typescript: { lib: "GitHub Actions(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "GitHub Actions(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "GitHub Actions(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "GitHub Actions + npm ci / npm test / npm run build", maturity: stable, note: "用 npm ci 按锁文件安装依赖,保证构建可重复" }
+  rust: { lib: "GitHub Actions + cargo fmt / clippy / test", maturity: stable, note: "用 Swatinem/rust-cache 之类的缓存加速编译" }
+  go: { lib: "GitHub Actions + go vet / go test / golangci-lint", maturity: stable, note: "setup-go 自带模块缓存" }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -69,10 +69,8 @@ import Pipeline from '../../../components/Pipeline.astro';
 
 <ComponentCompare />
 
-以 GitHub Actions 为例(放在 `.github/workflows/ci.yml`):
-
 <Aside type="note">
-上面只展示了"持续集成"部分。构建镜像、推送制品、部署的步骤取决于你的平台(云厂商、Kubernetes 等),请参照对应平台文档添加。Action 的版本号可能更新,以官方文档为准。
+GitHub Actions 的流水线放在 `.github/workflows/` 下。持续集成部分(拉取、检查、测试、构建)各语言写法类似;构建镜像、推送制品、部署的步骤取决于你的平台(云厂商、Kubernetes 等),请参照对应平台文档添加。Action 的版本号可能更新,以官方文档为准。
 </Aside>
 
 ## 检查清单

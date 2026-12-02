@@ -8,9 +8,9 @@ sidebar: { order: 1 }
 impl:
   csharp: { lib: "ASP.NET Core Minimal API / Controllers", maturity: stable, note: "官方内置,Results 辅助返回状态码" }
   python: { lib: "FastAPI / Django REST Framework", maturity: stable, note: "FastAPI 可自动生成接口文档" }
-  typescript: { lib: "Fastify / NestJS / Hono 路由,配合 OpenAPI 插件生成文档", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "Axum / Actix Web 路由,用 utoipa 生成 OpenAPI 文档", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "net/http + chi 或 Gin;用 oapi-codegen 或 swaggo 保持 OpenAPI 一致", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Fastify / NestJS / Hono 路由,配合 OpenAPI 插件生成文档", maturity: stable }
+  rust: { lib: "Axum / Actix Web 路由,用 utoipa 生成 OpenAPI 文档", maturity: stable }
+  go: { lib: "net/http + chi 或 Gin;用 oapi-codegen 或 swaggo 保持 OpenAPI 一致", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -67,9 +67,9 @@ import Pipeline from '../../../components/Pipeline.astro';
   title="一个请求该返回哪个状态码"
   steps={[
     { text: "收到请求", kind: "start", icon: "📥" },
-    { text: "格式、参数没问题?", kind: "decision", branch: { label: "否", text: "400 请求有问题", tone: "bad" } },
     { text: "登录了吗?", kind: "decision", branch: { label: "没有", text: "401 没登录", tone: "bad" } },
     { text: "有权限吗?", kind: "decision", branch: { label: "没有", text: "403 没权限", tone: "bad" } },
+    { text: "格式、参数没问题?", kind: "decision", branch: { label: "否", text: "400 请求有问题", tone: "bad" } },
     { text: "资源存在吗?", kind: "decision", branch: { label: "不存在", text: "404 找不到", tone: "warn" } },
     { text: "执行成功", sub: "200 / 201 新建 / 204 无内容", kind: "end", tone: "good" },
   ]}

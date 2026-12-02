@@ -5,11 +5,11 @@ oneLiner: 'Choosing a UI approach decides who renders pages and where the code l
 withoutIt: 'Without a specified UI approach, the AI may mix UI code with the backend or use a different style on every page, so changing one button means searching the whole project, and adding a mini program or app later means starting over.'
 stage: 必须
 impl:
-  csharp: { lib: "Server-side rendering: Blazor / Razor Pages; decoupled: any frontend + ASP.NET Core API", maturity: stable, note: "With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs" }
-  python: { lib: "Server-side rendering: Django templates / Jinja2; decoupled: any frontend + FastAPI / Django API", maturity: stable, note: "With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs" }
-  typescript: { lib: "Full-stack: Next.js / Nuxt; decoupled: any frontend + Fastify / NestJS / Hono API", maturity: stable, note: "Full-stack frameworks include a UI layer, so no separate frontend choice is needed" }
-  rust: { lib: "Server-side rendering: Askama; decoupled: any frontend + Axum API", maturity: stable, note: "With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs" }
-  go: { lib: "Server-side rendering: templ / html/template; decoupled: any frontend + Go API", maturity: stable, note: "With server-side rendering, keep the default escaping on" }
+ csharp: { lib: "Server-side rendering: Blazor Server / Razor Pages; decoupled: any frontend + ASP.NET Core API", maturity: stable, note: "With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs" }
+ python: { lib: "Server-side rendering: Django templates / Jinja2; decoupled: any frontend + FastAPI / Django API", maturity: stable, note: "With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs" }
+ typescript: { lib: "Full-stack: Next.js / Nuxt; decoupled: any frontend + Fastify / NestJS / Hono API", maturity: stable, note: "Full-stack frameworks include a UI layer, so no separate frontend choice is needed" }
+ rust: { lib: "Server-side rendering: Askama; decoupled: any frontend + Axum API", maturity: stable, note: "With a separate frontend, the backend only needs to configure CORS and provide OpenAPI docs" }
+ go: { lib: "Server-side rendering: templ / html/template; decoupled: any frontend + Go API", maturity: stable, note: "With server-side rendering, keep the default escaping on" }
 sidebar:
   order: 1
 ---
@@ -24,7 +24,7 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 
 | Your project | Best fit | Examples |
 |---|---|---|
-| Internal systems / admin pages; you do not want two projects | **Server-side rendering** (backend renders pages) | Django templates, Razor Pages / Blazor, Askama, templ |
+| Internal systems / admin pages; you do not want two projects | **Server-side rendering** (backend renders pages) | Django templates, Razor Pages / Blazor Server, Askama, templ |
 | One team owns both UI and APIs; pages need to be indexed by search engines | **Full-stack framework** (UI built into the framework) | Next.js full-stack, Nuxt full-stack (TypeScript) |
 | Content-first; being found by search engines matters | Separate frontend (content / SSR) | Astro, Next.js, Nuxt |
 | Logged-in systems with rich interaction | Separate frontend (SPA) | React + Vite, Vue 3 + Vite |

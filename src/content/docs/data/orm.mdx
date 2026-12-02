@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "EF Core(可搭配 Dapper 处理复杂查询)", maturity: stable, note: "EF Core 支持 FromSql 参数化原生 SQL" }
   python: { lib: "SQLAlchemy / Django ORM", maturity: stable, note: "均支持执行参数化原生 SQL" }
-  typescript: { lib: "prisma", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "sqlx", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "sqlc", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "prisma", maturity: stable }
+  rust: { lib: "sqlx", maturity: stable }
+  go: { lib: "sqlc", maturity: stable }
 sidebar:
   order: 6
 ---
@@ -25,7 +25,7 @@ import BarChart from '../../../components/BarChart.astro';
 
 - **少写重复代码**:增删改查几乎不用手写 SQL。
 - **安全**:自动使用参数化查询,避免 **SQL 注入**(攻击者把恶意 SQL 塞进输入框里执行)。
-- **和 [迁移](/data/migrations/) 配合**:模型即表结构,改一处即可。
+- **和 [迁移](/data/migrations/) 配合**:用 ORM 模型定义表结构时,模型和迁移对应,改一处即可;手写 SQL 的库(如 SQLx、sqlc)则直接维护 SQL 迁移文件。
 
 ## 怎么做
 

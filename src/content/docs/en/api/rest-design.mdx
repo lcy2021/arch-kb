@@ -6,11 +6,11 @@ withoutIt: API styles vary wildly (/getUser, /deleteOrder2, returning 200 even o
 stage: 建议
 sidebar: { order: 1 }
 impl:
-  csharp: { lib: "ASP.NET Core Minimal API / Controllers", maturity: stable, note: "Built in; Results helpers return status codes" }
-  python: { lib: "FastAPI / Django REST Framework", maturity: stable, note: "FastAPI can generate API docs automatically" }
-  typescript: { lib: "Fastify / NestJS / Hono , OpenAPI generated", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "Axum / Actix Web , utoipa generated OpenAPI", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "net/http + chi Gin; oapi-codegen swaggo OpenAPI", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "ASP.NET Core Minimal API / Controllers", maturity: stable, note: "Built in; Results helpers return status codes" }
+ python: { lib: "FastAPI / Django REST Framework", maturity: stable, note: "FastAPI can generate API docs automatically" }
+ typescript: { lib: "Fastify / NestJS / Hono , OpenAPI generated", maturity: stable }
+ rust: { lib: "Axum / Actix Web , utoipa generated OpenAPI", maturity: stable }
+ go: { lib: "net/http + chi or Gin; use oapi-codegen or swaggo to keep OpenAPI in sync", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -67,9 +67,9 @@ import Pipeline from '../../../../components/Pipeline.astro';
   title="Which status code a request should return"
   steps={[
     { text: "Request received", kind: "start", icon: "📥" },
-    { text: "Format and parameters OK?", kind: "decision", branch: { label: "No", text: "400 bad request", tone: "bad" } },
     { text: "Signed in?", kind: "decision", branch: { label: "No", text: "401 not signed in", tone: "bad" } },
     { text: "Allowed?", kind: "decision", branch: { label: "No", text: "403 forbidden", tone: "bad" } },
+    { text: "Format and parameters OK?", kind: "decision", branch: { label: "No", text: "400 bad request", tone: "bad" } },
     { text: "Resource exists?", kind: "decision", branch: { label: "No", text: "404 not found", tone: "warn" } },
     { text: "Success", sub: "200 / 201 created / 204 no content", kind: "end", tone: "good" },
   ]}

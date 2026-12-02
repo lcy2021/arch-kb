@@ -9,9 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "ILogger (built in) + Serilog", maturity: stable, note: "ILogger is .NET's built-in abstraction, and Serilog is a popular structured logging implementation" }
   python: { lib: "logging (standard library) / structlog", maturity: stable, note: "structlog makes structured log output easier" }
-  typescript: { lib: "pino", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "tracing + tracing-subscriber", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "log/slog", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "pino", maturity: stable }
+  rust: { lib: "tracing + tracing-subscriber", maturity: stable }
+  go: { lib: "log/slog", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -64,7 +64,7 @@ Another common pitfall: logging on every loop iteration and blowing up disk and 
 <ComponentCompare />
 
 <Aside type="note">
-In C#, `{OrderId}` is a named placeholder that Serilog stores as a separate field, not as dead concatenated text. Serilog's JSON formatter comes from the separate `Serilog.Formatting.Compact` package, and console output from `Serilog.Sinks.Console`.
+In C#, log with named placeholders, such as `logger.LogInformation("Order {OrderId} created", id)`; Serilog stores `OrderId` as a separate field, not as dead concatenated text. Serilog's JSON formatter comes from the separate `Serilog.Formatting.Compact` package, and console output from `Serilog.Sinks.Console`.
 </Aside>
 
 ## Checklist

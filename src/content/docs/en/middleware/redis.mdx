@@ -5,11 +5,11 @@ oneLiner: Keep hot data in memory under keys that many servers can share; common
 withoutIt: Each server keeps its own cache and login state, leaving data inconsistent; counting, rate limiting, and lock acquisition have to be propped up by a slow database.
 stage: 建议
 impl:
-  csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core can connect through the Redis implementation of IDistributedCache" }
-  python: { lib: "redis-py", maturity: stable, note: "Async usage lives in redis.asyncio" }
-  typescript: { lib: "ioredis node-redis", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "redis crate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "redis/go-redis", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core can connect through the Redis implementation of IDistributedCache" }
+ python: { lib: "redis-py", maturity: stable, note: "Async usage lives in redis.asyncio" }
+ typescript: { lib: "ioredis or node-redis", maturity: stable }
+ rust: { lib: "redis crate", maturity: stable }
+ go: { lib: "redis/go-redis", maturity: stable }
 sidebar: { order: 2 }
 ---
 

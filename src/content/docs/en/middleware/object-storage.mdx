@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "AWSSDK.S3 / Azure.Storage.Blobs / MinIO .NET SDK", maturity: stable, note: "Most domestic cloud OSS services are S3-compatible, so you can use the S3 SDK with a different endpoint" }
   python: { lib: "boto3 / minio / oss2 (Alibaba Cloud)", maturity: stable }
-  typescript: { lib: "ali-oss", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "aliyun-oss-client", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "aliyun-oss-go-sdk", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "@aws-sdk/client-s3", maturity: stable, note: "S3-compatible: Aliyun OSS, Tencent COS, MinIO and others work with the same SDK by changing the endpoint" }
+  rust: { lib: "aws-sdk-s3 (official AWS SDK for Rust)", maturity: stable, note: "S3-compatible: Aliyun OSS, Tencent COS, MinIO and others work with the same SDK by changing the endpoint" }
+  go: { lib: "aws-sdk-go-v2/service/s3", maturity: stable, note: "S3-compatible: Aliyun OSS, Tencent COS, MinIO and others work with the same SDK by changing the endpoint" }
 sidebar: { order: 6 }
 ---
 

@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "EF Core(HasIndex / [Index] 特性)", maturity: stable, note: "索引通过迁移创建" }
   python: { lib: "SQLAlchemy(Index / index=True);Django(db_index / Meta.indexes)", maturity: stable }
-  typescript: { lib: "Prisma 的 @@index / @unique;Drizzle 的 index() / unique()", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "在迁移 SQL 里写 CREATE INDEX(sqlx migrate 或 refinery)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "在迁移文件里写 CREATE INDEX(goose + sqlc 项目)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Prisma 的 @@index / @unique;Drizzle 的 index() / unique()", maturity: stable }
+  rust: { lib: "在迁移 SQL 里写 CREATE INDEX(sqlx migrate 或 refinery)", maturity: stable }
+  go: { lib: "在迁移文件里写 CREATE INDEX(goose + sqlc 项目)", maturity: stable }
 sidebar:
   order: 3
 ---
@@ -48,7 +48,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 - 索引不是越多越好:每次新增、修改数据都要同步更新所有索引,写入会变慢,还占磁盘。
 - 对列做函数运算(如 `WHERE LOWER(email) = ...`)可能让普通索引失效。
 - 区分度很低的列(如"性别")建索引通常收益很小。
-- 外键列常被忘记建索引,而它们经常用于关联查询。
+- 外键列常被忘记建索引,而它们经常用于关联查询。PostgreSQL 不会自动给外键列建索引,MySQL InnoDB 会。
 </Aside>
 
 ## 可选组件对比

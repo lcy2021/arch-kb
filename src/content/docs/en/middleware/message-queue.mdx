@@ -5,11 +5,11 @@ oneLiner: 'Decouple services with a queue: the sender returns after enqueueing, 
 withoutIt: Slow operations like sending email or generating reports block user requests; heavy traffic overwhelms downstream services; and when one service goes down, everything upstream fails with it.
 stage: 建议
 impl:
-  csharp: { lib: "RabbitMQ.Client / Azure.Messaging.ServiceBus / Confluent.Kafka", maturity: stable, note: "MassTransit and Wolverine are options for higher-level wrappers; check their licensing" }
-  python: { lib: "pika (RabbitMQ) / confluent-kafka / redis-py (Streams) / boto3 (SQS)", maturity: stable, note: "Most projects use queues indirectly through Celery" }
-  typescript: { lib: "amqplib, NestJS microservices RMQ", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "lapin", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "rabbitmq/amqp091-go", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "RabbitMQ.Client / Azure.Messaging.ServiceBus / Confluent.Kafka", maturity: stable, note: "MassTransit and Wolverine are options for higher-level wrappers; check their licensing" }
+ python: { lib: "pika (RabbitMQ) / confluent-kafka / redis-py (Streams) / boto3 (SQS)", maturity: stable, note: "Most projects use queues indirectly through Celery" }
+ typescript: { lib: "amqplib, or the RMQ transport of NestJS microservices", maturity: stable }
+ rust: { lib: "lapin", maturity: stable }
+ go: { lib: "rabbitmq/amqp091-go", maturity: stable }
 sidebar: { order: 1 }
 ---
 
@@ -55,7 +55,7 @@ Key concepts:
 
 | Option | Best for | Traits | Watch out |
 |---|---|---|---|
-| RabbitMQ | General task dispatch and business messages | Flexible routing, easy to learn | Messages are deleted after consume; not suited to replay |
+| RabbitMQ | General task dispatch and business messages | Flexible routing, easy to learn | Classic queues delete messages after consume, so they suit replay poorly (newer Streams support replay) |
 | Kafka | High-volume logs, event streams, replay needs | Very high throughput; messages can be retained and reread | Heavier to operate; overkill for small projects |
 | Redis Streams | You already have Redis and needs are simple | No extra component | Durability and features trail dedicated queues — see [Redis](/en/middleware/redis/) |
 | Cloud queues (SQS, Azure Service Bus, etc.) | You do not want to operate your own | Managed and low-ops | Tied to a cloud vendor; billed by usage |

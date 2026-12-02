@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "EF Core + PostgreSQL / SQL Server;NoSQL 可用 MongoDB.Driver", maturity: stable, note: "关系型生态最成熟" }
   python: { lib: "SQLAlchemy / Django ORM + PostgreSQL;NoSQL 可用 PyMongo", maturity: stable, note: "同样以关系型为主" }
-  typescript: { lib: "pg(node-postgres)或 postgres.js,或通过 Prisma / Drizzle", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "SQLx(PostgreSQL),或 tokio-postgres", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "jackc/pgx(推荐)或 lib/pq", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "pg(node-postgres)或 postgres.js,或通过 Prisma / Drizzle", maturity: stable, note: "常用数据库驱动;ORM 选择见 ORM 词条" }
+  rust: { lib: "SQLx(PostgreSQL),或 tokio-postgres", maturity: stable, note: "常用数据库驱动;ORM 选择见 ORM 词条" }
+  go: { lib: "jackc/pgx(推荐)或 lib/pq", maturity: stable, note: "常用数据库驱动;ORM 选择见 ORM 词条" }
 sidebar:
   order: 1
 ---
@@ -34,7 +34,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 ## 怎么做
 
 1. **默认选 PostgreSQL**(或团队熟悉的 MySQL/SQL Server)。它也支持 JSON 字段,能覆盖不少"灵活结构"的需求。
-2. 只有出现**明确理由**才加 NoSQL:需要全文搜索、需要极高速缓存、数据天然是"一整块文档"且几乎不做关联查询。
+2. 只有出现**明确理由**才加 NoSQL:需要全文搜索(数据量不大时先用 PostgreSQL 自带的全文检索,不够再加搜索引擎)、需要极高速缓存、数据天然是"一整块文档"且几乎不做关联查询。
 3. 常见做法是**混用**:关系型做主库,Redis 做缓存,搜索引擎做搜索,各司其职。
 
 <Pipeline

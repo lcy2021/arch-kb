@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "EF Core (can be paired with Dapper for complex queries)", maturity: stable, note: "EF Core supports parameterized raw SQL via FromSql" }
   python: { lib: "SQLAlchemy / Django ORM", maturity: stable, note: "Both support running parameterized raw SQL" }
-  typescript: { lib: "prisma", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "sqlx", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "sqlc", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "prisma", maturity: stable }
+  rust: { lib: "sqlx", maturity: stable }
+  go: { lib: "sqlc", maturity: stable }
 sidebar:
   order: 6
 ---
@@ -25,7 +25,7 @@ import BarChart from '../../../../components/BarChart.astro';
 
 - **Less boilerplate**: everyday CRUD rarely needs hand-written SQL.
 - **Safer**: parameterized queries by default, which avoids **SQL injection** (attackers stuffing malicious SQL into input fields).
-- **Works with [migrations](/en/data/migrations/)**: the model is the schema; change it in one place.
+- **Works with [migrations](/en/data/migrations/)**: when the ORM model defines the schema, the model and migration line up, so you change one place; SQL-first libraries (such as SQLx and sqlc) maintain SQL migration files directly.
 
 ## How to do it
 

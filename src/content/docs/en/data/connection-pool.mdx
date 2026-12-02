@@ -5,11 +5,11 @@ oneLiner: 'A connection pool is a set of database connections that are "pre-conn
 withoutIt: Every request opens a new database connection, which is slow and resource-hungry; under heavy traffic the connection count exceeds the database limit and all new requests fail with "too many connections".
 stage: 建议
 impl:
-  csharp: { lib: "Built-in ADO.NET connection pool (Npgsql / SqlClient); EF Core's AddDbContextPool", maturity: stable, note: "Enabled by default; the focus is using and tuning it correctly" }
-  python: { lib: "SQLAlchemy built-in QueuePool; Django's CONN_MAX_AGE", maturity: stable, note: "Django opens a new connection per request by default; configure it for reuse" }
-  typescript: { lib: "node-postgres Pool(max );Prisma connection_limit", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "SQLx (max_connections)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "database/sql (SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime);pgx pgxpool", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Built-in ADO.NET connection pool (Npgsql / SqlClient); EF Core's AddDbContextPool", maturity: stable, note: "The connection pool is enabled by default; the focus is using and tuning it correctly; AddDbContextPool pools DbContext instances, not database connections" }
+ python: { lib: "SQLAlchemy built-in QueuePool; Django's CONN_MAX_AGE", maturity: stable, note: "Django opens a new connection per request by default; configure it for reuse" }
+ typescript: { lib: "node-postgres Pool (max option); Prisma's pool is controlled by connection_limit in the connection string", maturity: stable }
+ rust: { lib: "SQLx built-in pool (max_connections)", maturity: stable }
+ go: { lib: "database/sql built-in pool (SetMaxOpenConns / SetMaxIdleConns / SetConnMaxLifetime); pgx has pgxpool", maturity: stable }
 sidebar:
   order: 5
 ---

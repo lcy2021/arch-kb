@@ -5,7 +5,7 @@ oneLiner: 选定界面方案,等于选定页面由谁渲染、代码落在哪个
 withoutIt: 不指定界面方案,AI 可能把界面代码和后端混在一起,或每个页面用不同的写法,改一个按钮要翻遍全项目,以后想加小程序或 App 也得推倒重来。
 stage: 必须
 impl:
-  csharp: { lib: "服务端渲染:Blazor / Razor Pages;分离:任意前端 + ASP.NET Core 接口", maturity: stable, note: "分离时后端只需配置跨域(CORS)并提供 OpenAPI 文档" }
+  csharp: { lib: "服务端渲染:Blazor Server / Razor Pages;分离:任意前端 + ASP.NET Core 接口", maturity: stable, note: "分离时后端只需配置跨域(CORS)并提供 OpenAPI 文档" }
   python: { lib: "服务端渲染:Django 模板 / Jinja2;分离:任意前端 + FastAPI / Django 接口", maturity: stable, note: "分离时后端只需配置跨域(CORS)并提供 OpenAPI 文档" }
   typescript: { lib: "全栈:Next.js / Nuxt;分离:任意前端 + Fastify / NestJS / Hono 接口", maturity: stable, note: "全栈框架自带界面层,不用再单独选前端" }
   rust: { lib: "服务端渲染:Askama;分离:任意前端 + Axum 接口", maturity: stable, note: "分离时后端只需配置跨域(CORS)并提供 OpenAPI 文档" }
@@ -24,7 +24,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 | 你的项目 | 适合的类型 | 例子 |
 |---|---|---|
-| 内部系统 / 管理页面,不想维护两个项目 | **服务端渲染**(后端直接出页面) | Django 模板、Razor Pages / Blazor、Askama、templ |
+| 内部系统 / 管理页面,不想维护两个项目 | **服务端渲染**(后端直接出页面) | Django 模板、Razor Pages / Blazor Server、Askama、templ |
 | 一个团队同时做界面与接口,要被搜索引擎收录 | **全栈框架**(界面由框架内置) | Next.js 全栈、Nuxt 全栈(TypeScript) |
 | 内容为主,被搜索引擎找到很重要 | 独立前端(内容型 / 服务端渲染) | Astro、Next.js、Nuxt |
 | 登录后使用的系统,交互多 | 独立前端(单页应用) | React + Vite、Vue 3 + Vite |

@@ -5,11 +5,11 @@ oneLiner: An index is a "table of contents" the database builds for a column, so
 withoutIt: Everything works fine while data is small, but once it grows to hundreds of thousands or millions of rows, the same query goes from milliseconds to seconds, pages freeze, and database CPU maxes out.
 stage: 建议
 impl:
-  csharp: { lib: "EF Core (HasIndex / [Index] attribute)", maturity: stable, note: "Indexes are created through migrations" }
-  python: { lib: "SQLAlchemy (Index / index=True); Django (db_index / Meta.indexes)", maturity: stable }
-  typescript: { lib: "Prisma @@index / @unique;Drizzle index() / unique()", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "SQL CREATE INDEX(sqlx migrate refinery)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "CREATE INDEX(goose + sqlc )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "EF Core (HasIndex / [Index] attribute)", maturity: stable, note: "Indexes are created through migrations" }
+ python: { lib: "SQLAlchemy (Index / index=True); Django (db_index / Meta.indexes)", maturity: stable }
+ typescript: { lib: "Prisma @@index / @unique; Drizzle index() / unique()", maturity: stable }
+ rust: { lib: "Write CREATE INDEX in migration SQL (sqlx migrate or refinery)", maturity: stable }
+ go: { lib: "Write CREATE INDEX in migration files (goose + sqlc projects)", maturity: stable }
 sidebar:
   order: 3
 ---
@@ -48,7 +48,7 @@ import ComponentCompare from '../../../../components/ComponentCompare.astro';
 - More indexes are not always better: every insert/update must maintain them, so writes slow down and disk use grows.
 - Wrapping a column in a function (e.g. `WHERE LOWER(email) = ...`) can prevent a normal index from being used.
 - Low-cardinality columns (e.g. "gender") rarely benefit from an index.
-- Foreign-key columns are often forgotten, even though they are used in joins constantly.
+- Foreign-key columns are often forgotten, even though they are used in joins constantly. PostgreSQL does not index foreign keys automatically; MySQL InnoDB does.
 </Aside>
 
 ## Component comparison

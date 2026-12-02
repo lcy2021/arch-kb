@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "StackExchange.Redis", maturity: stable, note: "ASP.NET Core 可通过 IDistributedCache 的 Redis 实现接入" }
   python: { lib: "redis-py", maturity: stable, note: "异步用法在 redis.asyncio 中" }
-  typescript: { lib: "ioredis 或 node-redis", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "redis crate", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "redis/go-redis", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "ioredis 或 node-redis", maturity: stable }
+  rust: { lib: "redis crate", maturity: stable }
+  go: { lib: "redis/go-redis", maturity: stable }
 sidebar: { order: 2 }
 ---
 

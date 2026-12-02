@@ -7,9 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "Elastic.Clients.Elasticsearch / OpenSearch.Client / Meilisearch .NET SDK", maturity: stable, note: "The official Elasticsearch client has been replaced by a new generation; choose the new client for new projects" }
   python: { lib: "elasticsearch / opensearch-py / meilisearch", maturity: stable }
-  typescript: { lib: "@elastic/elasticsearch", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "elasticsearch crate( )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "elastic/go-elasticsearch", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "@elastic/elasticsearch", maturity: stable }
+  rust: { lib: "meilisearch-sdk / opensearch crate", maturity: growing, note: "The official Elasticsearch crate (elasticsearch) is rarely updated; for new projects prefer Meilisearch or OpenSearch, or call the REST API directly" }
+  go: { lib: "elastic/go-elasticsearch", maturity: stable }
 sidebar: { order: 5 }
 ---
 
@@ -69,8 +69,6 @@ There is **lag** between the search index and the database; freshly written data
 ## Component comparison
 
 <ComponentCompare />
-
-The samples below use Meilisearch; Elasticsearch follows the same pattern: create an index, write documents, query by keyword.
 
 ## Checklist
 

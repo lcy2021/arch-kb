@@ -6,11 +6,11 @@ withoutIt: Either anyone can access other people's data (no authorization), or i
 stage: 必须
 sidebar: { order: 1 }
 impl:
-  csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "The official solution; use Policy for authorization" }
-  python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "Use argon2 or bcrypt for password hashing" }
-  typescript: { lib: "passport + / JWT", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "alexedwards/scs", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "The official solution; use Policy for authorization" }
+ python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "Use argon2 or bcrypt for password hashing" }
+ typescript: { lib: "passport + session / JWT strategies", maturity: stable }
+ rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", maturity: stable }
+ go: { lib: "alexedwards/scs", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

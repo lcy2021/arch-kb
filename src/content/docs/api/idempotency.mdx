@@ -8,9 +8,9 @@ sidebar: { order: 2 }
 impl:
   csharp: { lib: "自实现 Idempotency-Key 中间件 + 唯一索引", maturity: stable, note: "没有统一官方库,核心是数据库唯一约束" }
   python: { lib: "自实现 Idempotency-Key + 唯一约束", maturity: stable, note: "同上,FastAPI/Django 均可用中间件实现" }
-  typescript: { lib: "自己写(Prisma / Drizzle + 唯一约束,捕获唯一键冲突;Prisma 的错误码为 P2002)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "自己写(SQLx / SeaORM + 唯一约束,捕获数据库唯一冲突)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "自己写(sqlc / database/sql + 唯一约束,识别 PostgreSQL 的 23505 唯一冲突错误)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "自己写(Prisma / Drizzle + 唯一约束,捕获唯一键冲突;Prisma 的错误码为 P2002)", maturity: stable }
+  rust: { lib: "自己写(SQLx / SeaORM + 唯一约束,捕获数据库唯一冲突)", maturity: stable }
+  go: { lib: "自己写(sqlc / database/sql + 唯一约束,识别 PostgreSQL 的 23505 唯一冲突错误)", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

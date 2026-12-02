@@ -9,9 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "GitHub Actions / Azure DevOps + dotnet CLI", maturity: stable, note: "dotnet restore, build, test, and publish make up the complete flow" }
   python: { lib: "GitHub Actions / GitLab CI + pytest", maturity: stable, note: "Often paired with ruff and mypy for code checks" }
-  typescript: { lib: "GitHub Actions(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "GitHub Actions(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "GitHub Actions(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "GitHub Actions + npm ci / npm test / npm run build", maturity: stable, note: "npm ci installs from the lockfile so builds are repeatable" }
+  rust: { lib: "GitHub Actions + cargo fmt / clippy / test", maturity: stable, note: "Cache builds with something like Swatinem/rust-cache" }
+  go: { lib: "GitHub Actions + go vet / go test / golangci-lint", maturity: stable, note: "setup-go caches modules out of the box" }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -69,10 +69,8 @@ A typical flow, in order; stop on any failure:
 
 <ComponentCompare />
 
-Using GitHub Actions as an example (place it in `.github/workflows/ci.yml`):
-
 <Aside type="note">
-The sample above covers only the "continuous integration" part. Building images, pushing artifacts, and deploying depend on your platform (cloud vendor, Kubernetes, and so on)—add those steps from the matching docs. Action version numbers change; follow the official documentation.
+GitHub Actions pipelines live under `.github/workflows/`. The continuous-integration part (checkout, lint, test, build) looks similar across languages; building images, pushing artifacts, and deploying depend on your platform (cloud vendor, Kubernetes, and so on)—add those steps from the matching docs. Action version numbers change; follow the official documentation.
 </Aside>
 
 ## Checklist

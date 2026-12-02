@@ -5,11 +5,11 @@ oneLiner: 'The twelve-factor app is a checklist of lessons for writing cloud ser
 withoutIt: 'The app hardcodes passwords in code, stores uploaded files on the local machine, and writes logs to local files; once you scale to multiple machines or migrate servers, all sorts of strange problems appear.'
 stage: 建议
 impl:
-  csharp: { lib: "ASP.NET Core configuration system (environment variables) + built-in logging", maturity: stable }
-  python: { lib: "os.environ / pydantic-settings; standard library logging", maturity: stable, note: "pydantic-settings is a separate third-party package" }
-  typescript: { lib: "process.env zod ( @nestjs/config)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "figment envy( )", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "os.Getenv, caarlos0/env、knadh/koanf", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "ASP.NET Core configuration system (environment variables) + built-in logging", maturity: stable }
+ python: { lib: "os.environ / pydantic-settings; standard library logging", maturity: stable, note: "pydantic-settings is a separate third-party package" }
+ typescript: { lib: "process.env parsed with zod (or @nestjs/config)", maturity: stable }
+ rust: { lib: "figment or envy (environment variables override the config file)", maturity: stable }
+ go: { lib: "os.Getenv, or caarlos0/env, knadh/koanf", maturity: stable }
 sidebar:
   order: 3
 ---

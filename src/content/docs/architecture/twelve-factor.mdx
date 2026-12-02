@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core 配置系统(环境变量)+ 内置日志", maturity: stable }
   python: { lib: "os.environ / pydantic-settings;标准库 logging", maturity: stable, note: "pydantic-settings 为独立第三方包" }
-  typescript: { lib: "process.env 经 zod 解析(或 @nestjs/config)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "figment 或 envy(环境变量覆盖配置文件)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "os.Getenv,或 caarlos0/env、knadh/koanf", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "process.env 经 zod 解析(或 @nestjs/config)", maturity: stable }
+  rust: { lib: "figment 或 envy(环境变量覆盖配置文件)", maturity: stable }
+  go: { lib: "os.Getenv,或 caarlos0/env、knadh/koanf", maturity: stable }
 sidebar:
   order: 3
 ---

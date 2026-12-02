@@ -5,11 +5,11 @@ oneLiner: Temporarily keep results that are "expensive to compute or slow to cha
 withoutIt: Every request queries the database, so with more users the database collapses first and pages slow down too.
 stage: 建议
 impl:
-  csharp: { lib: "IMemoryCache (single machine) / IDistributedCache + Redis (multiple machines)", maturity: stable, note: "HybridCache is available since .NET 9" }
-  python: { lib: "cachetools (single machine) / redis-py (multiple machines)", maturity: stable, note: "Django has a built-in caching framework" }
-  typescript: { lib: "lru-cache, Map TTL", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "moka", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "ristretto otter;sync.Map", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "IMemoryCache (single machine) / IDistributedCache + Redis (multiple machines)", maturity: stable, note: "HybridCache is available since .NET 9" }
+ python: { lib: "cachetools (single machine) / redis-py (multiple machines)", maturity: stable, note: "Django has a built-in caching framework" }
+ typescript: { lib: "lru-cache, or a Map wrapped with a TTL", maturity: stable }
+ rust: { lib: "moka", maturity: stable }
+ go: { lib: "ristretto or otter; sync.Map only suits simple cases", maturity: stable }
 sidebar: { order: 1 }
 ---
 

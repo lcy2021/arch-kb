@@ -8,9 +8,9 @@ sidebar: { order: 6 }
 impl:
   csharp: { lib: "EF Core Skip/Take + 自实现游标", maturity: stable, note: "没有统一的官方分页库,核心是 ORDER BY + 条件" }
   python: { lib: "FastAPI 查询参数 / DRF Pagination 类", maturity: stable, note: "DRF 内置 LimitOffset、Cursor 分页" }
-  typescript: { lib: "Prisma 的 skip / take;Drizzle 的 limit / offset", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "SQLx 的 LIMIT / OFFSET;SeaORM 的 paginate", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "SQL 的 LIMIT / OFFSET(由 sqlc 生成)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Prisma 的 skip / take;Drizzle 的 limit / offset", maturity: stable }
+  rust: { lib: "SQLx 的 LIMIT / OFFSET;SeaORM 的 paginate", maturity: stable }
+  go: { lib: "SQL 的 LIMIT / OFFSET(由 sqlc 生成)", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -81,7 +81,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 <ComponentCompare />
 
 <Aside type="tip">
-示例用自增 Id 当游标,仅为说明思路。如果按时间排序,游标要同时包含时间和 Id,避免时间相同导致漏数据。Django REST Framework 已内置 `CursorPagination`,可直接使用。
+按时间排序时,游标要同时包含时间和 Id,避免时间相同导致漏数据。Django REST Framework 已内置 `CursorPagination`,可直接使用。
 </Aside>
 
 ## 检查清单

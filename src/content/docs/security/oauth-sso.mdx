@@ -8,9 +8,9 @@ sidebar: { order: 4 }
 impl:
   csharp: { lib: "Microsoft.AspNetCore.Authentication.OpenIdConnect / OAuth 及各平台包", maturity: stable, note: "自建身份服务可选 Keycloak、Duende IdentityServer(商业授权)" }
   python: { lib: "Authlib / django-allauth / mozilla-django-oidc", maturity: stable, note: "优先用成熟身份服务,不要自己实现协议" }
-  typescript: { lib: "openid-client,或 Passport 的 OIDC 策略对接", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "openidconnect + oauth2 crate 对接", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "coreos/go-oidc 配合 golang.org/x/oauth2", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "openid-client,或 Passport 的 OIDC 策略对接", maturity: stable }
+  rust: { lib: "openidconnect + oauth2 crate 对接", maturity: stable }
+  go: { lib: "coreos/go-oidc 配合 golang.org/x/oauth2", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -69,7 +69,7 @@ import Sequence from '../../../components/Sequence.astro';
 <ComponentCompare />
 
 <Aside type="note">
-上面只展示登录发起部分。回调处理(用 `authorize_access_token` 换取令牌并建立本地会话)以及 FastAPI 需配合 `SessionMiddleware`,请参考 Authlib 官方文档。
+以 Python 的 Authlib 为例:登录发起之后,回调处理(用 `authorize_access_token` 换取令牌并建立本地会话)以及 FastAPI 需配合 `SessionMiddleware`,请参考 Authlib 官方文档。
 </Aside>
 
 ## 检查清单

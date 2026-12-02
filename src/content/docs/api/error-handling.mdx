@@ -8,9 +8,9 @@ sidebar: { order: 5 }
 impl:
   csharp: { lib: "ASP.NET Core ProblemDetails + IExceptionHandler", maturity: stable, note: ".NET 8 起提供 IExceptionHandler" }
   python: { lib: "FastAPI exception_handler / DRF exception handler", maturity: stable, note: "需自行把错误整理成统一结构" }
-  typescript: { lib: "框架统一异常处理钩子", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "thiserror + axum IntoResponse", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "错误中间件 + errors.Is / As", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "框架统一异常处理钩子", maturity: stable }
+  rust: { lib: "thiserror + axum IntoResponse", maturity: stable }
+  go: { lib: "错误中间件 + errors.Is / As", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

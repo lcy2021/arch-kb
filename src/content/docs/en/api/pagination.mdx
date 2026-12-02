@@ -6,11 +6,11 @@ withoutIt: "As data grows, a single list endpoint returns hundreds of thousands 
 stage: 建议
 sidebar: { order: 6 }
 impl:
-  csharp: { lib: "EF Core Skip/Take + custom cursor", maturity: stable, note: "No unified official pagination library; the core is ORDER BY plus a condition" }
-  python: { lib: "FastAPI query parameters / DRF Pagination classes", maturity: stable, note: "DRF ships with LimitOffset and Cursor pagination" }
-  typescript: { lib: "Prisma skip/take; Drizzle limit/offset", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "SQLx LIMIT/OFFSET; SeaORM paginate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "SQL LIMIT/OFFSET (via sqlc)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "EF Core Skip/Take + custom cursor", maturity: stable, note: "No unified official pagination library; the core is ORDER BY plus a condition" }
+ python: { lib: "FastAPI query parameters / DRF Pagination classes", maturity: stable, note: "DRF ships with LimitOffset and Cursor pagination" }
+ typescript: { lib: "Prisma skip / take; Drizzle limit / offset", maturity: stable }
+ rust: { lib: "SQLx LIMIT / OFFSET; SeaORM paginate", maturity: stable }
+ go: { lib: "SQL LIMIT/OFFSET (via sqlc)", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -81,7 +81,7 @@ A total count (`COUNT(*)`) is expensive on large tables. Feeds usually do not ne
 <ComponentCompare />
 
 <Aside type="tip">
-The samples use an auto-increment Id as the cursor only to show the idea. If you sort by time, the cursor must include both time and Id so equal timestamps do not skip rows. Django REST Framework ships with `CursorPagination` you can use directly.
+If you sort by time, the cursor must include both time and Id so equal timestamps do not skip rows. Django REST Framework ships with `CursorPagination` you can use directly.
 </Aside>
 
 ## Checklist

@@ -6,11 +6,11 @@ withoutIt: You rename one field and every released mobile app (users may not upg
 stage: 建议
 sidebar: { order: 7 }
 impl:
-  csharp: { lib: "Asp.Versioning.Http / Asp.Versioning.Mvc", maturity: stable, note: "Successor to the former Microsoft.AspNetCore.Mvc.Versioning package" }
-  python: { lib: "FastAPI sub-router prefixes / DRF versioning", maturity: stable, note: "In FastAPI, the prefix of an APIRouter is enough" }
-  typescript: { lib: "Fastify register(prefix: \"/v1\");NestJS URI Versioning(enableVersioning)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "/v1(axum nest, actix-web scope)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "chi  r.Route(\"/v1\", ...)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Asp.Versioning.Http / Asp.Versioning.Mvc", maturity: stable, note: "Successor to the former Microsoft.AspNetCore.Mvc.Versioning package" }
+ python: { lib: "FastAPI sub-router prefixes / DRF versioning", maturity: stable, note: "In FastAPI, the prefix of an APIRouter is enough" }
+ typescript: { lib: "Fastify register(prefix: \"/v1\"); NestJS URI versioning (enableVersioning)", maturity: stable }
+ rust: { lib: "Nested routes under /v1 (axum nest, or actix-web scope)", maturity: stable }
+ go: { lib: "chi r.Route(\"/v1\", ...)", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

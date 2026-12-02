@@ -8,9 +8,9 @@ sidebar: { order: 8 }
 impl:
   csharp: { lib: "Microsoft.Extensions.Http.Resilience(基于 Polly v8)", maturity: stable, note: "旧项目常见 Polly 直接使用" }
   python: { lib: "httpx 超时 + tenacity 重试", maturity: growing, note: "熔断无统一标准库,可用 pybreaker 等第三方库" }
-  typescript: { lib: "cockatiel", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "tower", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "context 超时 + cenkalti/backoff", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "cockatiel", maturity: stable }
+  rust: { lib: "tower", maturity: stable }
+  go: { lib: "context 超时 + cenkalti/backoff", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -74,7 +74,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 **4. 降级**:熔断时给一个"够用的替代结果",如显示缓存的旧数据,而不是整页报错。
 
 <Aside type="caution">
-重试会放大流量。如果每一层服务都重试 3 次,三层调用下来对最底层就是 27 倍压力。通常只在最靠近调用外部的那一层重试。
+重试会放大流量。如果每一层服务都最多尝试 3 次(含第一次),三层调用下来最底层最多承受 27 倍请求。通常只在最靠近调用外部的那一层重试。
 </Aside>
 
 ## 可选组件对比

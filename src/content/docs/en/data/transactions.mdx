@@ -5,11 +5,11 @@ oneLiner: "Bundle multi-step operations into one unit: it counts only if everyth
 withoutIt: In a transfer, A is debited but the program crashes before crediting B, and the money vanishes; or two people grab the last item in stock at once, both orders succeed, and it is oversold.
 stage: 必须
 impl:
-  csharp: { lib: "EF Core (SaveChanges is transactional by default / BeginTransactionAsync)", maturity: stable }
-  python: { lib: "SQLAlchemy (Session.begin) / Django (transaction.atomic)", maturity: stable }
-  typescript: { lib: "Prisma $transaction;Drizzle db.transaction()", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "SQLx begin / commit; rollback", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "database/sql pgx BeginTx; defer Rollback", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "EF Core (SaveChanges is transactional by default / BeginTransactionAsync)", maturity: stable }
+ python: { lib: "SQLAlchemy (Session.begin) / Django (transaction.atomic)", maturity: stable }
+ typescript: { lib: "Prisma $transaction; Drizzle db.transaction()", maturity: stable }
+ rust: { lib: "SQLx begin / commit; an uncommitted transaction rolls back automatically on drop, or call rollback explicitly", maturity: stable }
+ go: { lib: "BeginTx from database/sql or pgx; always defer Rollback", maturity: stable }
 sidebar:
   order: 4
 ---

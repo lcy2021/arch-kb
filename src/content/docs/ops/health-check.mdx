@@ -9,9 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "ASP.NET Core Health Checks(内置)", maturity: stable, note: "优雅停机由 Host 内置支持,可配置等待时长" }
   python: { lib: "FastAPI 自写健康端点 + uvicorn/gunicorn 信号处理", maturity: stable, note: "无统一标准库,通常手写简单端点" }
-  typescript: { lib: "@nestjs/terminus", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "axum 路由", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "net/http /healthz", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "@nestjs/terminus", maturity: stable }
+  rust: { lib: "axum 路由", maturity: stable }
+  go: { lib: "net/http /healthz", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -44,7 +44,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 
 1. 提供两个端点,如 `/health/live` 和 `/health/ready`,返回 200 表示正常。
 2. 在 Docker、Kubernetes 等平台里配置探针指向它们。
-3. 实现**优雅停机**:收到停止信号(SIGTERM)后,先标记为"未就绪"、不再接新请求,等在途请求处理完(设一个上限,如 30 秒),再退出。
+3. 实现**优雅停机**:收到停止信号(SIGTERM)后,先标记为"未就绪"、不再接新请求,等在途请求处理完(设一个上限,如 20 秒),再退出。
 4. 平台的"强制杀死等待时间"要大于你的优雅停机时长。
 
 <Sequence
@@ -64,7 +64,7 @@ import ComponentCompare from '../../../components/ComponentCompare.astro';
 <ComponentCompare />
 
 <Aside type="note">
-uvicorn 和 gunicorn 收到 SIGTERM 后会先停止接收新连接、等待在途请求,可用 `--timeout-graceful-shutdown`(uvicorn)或 `--graceful-timeout`(gunicorn)调整等待时间。新版 FastAPI 推荐用 lifespan 代替 `on_event`,思路相同。
+uvicorn 和 gunicorn 收到 SIGTERM 后会先停止接收新连接、等待在途请求,可用 `--timeout-graceful-shutdown`(uvicorn)或 `--graceful-timeout`(gunicorn)调整等待时间。FastAPI 用 lifespan 处理启动和关闭逻辑(`on_event` 已被弃用),思路相同。
 </Aside>
 
 ## 检查清单

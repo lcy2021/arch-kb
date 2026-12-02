@@ -7,9 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "EF Core Migrations", maturity: stable, note: "Official from Microsoft, shipped with EF Core" }
   python: { lib: "Alembic (with SQLAlchemy)", maturity: stable, note: "Django projects use the built-in migrations" }
-  typescript: { lib: "prisma migrate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "sqlx-cli (sqlx migrate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "pressly/goose", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "prisma migrate", maturity: stable }
+  rust: { lib: "sqlx-cli (sqlx migrate)", maturity: stable }
+  go: { lib: "pressly/goose", maturity: stable }
 sidebar: { order: 2 }
 ---
 
@@ -29,16 +29,16 @@ import Pipeline from '../../../../components/Pipeline.astro';
 
 ## How to do it
 
-1. Change the **model code** (entity classes), not the database directly.
-2. Let the tool compare the model to the database and **generate** a migration script.
+1. Change the **model code** (entity classes) or the migration script, not the database directly.
+2. Model-based tools (EF Core, Alembic, Django, Prisma) compare the model to the database and **generate** a migration script; SQL-first tools (sqlx, goose) use hand-written numbered SQL files.
 3. **Review** the script by hand (especially drops and type changes).
 4. Run the migration during deploy.
 
 <Pipeline
   title="A migration from code change to production"
   steps={[
-    {text:"Change model code", icon:"✏️", kind:"start"},
-    {text:"Tool generates migration script"},
+    {text:"Change model code or migration script", icon:"✏️", kind:"start"},
+    {text:"Tool generates (or you write) the migration script"},
     {text:"Manual review: drop/type change?", kind:"decision", branch:{label:"Yes", text:"Split into steps before release", tone:"warn"}},
     {text:"Commit and review the script"},
     {text:"Run automatically on deploy", kind:"end", tone:"good"}

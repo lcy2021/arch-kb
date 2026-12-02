@@ -7,9 +7,9 @@ stage: 必须
 impl:
   csharp: { lib: "EF Core(SaveChanges 默认事务 / BeginTransactionAsync)", maturity: stable }
   python: { lib: "SQLAlchemy(Session.begin)/ Django(transaction.atomic)", maturity: stable }
-  typescript: { lib: "Prisma 的 $transaction;Drizzle 的 db.transaction()", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "SQLx 的 begin / commit;错误路径必须 rollback", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "database/sql 或 pgx 的 BeginTx;务必 defer Rollback", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Prisma 的 $transaction;Drizzle 的 db.transaction()", maturity: stable }
+  rust: { lib: "SQLx 的 begin / commit;未 commit 的事务在 drop 时自动回滚,也可显式 rollback", maturity: stable }
+  go: { lib: "database/sql 或 pgx 的 BeginTx;务必 defer Rollback", maturity: stable }
 sidebar:
   order: 4
 ---

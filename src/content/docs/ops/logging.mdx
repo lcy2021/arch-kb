@@ -9,9 +9,9 @@ sidebar:
 impl:
   csharp: { lib: "ILogger(内置)+ Serilog", maturity: stable, note: "ILogger 是 .NET 内置抽象,Serilog 是常用的结构化日志实现" }
   python: { lib: "logging(标准库)/ structlog", maturity: stable, note: "structlog 输出结构化日志更方便" }
-  typescript: { lib: "pino", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "tracing + tracing-subscriber", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "log/slog", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "pino", maturity: stable }
+  rust: { lib: "tracing + tracing-subscriber", maturity: stable }
+  go: { lib: "log/slog", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -64,7 +64,7 @@ import Sequence from '../../../components/Sequence.astro';
 <ComponentCompare />
 
 <Aside type="note">
-C# 里的 `{OrderId}` 是命名占位符,Serilog 会把它保存为独立字段,而不是拼成一句死文本。Serilog 的 JSON 格式化器来自单独的 `Serilog.Formatting.Compact` 包,Console 输出来自 `Serilog.Sinks.Console`。
+C# 里写日志用命名占位符,如 `logger.LogInformation("订单 {OrderId} 已创建", id)`,Serilog 会把 `OrderId` 保存为独立字段,而不是拼成一句死文本。Serilog 的 JSON 格式化器来自单独的 `Serilog.Formatting.Compact` 包,Console 输出来自 `Serilog.Sinks.Console`。
 </Aside>
 
 ## 检查清单

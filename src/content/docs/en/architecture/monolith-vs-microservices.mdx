@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core (modular monolith); microservices can communicate via gRPC / HTTP", maturity: stable }
   python: { lib: "FastAPI / Django (modular monolith); microservices can communicate via HTTP / gRPC", maturity: stable }
-  typescript: { lib: "(Node client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "(Rust client / crate)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "(Go client / SDK)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+  typescript: { lib: "NestJS / Fastify (modular monolith); services can talk over HTTP / gRPC", maturity: stable }
+  rust: { lib: "Axum (modular monolith split by module or crate); services can talk over tonic (gRPC) / HTTP", maturity: stable }
+  go: { lib: "Modular monolith split by internal/<feature>; services can talk over gRPC / HTTP", maturity: stable }
 sidebar:
   order: 1
 ---

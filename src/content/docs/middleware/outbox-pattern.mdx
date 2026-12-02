@@ -7,9 +7,9 @@ stage: 规模大了再做
 impl:
   csharp: { lib: "自实现(EF Core + 后台轮询)/ MassTransit Outbox / Wolverine / CAP", maturity: growing, note: "框架内置发件箱可省事,选型时核对版本与许可" }
   python: { lib: "自实现(SQLAlchemy + 轮询进程)", maturity: emerging, note: "没有事实标准库,通常手写,逻辑并不复杂" }
-  typescript: { lib: "Prisma / Drizzle + 后台轮询", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "sqlx + 后台轮询", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "database/sql + 后台轮询", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "Prisma / Drizzle + 后台轮询", maturity: stable }
+  rust: { lib: "sqlx + 后台轮询", maturity: stable }
+  go: { lib: "database/sql + 后台轮询", maturity: stable }
 sidebar: { order: 4 }
 ---
 

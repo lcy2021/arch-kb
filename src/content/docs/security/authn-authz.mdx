@@ -8,9 +8,9 @@ sidebar: { order: 1 }
 impl:
   csharp: { lib: "ASP.NET Core Identity + JWT Bearer", maturity: stable, note: "官方方案,授权用 Policy" }
   python: { lib: "Django auth / FastAPI + Authlib", maturity: stable, note: "密码哈希用 argon2 或 bcrypt" }
-  typescript: { lib: "passport + 会话 / JWT 策略", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "alexedwards/scs", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "passport + 会话 / JWT 策略", maturity: stable }
+  rust: { lib: "axum extractors + tower-sessions / jsonwebtoken", maturity: stable }
+  go: { lib: "alexedwards/scs", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

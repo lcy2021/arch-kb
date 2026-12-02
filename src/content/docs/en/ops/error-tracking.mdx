@@ -7,11 +7,11 @@ stage: 建议
 sidebar:
   order: 9
 impl:
-  csharp: { lib: "Sentry.AspNetCore (SDK)", maturity: stable, note: "Sentry cloud or self-hosted; GlitchTip is compatible with the Sentry SDK" }
-  python: { lib: "sentry-sdk", maturity: stable, note: "Integrates automatically with FastAPI, Django, Flask, and others" }
-  typescript: { lib: "@sentry/node(Next.js @sentry/nextjs)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "sentry crate", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "sentry-go", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "Sentry.AspNetCore (SDK)", maturity: stable, note: "Sentry cloud or self-hosted; GlitchTip is compatible with the Sentry SDK" }
+ python: { lib: "sentry-sdk", maturity: stable, note: "Integrates automatically with FastAPI, Django, Flask, and others" }
+ typescript: { lib: "@sentry/node (@sentry/nextjs for Next.js)", maturity: stable }
+ rust: { lib: "sentry crate", maturity: stable }
+ go: { lib: "sentry-go", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

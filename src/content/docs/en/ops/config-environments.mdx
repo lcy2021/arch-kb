@@ -7,11 +7,11 @@ stage: 建议
 sidebar:
   order: 8
 impl:
-  csharp: { lib: "appsettings.json + environment variables + IOptions", maturity: stable, note: ".NET's built-in configuration system, where later sources override earlier ones" }
-  python: { lib: "pydantic-settings", maturity: stable, note: "Requires the pydantic-settings package that matches pydantic v2; Django projects use the settings module plus environment variables" }
-  typescript: { lib: "zod + dotenv", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: "figment envy", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "caarlos0/env", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "appsettings.json + environment variables + IOptions", maturity: stable, note: ".NET's built-in configuration system, where later sources override earlier ones" }
+ python: { lib: "pydantic-settings", maturity: stable, note: "Requires the pydantic-settings package that matches pydantic v2; Django projects use the settings module plus environment variables" }
+ typescript: { lib: "zod + dotenv", maturity: stable }
+ rust: { lib: "figment or envy", maturity: stable }
+ go: { lib: "caarlos0/env", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

@@ -5,11 +5,11 @@ oneLiner: 'Divide code by responsibility into layers (API, business, data), each
 withoutIt: 'Business logic, SQL, and web handling are all mixed in one function, so one change ripples everywhere, tests cannot be written, and swapping the database or payment provider means a major rewrite.'
 stage: 建议
 impl:
-  csharp: { lib: "ASP.NET Core built-in dependency injection (Microsoft.Extensions.DependencyInjection)", maturity: stable, note: "Natively supported by the framework, works out of the box" }
-  python: { lib: "FastAPI's Depends; Django has no built-in container, so dependencies are usually passed manually", maturity: stable, note: "Third-party DI libraries exist, but most projects do not need them" }
-  typescript: { lib: "NestJS Module;Fastify", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  rust: { lib: ";", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
-  go: { lib: "(internal/<feature>)", maturity: stable, note: "Same source as the home-page components; tweak for your framework" }
+ csharp: { lib: "ASP.NET Core built-in dependency injection (Microsoft.Extensions.DependencyInjection)", maturity: stable, note: "Natively supported by the framework, works out of the box" }
+ python: { lib: "FastAPI's Depends; Django has no built-in container, so dependencies are usually passed manually", maturity: stable, note: "Third-party DI libraries exist, but most projects do not need them" }
+ typescript: { lib: "NestJS splits by feature into Modules; Fastify splits by feature into plugins", maturity: stable }
+ rust: { lib: "Split packages by feature; inject dependencies explicitly via constructors or state", maturity: stable }
+ go: { lib: "Split packages by feature (internal/<feature>)", maturity: stable }
 sidebar:
   order: 2
 ---

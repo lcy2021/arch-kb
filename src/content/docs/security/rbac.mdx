@@ -8,9 +8,9 @@ sidebar: { order: 5 }
 impl:
   csharp: { lib: "ASP.NET Core 授权(Roles / Policy)", maturity: stable, note: "复杂规则用 Policy 与 Requirement" }
   python: { lib: "Django Groups & Permissions / FastAPI 依赖项 / Casbin", maturity: stable, note: "Django 内置;Casbin 适合独立权限引擎" }
-  typescript: { lib: "自己写守卫:NestJS 的 Guards + 装饰器,Fastify 的 preHandler 钩子", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "Axum 提取器或中间件检查角色", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "自己写中间件检查角色", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "自己写守卫:NestJS 的 Guards + 装饰器,Fastify 的 preHandler 钩子", maturity: stable }
+  rust: { lib: "Axum 提取器或中间件检查角色", maturity: stable }
+  go: { lib: "自己写中间件检查角色", maturity: stable }
 ---
 
 import { Aside } from '@astrojs/starlight/components';

@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "IMemoryCache(单机)/ IDistributedCache + Redis(多机)", maturity: stable, note: ".NET 9 起可用 HybridCache" }
   python: { lib: "cachetools(单机)/ redis-py(多机)", maturity: stable, note: "Django 内置缓存框架" }
-  typescript: { lib: "lru-cache,或 Map 加 TTL 封装", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "moka", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "ristretto 或 otter;sync.Map 只适合简单场景", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "lru-cache,或 Map 加 TTL 封装", maturity: stable }
+  rust: { lib: "moka", maturity: stable }
+  go: { lib: "ristretto 或 otter;sync.Map 只适合简单场景", maturity: stable }
 sidebar: { order: 1 }
 ---
 

@@ -7,9 +7,9 @@ stage: 建议
 impl:
   csharp: { lib: "ASP.NET Core(模块化单体);微服务可用 gRPC / HTTP 通信", maturity: stable }
   python: { lib: "FastAPI / Django(模块化单体);微服务可用 HTTP / gRPC 通信", maturity: stable }
-  typescript: { lib: "单体应用(Node 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  rust: { lib: "单体应用(Rust 客户端 / crate)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
-  go: { lib: "单体应用(Go 客户端 / SDK)", maturity: stable, note: "与首页组件数据同源;按所选框架微调" }
+  typescript: { lib: "NestJS / Fastify(模块化单体);微服务可用 HTTP / gRPC 通信", maturity: stable }
+  rust: { lib: "Axum(按模块或 crate 划分的模块化单体);微服务可用 tonic(gRPC)/ HTTP 通信", maturity: stable }
+  go: { lib: "按 internal/<feature> 划分的模块化单体;微服务可用 gRPC / HTTP 通信", maturity: stable }
 sidebar:
   order: 1
 ---
