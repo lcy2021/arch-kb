@@ -264,14 +264,14 @@ export const slots: Slot[] = [
 			{
 				id: 'vault',
 				name: 'HashiCorp Vault',
-				kind: '开源自建',
+				kind: '自建(源码可见)',
 				summary: '专门保管密钥的"保险库"服务,程序运行时向它申请密钥,每次访问都有记录。',
 				pros: ['访问记录完整,授权可以做得比较细', '能自动轮换,也能发短期数据库密码', '可以自己部署,不绑定某一家云'],
 				cons: ['要自己部署、备份,还要处理解封', '概念多,接入时要改程序或加组件', '它一旦宕机,依赖它的应用都起不来'],
 				bestFor: '有专职运维、密钥多且合规要求高的团队。',
-				avoidWhen: '小团队、没有运维人员。',
+				avoidWhen: '小团队、没有运维人员,或要求纯开源许可(Vault 自 2023 年起采用 BUSL 许可,可考虑 OpenBao)。',
 				ops: 'high',
-				cost: '免费开源',
+				cost: '社区版免费(BUSL 许可),企业版付费',
 				recommendedFor: ['shop'],
 			},
 			{

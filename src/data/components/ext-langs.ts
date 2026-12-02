@@ -89,7 +89,14 @@ export const extensions: Slot[] = [
 				pros: ['与 Tokio 同一运行时,无需另起调度器', 'cron 表达式直观', '适合报表、过期清理等轻量定时'],
 				cons: ['多实例会重复执行,需要分布式锁或单实例调度', '进程重启会丢掉内存中的任务状态', '不是消息队列,不适合高吞吐异步任务'],
 				bestFor: '定时任务、报表生成、过期清理。', avoidWhen: '需要大量异步任务削峰(用消息队列)。',
-				recommendedFor: ['api', 'admin', 'shop'], defaultFor: ['api', 'admin', 'shop'],
+				recommendedFor: ['admin'], defaultFor: ['admin'],
+			}),
+			mk('rs', 'apalis', {
+				id: 'apalis', name: 'apalis', ops: 'mid', summary: 'Rust 的后台任务框架:可用 Redis、PostgreSQL、SQLite 等存储任务,带重试、延迟和 cron 调度。',
+				pros: ['任务持久化到 Redis 或数据库,进程重启不丢', '内置重试与并发控制,也能按 cron 调度', '基于 Tower 中间件,可复用超时、限流等层'],
+				cons: ['生态和文档不如 Celery、BullMQ 成熟', '版本迭代较快,升级时要看变更说明', '任务必须写成幂等的'],
+				bestFor: '发邮件、导出、第三方调用等需要重试的异步任务。', avoidWhen: '只有少量定时任务(用 tokio-cron-scheduler 更轻)。',
+				recommendedFor: ['api', 'shop'], defaultFor: ['api', 'shop'],
 			}),
 			mk('go', 'hibiken/asynq', {
 				id: 'asynq', name: 'asynq', ops: 'mid', summary: '基于 Redis 的 Go 任务队列:重试、延迟、优先级,带 Web 监控面板。',
@@ -106,8 +113,8 @@ export const extensions: Slot[] = [
 			mk('ts', 'prisma', {
 				id: 'prisma', name: 'Prisma', summary: '以 schema 文件为中心的 TypeScript ORM,查询结果有完整类型。',
 				pros: ['类型安全,自动补全体验好', 'schema 即文档,迁移工具一体', '上手快,生态成熟'],
-				cons: ['复杂 SQL 和报表查询要用原生查询', '生成的客户端与运行时较重', '对数据库特有功能支持有限'],
-				bestFor: '大多数 CRUD 为主的 TypeScript 后端。', avoidWhen: '大量复杂 SQL 或对 Serverless 冷启动体积极敏感。',
+				cons: ['复杂 SQL 和报表查询要用原生查询', '客户端需要代码生成并依赖驱动适配器,体积仍略大于 Drizzle', '对数据库特有功能支持有限'],
+				bestFor: '大多数 CRUD 为主的 TypeScript 后端。', avoidWhen: '大量复杂 SQL,或对包体积与冷启动极致敏感(Drizzle 更轻)。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),
 			mk('ts', 'drizzle-orm', {
@@ -250,7 +257,7 @@ export const extensions: Slot[] = [
 			mk('rs', 'thiserror + axum IntoResponse', {
 				id: 'axum-error', name: 'thiserror + IntoResponse', fw: ['axum'], summary: '用 thiserror 定义错误类型,并为它实现 IntoResponse,全站统一错误响应。',
 				pros: ['错误类型集中,路由直接返回 Result', '可映射为统一的 JSON 结构', '保留错误来源,便于记日志'],
-				cons: ['业务错误码要自己扩展字段', '要约定哪些信息可以对外', '漏掉 IntoResponse 会变成文本 500'],
+				cons: ['业务错误码要自己扩展字段', '要约定哪些信息可以对外', '每个错误变体都要自己映射到状态码和响应体'],
 				bestFor: '所有 Axum 接口的统一错误响应。', avoidWhen: '客户端已强依赖其他错误结构。',
 				recommendedFor: ALL, defaultFor: ALL,
 			}),

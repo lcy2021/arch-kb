@@ -80,6 +80,15 @@ export const en: Record<string, Partial<Opt>> = {
 		avoidWhen: 'You need to absorb large bursts of async jobs (use a message queue).',
 	},
 
+	'middleware/background-jobs/apalis': {
+		kind: 'Open-source library', cost: 'Free & open source',
+		summary: 'A background job framework for Rust: stores jobs in Redis, PostgreSQL, SQLite and more, with retries, delays, and cron scheduling.',
+		pros: ['Jobs persist in Redis or a database and survive restarts', 'Built-in retries and concurrency control, plus cron scheduling', 'Built on Tower middleware, so timeout and rate-limit layers can be reused'],
+		cons: ['Ecosystem and docs are less mature than Celery or BullMQ', 'Moves fast, so read the changelog when upgrading', 'Jobs must be idempotent'],
+		bestFor: 'Async jobs that need retries, such as sending emails, exports, and third-party calls.',
+		avoidWhen: 'There are only a few scheduled tasks (tokio-cron-scheduler is lighter).',
+	},
+
 	'middleware/background-jobs/asynq': {
 		kind: 'Open-source library', cost: 'Free & open source',
 		summary: 'A Redis-based job queue for Go: retries, delays, priorities, and a web monitoring dashboard.',
@@ -92,9 +101,9 @@ export const en: Record<string, Partial<Opt>> = {
 		kind: 'Open-source library', cost: 'Free & open source',
 		summary: 'A schema-file-centric TypeScript ORM whose query results are fully typed.',
 		pros: ['Type-safe with a great autocomplete experience', 'The schema doubles as documentation, with an integrated migration tool', 'Quick to pick up with a mature ecosystem'],
-		cons: ['Complex SQL and reporting queries need raw queries', 'The generated client and runtime are heavy', 'Limited support for database-specific features'],
+		cons: ['Complex SQL and reporting queries need raw queries', 'The client needs code generation and a driver adapter, and is still somewhat larger than Drizzle', 'Limited support for database-specific features'],
 		bestFor: 'Most CRUD-centric TypeScript backends.',
-		avoidWhen: 'Lots of complex SQL, or when serverless cold-start size is critical.',
+		avoidWhen: 'Lots of complex SQL, or when bundle size and cold starts are critical (Drizzle is lighter).',
 	},
 	'data/orm/drizzle': {
 		kind: 'Open-source library', cost: 'Free & open source',
@@ -243,7 +252,7 @@ export const en: Record<string, Partial<Opt>> = {
 		name: 'thiserror + IntoResponse',
 		summary: 'Define errors with thiserror and implement IntoResponse so every route returns one error shape.',
 		pros: ['Error types are centralized and routes return Result', 'Map them to one JSON structure', 'The source error is kept for logs'],
-		cons: ['Business error codes need extra fields you define', 'You must decide which details may leave the server', 'A missing IntoResponse becomes a plain-text 500'],
+		cons: ['Business error codes need extra fields you define', 'You must decide which details may leave the server', 'Every error variant must be mapped to a status code and body by hand'],
 		bestFor: 'Uniform error responses for any Axum API.',
 		avoidWhen: 'Clients already depend heavily on a different error structure.',
 	},
@@ -426,7 +435,7 @@ export const en: Record<string, Partial<Opt>> = {
 		kind: 'Self-hosted open source',
 		summary: 'A lighter logging system than ELK: it only labels logs without full-text indexing, and is viewed through Grafana\'s web interface.',
 		pros: ['Uses fewer resources and less storage than ELK', 'Used alongside Prometheus and Grafana, so metrics and logs can be switched between in the same interface', 'Filtering logs by label is easier to pick up than Elasticsearch'],
-		cons: ['Searching by content (full-text search) is slower than Elasticsearch', 'You must deploy an extra collection agent (such as Promtail or Grafana Alloy)', 'Poor label design slows queries, which takes some experience to avoid'],
+		cons: ['Searching by content (full-text search) is slower than Elasticsearch', 'You must deploy an extra collection agent (Grafana Alloy is recommended; Promtail is no longer maintained)', 'Poor label design slows queries, which takes some experience to avoid'],
 		bestFor: 'Teams already using Grafana that want centralized log querying while saving resources.',
 		avoidWhen: 'You need powerful full-text search and complex analysis, or you have only one machine and file logs are enough.',
 		cost: 'Free & open source',

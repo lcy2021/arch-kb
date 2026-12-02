@@ -111,6 +111,7 @@ export const docsLinks: Record<string, string> = {
 	'tower (超时/重试)': 'https://docs.rs/tower',
 	'BullMQ': 'https://docs.bullmq.io/',
 	'tokio-cron-scheduler': 'https://docs.rs/tokio-cron-scheduler',
+	'apalis': 'https://docs.rs/apalis',
 	'asynq': 'https://github.com/hibiken/asynq',
 	'Prisma': 'https://www.prisma.io/docs',
 	'Drizzle ORM': 'https://orm.drizzle.team/docs/overview',

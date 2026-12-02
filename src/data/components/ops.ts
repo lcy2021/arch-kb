@@ -51,7 +51,7 @@ export const slots: Slot[] = [
 				kind: '开源自建',
 				summary: '比 ELK 轻的日志系统:只给日志贴标签、不做全文索引,搭配 Grafana 网页查看。',
 				pros: ['比 ELK 省资源和存储', '和 Prometheus、Grafana 一起用,指标和日志能在同一个界面里切换', '用标签筛选日志,上手比 Elasticsearch 简单'],
-				cons: ['按内容搜索(全文检索)比 Elasticsearch 慢', '要额外部署采集程序(如 Promtail 或 Grafana Alloy)', '标签设计不好会让查询变慢,需要一点经验'],
+				cons: ['按内容搜索(全文检索)比 Elasticsearch 慢', '要额外部署采集程序(推荐 Grafana Alloy,Promtail 已停止维护)', '标签设计不好会让查询变慢,需要一点经验'],
 				bestFor: '已经在用 Grafana、想要集中查日志又想省资源的团队。',
 				avoidWhen: '需要强大的全文检索和复杂分析,或只有一台机器、文件日志已够用。',
 				ops: 'mid',
